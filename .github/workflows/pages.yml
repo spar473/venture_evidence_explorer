@@ -35,8 +35,11 @@ jobs:
         working-directory: frontend
       - run: node --experimental-strip-types --test test/scorer-parity.mjs
         working-directory: frontend
+        env:
+          PYTHON: python
       - run: npm run build:static
         working-directory: frontend
+      - run: test -f frontend/dist/analytics-data/views/sandbox.json
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: npx playwright test e2e/analytics-views.spec.ts

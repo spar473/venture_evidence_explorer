@@ -12,6 +12,7 @@
     "backend/analytics_views.py",
     "backend/analytics_api.py",
     "backend/analytics_contracts.py",
+    "backend/portfolio_sandbox.py",
     "backend/synthetic_method.py",
     "scripts/export_static.py",
     "scripts/synthetic_cohort.py"

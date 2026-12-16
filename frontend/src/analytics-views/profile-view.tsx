@@ -62,6 +62,7 @@ export function CompanyProfile({
   playback,
   latest,
   onDate,
+  onOpenSandbox,
   robustness,
 }: {
   profile: ProfileOverview;
@@ -72,6 +73,7 @@ export function CompanyProfile({
   playback: string;
   latest: string;
   onDate: (date: string) => void;
+  onOpenSandbox?: () => void;
   robustness?: Robustness;
 }) {
   const open = useDetail();
@@ -209,6 +211,14 @@ export function CompanyProfile({
           : !qualifying.length
             ? "No comps clear all checks. Dated offering and buyer evidence would help."
             : `${qualifying.length} peers clear all checks. Scores use entry-date evidence.`}
+        {onOpenSandbox && (
+          <>
+            {" "}
+            <button type="button" className="vee-text-button" onClick={onOpenSandbox}>
+              Open Portfolio Sandbox
+            </button>
+          </>
+        )}
       </p>
       <Suspense fallback={<ProfileChartSlots />}>
         <div className="vee-columns vee-profile-hero">

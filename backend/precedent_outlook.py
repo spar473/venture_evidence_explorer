@@ -1,13 +1,14 @@
 """Internal kernel-weighted cumulative incidence. No workbench API publishes it."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import floor, fsum, isfinite
 from random import Random
 from typing import Literal
 
 Cause = Literal['outcome', 'closure', 'exit', 'censored']
 CAUSES = ('outcome', 'closure', 'exit')
+STATES = ('outcome', 'closure', 'operating')
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,18 @@ class OutlookEstimate:
     interval_90: tuple[float, float]
     effective_sample_size: float
     horizon: float
+    state_estimates: dict[str, float] = field(default_factory=dict)
+    state_intervals_90: dict[str, tuple[float, float]] = field(default_factory=dict)
+
+
+def effective_sample_size(weights) -> float:
+    """Kish effective sample size: (sum w_i)^2 / sum(w_i^2)."""
+    weights = list(weights)
+    total = fsum(weights)
+    if total <= 0:
+        return 0.0
+    denom = fsum((weight / total) ** 2 for weight in weights)
+    return 1.0 / denom if denom > 0 else 0.0
 
 
 def weighted_cif(peers, weights, horizon):
@@ -63,7 +76,16 @@ def percentile(ordered, probability):
 
 
 def estimate_outlook(
-    peers, *, gate_ready, base_rate, horizon=36.0, gamma=2.0, prior_strength=4.0, bootstrap_samples=500, seed=0
+    peers,
+    *,
+    gate_ready,
+    base_rate,
+    closure_base_rate=None,
+    horizon=36.0,
+    gamma=2.0,
+    prior_strength=4.0,
+    bootstrap_samples=500,
+    seed=0,
 ):
     """Use supplied training parameters and a fixed horizon in the peer duration unit.
 
@@ -82,32 +104,52 @@ def estimate_outlook(
         or bootstrap_samples < 2
     ):
         raise ValueError('Invalid estimator configuration')
+    if closure_base_rate is not None and (
+        not isfinite(closure_base_rate)
+        or not 0 <= closure_base_rate <= 1
+        or base_rate + closure_base_rate > 1.0 + 1e-12
+    ):
+        raise ValueError('Invalid estimator configuration')
     weighted = [(peer, weight) for peer in peers if (weight := peer.similarity**gamma) > 0]
     if not weighted:
         return None
     peers, weights = zip(*weighted)
-    weight_sum = fsum(weights)
-    effective = 1 / fsum((weight / weight_sum) ** 2 for weight in weights)
+    effective = effective_sample_size(weights)
     if effective < 10 - 1e-12:
         return None
 
-    def shrunk(value, total):
-        return (total * value + prior_strength * base_rate) / (total + prior_strength)
+    def shrunk(value, n_eff, prior_rate):
+        denom = n_eff + prior_strength
+        return (n_eff * value + prior_strength * prior_rate) / denom if denom > 0 else value
+
+    def state_vector(cif, n_eff):
+        outcome = shrunk(cif['outcome'], n_eff, base_rate)
+        closure = shrunk(cif['closure'], n_eff, closure_base_rate) if closure_base_rate is not None else cif['closure']
+        operating = max(0.0, 1.0 - outcome - closure)
+        return {'outcome': outcome, 'closure': closure, 'operating': operating}
 
     incidences = weighted_cif(peers, weights, horizon)
+    point_states = state_vector(incidences, effective)
     rng = Random(seed)
-    replicates = []
+    replicates = {state: [] for state in STATES}
     for _ in range(bootstrap_samples):
         ids = rng.choices(range(len(peers)), k=len(peers))
         sample = [peers[i] for i in ids]
         sample_weights = [weights[i] for i in ids]
         cif = weighted_cif(sample, sample_weights, horizon)
-        replicates.append(shrunk(cif['outcome'], sum(sample_weights)))
-    replicates.sort()
+        rep = state_vector(cif, effective_sample_size(sample_weights))
+        for state in STATES:
+            replicates[state].append(rep[state])
+    state_intervals_90 = {}
+    for state in STATES:
+        replicates[state].sort()
+        state_intervals_90[state] = (percentile(replicates[state], 0.05), percentile(replicates[state], 0.95))
     return OutlookEstimate(
         incidences=incidences,
-        shrunk_outcome=shrunk(incidences['outcome'], weight_sum),
-        interval_90=(percentile(replicates, 0.05), percentile(replicates, 0.95)),
+        shrunk_outcome=point_states['outcome'],
+        interval_90=state_intervals_90['outcome'],
         effective_sample_size=effective,
         horizon=horizon,
+        state_estimates=point_states,
+        state_intervals_90=state_intervals_90,
     )

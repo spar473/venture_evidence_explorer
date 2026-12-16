@@ -48,6 +48,10 @@ for (const { id, hero, asof } of views) {
       ).toHaveCount(3);
       await expect(page.getByRole("meter")).toHaveCount(3);
       await expect(page.getByText("Locked", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Out-of-sample Brier Skill Score (BSS)" }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Competing-risks C-Index" })).toBeVisible();
     }
     expect(await seriousViolations(page)).toEqual([]);
     const figures = page.locator(".vee-main figure");
@@ -310,4 +314,177 @@ test("profile reserves mobile plot space before evidence arrives", async ({ page
   await expect(profileFrames).toHaveCount(2);
   expect((await profileFrames.first().boundingBox())!.height).toBe(reserved);
   await expect(page.locator(".vee-profile-hero figure").first().locator("svg")).toBeVisible();
+});
+
+test("portfolio sandbox scouting card is interactive, accessible, and responsive", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=sandbox");
+
+  await expect(page.getByRole("heading", { name: "Kora Clinical" })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(5);
+  await expect(page.locator(".vee-sb-decision-box")).toContainText("FOLLOW-ON");
+  await expect(page.locator(".vee-sb-comp-card")).toHaveCount(3);
+  await expect(page.getByRole("slider", { name: "Trajectory clock month" })).toHaveValue("36");
+  if (process.env.VEE_SCREENSHOTS) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "sandbox-1440.png") });
+  }
+
+  // Switch across HOLD and WATCHLIST pills.
+  await page.getByRole("tab", { name: /Takahe Ledger/ }).click();
+  await expect(page.getByRole("heading", { name: "Takahe Ledger" })).toBeVisible();
+  await expect(page.locator(".vee-sb-decision-box")).toContainText("HOLD");
+
+  await page.getByRole("tab", { name: /Paua Cart/ }).click();
+  await expect(page.getByRole("heading", { name: "Paua Cart" })).toBeVisible();
+  await expect(page.locator(".vee-sb-decision-box")).toContainText("WATCHLIST");
+
+  // Switch back to Kora Clinical, test Comp Card spotlight and Fan Chart playback.
+  await page.getByRole("tab", { name: /Kora Clinical/ }).click();
+  await page.locator(".vee-sb-comp-card.ceiling").click();
+  await expect(page.locator(".vee-sb-comp-card.ceiling")).toHaveClass(/highlighted/);
+  await page.getByRole("button", { name: "Clear spotlight" }).click();
+
+  await page.getByRole("button", { name: "Replay +0m→+36m" }).click();
+  await expect
+    .poll(async () =>
+      Number(await page.getByRole("slider", { name: "Trajectory clock month" }).inputValue()),
+    )
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Full +36m" }).click();
+  await expect(page.getByRole("slider", { name: "Trajectory clock month" })).toHaveValue("36");
+
+  // Test What-If preset chips and delta banner.
+  await page.getByRole("button", { name: "Rich Valuation ($35M Post)" }).click();
+  await expect(page.locator(".vee-sb-delta-banner")).toBeVisible();
+  await expect(page.locator(".vee-sb-delta-banner")).toContainText(/FOLLOW-ON → (HOLD|WATCHLIST)/);
+  await page.getByRole("button", { name: "Tight 2026 Market" }).click();
+  await expect(page.locator(".vee-sb-prob-card")).toContainText("Tight market");
+  await page.getByRole("button", { name: "Reset to Q4 baseline" }).click();
+  await expect(page.locator(".vee-sb-delta-banner")).toHaveCount(0);
+
+  // Expand collapsed diagnostics drawer.
+  await page.getByText("Inspect Math & Top-12 Peers").click();
+  await expect(page.locator(".vee-sb-diagnostics table tbody tr")).toHaveCount(12);
+
+  // Accessibility & mobile layout check.
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.getByText("Inspect Math & Top-12 Peers").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(await seriousViolations(page)).toEqual([]);
+  if (process.env.VEE_SCREENSHOTS) {
+    await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "sandbox-390.png") });
+  }
+
+  // Mode switcher transitions to NZ Strict Audit and back.
+  await page.getByRole("link", { name: "NZ Strict Audit" }).click();
+  await expect(page).toHaveURL(/view=profile/);
+  await expect(page.getByRole("heading", { name: "Supie" })).toBeVisible();
+  await page.getByRole("button", { name: "Open Portfolio Sandbox" }).click();
+  await expect(page).toHaveURL(/view=sandbox/);
+  await expect(page.getByRole("heading", { name: "Kora Clinical" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble drilldown", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=rollup");
+
+  await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
+  await expect(page.locator(".vee-sb-fund-kpi")).toHaveCount(5);
+  await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Portfolio risk versus return scatter plot" })
+      .locator('circle[role="button"]'),
+  ).toHaveCount(5);
+  if (process.env.VEE_SCREENSHOTS) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-1440.png") });
+  }
+
+  // Switch between Equal Pro-Rata and Auto-Optimize Reserves.
+  const koraSlider = page.getByRole("slider", { name: "Reserve allocation for Kora Clinical" });
+  const pauaSlider = page.getByRole("slider", { name: "Reserve allocation for Paua Cart" });
+  await expect(koraSlider).toHaveValue("2");
+  await expect(pauaSlider).toHaveValue("0");
+
+  await page.getByRole("button", { name: "Equal Pro-Rata ($1M each)" }).click();
+  await expect(koraSlider).toHaveValue("1");
+  await expect(pauaSlider).toHaveValue("1");
+
+  await page.getByRole("button", { name: "Auto-Optimize Reserves" }).click();
+  await expect(koraSlider).toHaveValue("2");
+  await expect(pauaSlider).toHaveValue("0");
+
+  // Sticky stress test: Tight 2026 preserves current allocations until Auto-Optimize is clicked.
+  const waiSlider = page.getByRole("slider", { name: "Reserve allocation for Wai Sensors" });
+  const waiBeforeTight = await waiSlider.inputValue();
+  await page.getByRole("button", { name: "Tight 2026" }).click();
+  await expect(waiSlider).toHaveValue(waiBeforeTight);
+  await page.getByRole("button", { name: "Auto-Optimize Reserves" }).click();
+  await expect(waiSlider).toHaveValue("0");
+
+  // Accessibility & mobile layout check.
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(await seriousViolations(page)).toEqual([]);
+  if (process.env.VEE_SCREENSHOTS) {
+    await page.getByRole("button", { name: "Normal (1.0x)" }).click();
+    await page.getByRole("button", { name: "Auto-Optimize Reserves" }).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-390.png") });
+  }
+
+  // Clicking a scatter plot bubble drills down to that startup's Scouting Card.
+  await page.getByRole("button", { name: /Open Takahe Ledger Scouting Card/ }).click();
+  await expect(page).toHaveURL(/view=sandbox/);
+  await expect(page).toHaveURL(/company=sb_takahe_ledger/);
+  await expect(page.getByRole("heading", { name: "Takahe Ledger" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("all six analytics views load cleanly with zero 404s or console errors", async ({ page }) => {
+  const failedRequests: string[] = [];
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      failedRequests.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  const routes = [
+    ...(process.env.VEE_STATIC ? [{ url: "/", heading: "Kora Clinical" }] : []),
+    { url: "/?view=sandbox", heading: "Kora Clinical" },
+    { url: "/?view=rollup", heading: "Fund Reserve Rollup" },
+    { url: "/?view=profile&asof=2021-11-09", heading: "Supie" },
+    { url: "/?view=cohort&asof=2026-11-23", heading: "Cohort explorer" },
+    { url: "/?view=scenario&company=public_supie", heading: "Scenario lab" },
+    { url: "/?view=method", heading: "Method lab" },
+  ];
+
+  for (const { url, heading } of routes) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  }
+  expect(failedRequests).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
 });

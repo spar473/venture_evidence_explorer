@@ -7,6 +7,7 @@ import {
   today,
   type Cohort,
   type Company,
+  type PortfolioSandboxPayload,
   type Profile,
   type ProfileOverview,
   type Robustness,
@@ -14,6 +15,12 @@ import {
 import { CompanyProfile, ProfileChartSlots } from "./profile-view";
 import "./views.css";
 
+const ScoutingCardView = lazy(() =>
+  import("./scouting-card-view").then(({ ScoutingCardView }) => ({ default: ScoutingCardView })),
+);
+const FundRollupView = lazy(() =>
+  import("./fund-rollup-view").then(({ FundRollupView }) => ({ default: FundRollupView })),
+);
 const CohortExplorer = lazy(() =>
   import("./cohort-view").then(({ CohortExplorer }) => ({ default: CohortExplorer })),
 );
@@ -25,11 +32,15 @@ const MethodLab = lazy(() =>
 );
 
 const views = {
+  sandbox: "Scouting card",
+  rollup: "Fund reserve rollup",
   profile: "Company profile",
   cohort: "Cohort explorer",
   scenario: "Scenario lab",
   method: "Method lab",
 } as const;
+const auditViews: readonly (keyof typeof views)[] = ["profile", "cohort", "scenario", "method"];
+const sandboxViews: readonly (keyof typeof views)[] = ["sandbox", "rollup", "method"];
 type View = keyof typeof views;
 const legacy = new URLSearchParams(location.search);
 const updated = new URLSearchParams(legacy);
@@ -126,9 +137,13 @@ export function AnalyticsViews() {
     setParams(next);
   };
   const requested = params.get("view") as View | null;
-  const view = requested && Object.hasOwn(views, requested) ? requested : "profile";
+  const view = requested && Object.hasOwn(views, requested) ? requested : "sandbox";
+  const inSandboxMode = view === "sandbox" || view === "rollup";
   const withSubject = view === "profile" || view === "scenario";
-  const cohortResource = useAnalytics<Cohort>("/views/cohort");
+  const sandboxResource = useAnalytics<PortfolioSandboxPayload>(
+    inSandboxMode ? "/views/sandbox" : null,
+  );
+  const cohortResource = useAnalytics<Cohort>(inSandboxMode ? null : "/views/cohort");
   const cohort = cohortResource?.data;
   const companyId = cohort?.subjects.includes(params.get("company") ?? "")
     ? params.get("company")!
@@ -146,7 +161,9 @@ export function AnalyticsViews() {
   );
   const profile = profileResource?.data;
   const scenario = scenarioResource?.data;
-  const viewError = cohortResource?.error ?? profileResource?.error ?? scenarioResource?.error;
+  const viewError = inSandboxMode
+    ? sandboxResource?.error
+    : (cohortResource?.error ?? profileResource?.error ?? scenarioResource?.error);
   const loadingProfile =
     view === "profile" && !viewError && (!cohort || !subject || !profile || !robustnessResource);
   const last = today();
@@ -185,14 +202,16 @@ export function AnalyticsViews() {
     });
   }
 
+  const navViews = inSandboxMode ? sandboxViews : auditViews;
+
   return (
-    <div className="vee-app">
+    <div className={`vee-app ${inSandboxMode ? "vee-app-sandbox" : ""}`}>
       <a className="skip-link" href="#vee-main">
         Skip to analytics
       </a>
       <header className="vee-header">
         <div className="vee-header-inner">
-          <a className="vee-brand" href="?view=profile" aria-label="Venture Evidence Explorer home">
+          <a className="vee-brand" href="?view=sandbox" aria-label="Venture Evidence Explorer home">
             <span className="vee-brand-icon" aria-hidden="true">
               <i />
               <i />
@@ -202,22 +221,53 @@ export function AnalyticsViews() {
               Venture Evidence <strong>Explorer</strong>
             </span>
           </a>
+          <div className="vee-mode-switcher" role="group" aria-label="Workspace mode">
+            <a
+              href="?view=sandbox"
+              aria-current={inSandboxMode ? "true" : undefined}
+              className={inSandboxMode ? "active" : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                set({ view: "sandbox" });
+                window.scrollTo(0, 0);
+              }}
+            >
+              Portfolio Sandbox
+            </a>
+            <a
+              href={viewHref("profile")}
+              aria-current={!inSandboxMode ? "true" : undefined}
+              className={!inSandboxMode ? "active" : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                set({ view: "profile", asof });
+                window.scrollTo(0, 0);
+              }}
+            >
+              NZ Strict Audit
+            </a>
+          </div>
           <nav aria-label="Analytics views">
-            {(Object.keys(views) as View[]).map((next) => (
-              <a
-                key={next}
-                href={viewHref(next)}
-                aria-current={view === next ? "page" : undefined}
-                onClick={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  set({ view: next, asof });
-                  window.scrollTo(0, 0);
-                }}
-              >
-                {views[next]}
-              </a>
-            ))}
+            {navViews.map((next) => {
+              const sandboxTab = next === "sandbox" || next === "rollup";
+              return (
+                <a
+                  key={next}
+                  href={sandboxTab ? `?view=${next}` : viewHref(next)}
+                  aria-current={view === next ? "page" : undefined}
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    set(sandboxTab ? { view: next } : { view: next, asof });
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  {views[next]}
+                </a>
+              );
+            })}
           </nav>
           <a className="vee-research-link" href="?mode=research">
             Research workspace
@@ -225,18 +275,58 @@ export function AnalyticsViews() {
         </div>
       </header>
       <main id="vee-main" className="vee-main" data-view={view} tabIndex={-1}>
-        <div className="vee-banner">
-          <span className="vee-banner-dot" aria-hidden="true" />
-          <strong>Provisional preview</strong>
-          <span>
-            AI-checked evidence · human review pending ·{" "}
-            {cohort?.strict_gate_passed
-              ? "Strict evidence gate met"
-              : `strict evidence gate unmet${cohort ? ` (${cohort.preview_peers} of 15 earlier Partly peers AI-checked)` : ""}`}
-          </span>
-        </div>
+        {inSandboxMode ? (
+          <div className="vee-sandbox-banner">
+            <span className="vee-sandbox-banner-dot" aria-hidden="true" />
+            <strong>Portfolio Sandbox</strong>
+            <span>
+              Illustrative ANZ seed cohort · Live operating-KPI comps & follow-on reserve simulator
+            </span>
+          </div>
+        ) : (
+          <div className="vee-banner">
+            <span className="vee-banner-dot" aria-hidden="true" />
+            <strong>Provisional preview</strong>
+            <span>
+              AI-checked evidence · human review pending ·{" "}
+              {cohort?.strict_gate_passed
+                ? "Strict evidence gate met"
+                : `strict evidence gate unmet${cohort ? ` (${cohort.preview_peers} of 15 earlier Partly peers AI-checked)` : ""}`}
+            </span>
+          </div>
+        )}
         <Details>
-          {loadingProfile ? (
+          {inSandboxMode ? (
+            viewError ? (
+              <p role="alert">{viewError}</p>
+            ) : !sandboxResource?.data ? (
+              <p role="status">Loading Portfolio Sandbox…</p>
+            ) : (
+              <Suspense
+                fallback={
+                  <p role="status">
+                    {view === "rollup" ? "Loading Fund Reserve Rollup…" : "Loading Scouting Card…"}
+                  </p>
+                }
+              >
+                {view === "rollup" ? (
+                  <FundRollupView
+                    payload={sandboxResource.data}
+                    onSelectCompany={(id) => {
+                      set({ view: "sandbox", company: id });
+                      window.scrollTo(0, 0);
+                    }}
+                  />
+                ) : (
+                  <ScoutingCardView
+                    payload={sandboxResource.data}
+                    initialCompanyId={params.get("company")}
+                    onSelectCompany={(id) => set({ view: "sandbox", company: id }, true)}
+                  />
+                )}
+              </Suspense>
+            )
+          ) : loadingProfile ? (
             <div
               className="vee-profile-loading"
               role="status"
@@ -361,6 +451,10 @@ export function AnalyticsViews() {
                         playback: asof,
                         latest: last,
                         onDate: (asof: string) => set({ asof }, true),
+                        onOpenSandbox: () => {
+                          set({ view: "sandbox" });
+                          window.scrollTo(0, 0);
+                        },
                         robustness: robustnessResource?.data,
                       }}
                     />

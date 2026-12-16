@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend.analytics_views import cohort_payload, dump_json, live_inputs, profile_payload, robustness
 from backend.backtest_coverage import SUBJECTS
+from backend.portfolio_sandbox import sandbox_payload
 from backend.synthetic_method import method_lab
 
 
@@ -30,6 +31,7 @@ def export(destination: Path) -> None:
     # client applies the selected date without fetching or refitting snapshots.
     write('views/cohort', cohort_payload(inputs))
     write('views/method', method_lab(7))
+    write('views/sandbox', sandbox_payload())
     for company in SUBJECTS:
         profile = profile_payload(inputs, company)
         write(f'views/profile/{company}', profile)

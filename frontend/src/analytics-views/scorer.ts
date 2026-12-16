@@ -1,5 +1,16 @@
 import type { Peer, Profile, RoleMap, Scenario, Scorer, Snapshot, Value } from "./data";
 
+export type PrimaryRoles = {
+  representative?: string;
+  ceiling?: string;
+  typical?: string;
+  floor?: string;
+};
+
+function compareIds(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 function tokenize(value: Value | undefined, model: Scorer) {
   const stops = new Set(model.stop);
   return new Set(
@@ -13,12 +24,40 @@ function tokenize(value: Value | undefined, model: Scorer) {
   );
 }
 
-function describe(model: Scorer, subject: Snapshot, minFields: number) {
+export function normaliseSnapshot(model: Scorer, snapshot: Snapshot): Snapshot {
+  const known: Snapshot = {};
+  for (const [name, raw] of Object.entries(snapshot)) {
+    if (raw == null) continue;
+    const vocab = model.vocabulary[name];
+    if (vocab) {
+      const normalized = String(raw).toLowerCase().trim().split(/\s+/).filter(Boolean).join(" ");
+      const aliased = (vocab.aliases ?? {})[normalized] ?? normalized;
+      if (Object.hasOwn(vocab.nodes, aliased)) {
+        known[name] = aliased;
+      }
+      continue;
+    }
+    if (name === "description") {
+      if (tokenize(raw, model).size > 0) {
+        known[name] = raw;
+      }
+      continue;
+    }
+    if (name === "round_size_band") {
+      if (model.bands.includes(String(raw))) {
+        known[name] = raw;
+      }
+      continue;
+    }
+    known[name] = raw;
+  }
+  return known;
+}
+
+function describe(model: Scorer, subject: Snapshot, peerSnapshots: Snapshot[], minFields: number) {
   const corpus = [
     subject,
-    ...Object.values(model.peers)
-      .map(({ values }) => values)
-      .filter((values) => Object.keys(values).length >= minFields),
+    ...peerSnapshots.filter((values) => Object.keys(values).length >= minFields),
   ]
     .filter((values) => values.description)
     .map((values) => tokenize(values.description, model));
@@ -64,9 +103,8 @@ function computeRoles(peers: Peer[], model: Scorer, thresholds: Scenario["thresh
   const qualifying = peers.filter((peer) => peer.qualifies);
   if (qualifying.length < thresholds.peers) return {};
   const byScore = (peer: Peer) => Math.round((peer.similarity ?? 0) * 1e12);
-  const ranked = qualifying.sort(
-    (a, b) =>
-      (b.similarity ?? 0) - (a.similarity ?? 0) || a.company_id.localeCompare(b.company_id, "en"),
+  const ranked = [...qualifying].sort(
+    (a, b) => (b.similarity ?? 0) - (a.similarity ?? 0) || compareIds(a.company_id, b.company_id),
   );
   const pool = ranked
     .slice(0, thresholds.top_k)
@@ -74,7 +112,7 @@ function computeRoles(peers: Peer[], model: Scorer, thresholds: Scenario["thresh
   if (!pool.length) return {};
   const rank = (peer: Peer) => model.peers[peer.company_id].rank!;
   const ranks = pool.map(rank).sort((a, b) => a - b);
-  const sortedIds = (group: Peer[]) => group.map((peer) => peer.company_id).sort();
+  const sortedIds = (group: Peer[]) => group.map((peer) => peer.company_id).sort(compareIds);
   const best = (group: Peer[]) => group.filter((peer) => byScore(peer) === byScore(group[0]));
   const low = ranks[0];
   const high = ranks[ranks.length - 1];
@@ -97,16 +135,71 @@ function computeRoles(peers: Peer[], model: Scorer, thresholds: Scenario["thresh
   return {
     ceiling: sortedIds(ceiling),
     floor: sortedIds(floor),
-    ...(typical.size ? { typical: [...typical].sort() } : {}),
+    ...(typical.size ? { typical: [...typical].sort(compareIds) } : {}),
+  };
+}
+
+export function selectPrimaryRoles(
+  peers: Peer[],
+  model: Scorer,
+  thresholds: Scenario["thresholds"],
+): PrimaryRoles {
+  const qualifying = peers.filter((peer) => peer.qualifies);
+  if (qualifying.length < thresholds.peers) return {};
+  const ranked = [...qualifying].sort(
+    (a, b) => (b.similarity ?? 0) - (a.similarity ?? 0) || compareIds(a.company_id, b.company_id),
+  );
+  const pool = ranked.slice(0, thresholds.top_k);
+  const resolved = pool.filter((peer) => model.peers[peer.company_id]?.rank != null);
+  if (!resolved.length) return {};
+  const rank = (peer: Peer) => model.peers[peer.company_id].rank!;
+  const ranks = resolved.map(rank).sort((a, b) => a - b);
+  if (ranks[0] === ranks[ranks.length - 1]) {
+    return { representative: resolved[0].company_id };
+  }
+  let ceiling = resolved[0];
+  let floor = resolved[0];
+  for (const peer of resolved) {
+    if (rank(peer) > rank(ceiling)) ceiling = peer;
+    if (rank(peer) < rank(floor)) floor = peer;
+  }
+  const remaining = resolved.filter(
+    (peer) => peer.company_id !== ceiling.company_id && peer.company_id !== floor.company_id,
+  );
+  let typical: Peer | undefined;
+  if (remaining.length) {
+    const median = ranks[Math.floor((ranks.length - 1) / 2)];
+    typical = remaining[0];
+    let bestDist = Math.abs(rank(typical) - median);
+    for (const peer of remaining) {
+      const dist = Math.abs(rank(peer) - median);
+      if (dist < bestDist) {
+        typical = peer;
+        bestDist = dist;
+      }
+    }
+  }
+  return {
+    ceiling: ceiling.company_id,
+    ...(typical ? { typical: typical.company_id } : {}),
+    floor: floor.company_id,
   };
 }
 
 export function scoreScenario(profile: Profile, overrides: Snapshot): Scenario {
   const model = profile.scorer;
   const { thresholds } = profile.recorded;
-  const subject = { ...model.subject, ...overrides };
-  const description = describe(model, subject, thresholds.fields);
-  const peers = Object.entries(model.peers).map(([id, { values }]): Peer => {
+  const subject = normaliseSnapshot(model, { ...model.subject, ...overrides });
+  const peerEntries = Object.entries(model.peers).map(
+    ([id, peer]) => [id, normaliseSnapshot(model, peer.values)] as const,
+  );
+  const description = describe(
+    model,
+    subject,
+    peerEntries.map(([, values]) => values),
+    thresholds.fields,
+  );
+  const peers = peerEntries.map(([id, values]): Peer => {
     const fieldScores: Record<string, number> = {};
     let weighted = 0;
     let active = 0;
@@ -166,7 +259,7 @@ export function scoreScenario(profile: Profile, overrides: Snapshot): Scenario {
   const roles = computeRoles(peers, model, thresholds);
   const recorded = profile.recorded.roles;
   const changed = [...new Set([...Object.keys(roles), ...Object.keys(recorded)])]
-    .sort()
+    .sort(compareIds)
     .filter((role) => JSON.stringify(roles[role] ?? []) !== JSON.stringify(recorded[role] ?? []));
   return {
     ...profile.recorded,

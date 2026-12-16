@@ -27,6 +27,8 @@ Playwright counted **53**, **41**, **48** and **30** words of visible body copy 
 
 | View | Desktop at 1440 × 900 | Mobile at 390 × 844 |
 | --- | --- | --- |
+| Venture scouting card (Sandbox) | [Desktop](analytics-screenshots/sandbox-1440.png) | [Mobile](analytics-screenshots/sandbox-390.png) |
+| Fund reserve rollup (Sandbox) | [Desktop](analytics-screenshots/rollup-1440.png) | [Mobile](analytics-screenshots/rollup-390.png) |
 | Company profile | [Desktop](analytics-screenshots/profile-1440.png) | [Mobile](analytics-screenshots/profile-390.png) |
 | Cohort explorer | [Desktop](analytics-screenshots/cohort-1440.png) | [Mobile](analytics-screenshots/cohort-390.png) |
 | Scenario lab | [Desktop](analytics-screenshots/scenario-1440.png) | [Mobile](analytics-screenshots/scenario-390.png) |

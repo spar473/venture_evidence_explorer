@@ -195,6 +195,17 @@ class SyntheticEstimate(BaseModel):
     interval_90: tuple[float, float]
     effective_sample_size: float
     horizon: float
+    state_estimates: dict[str, float]
+    state_intervals_90: dict[str, tuple[float, float]]
+
+
+class SyntheticSkill(BaseModel):
+    brier_model: float
+    brier_base_rate: float
+    brier_skill_score: float
+    c_index: float
+    evaluated_n: int
+    horizon: float
 
 
 class AnalyticsMethod(BaseModel):
@@ -205,4 +216,135 @@ class AnalyticsMethod(BaseModel):
     curves: list[SyntheticCurvePoint]
     sizes: list[SyntheticInterval]
     calibration: list[SyntheticCalibration]
+    skill: SyntheticSkill
     estimate: SyntheticEstimate
+
+
+class SandboxDealTerms(BaseModel):
+    initial_check_m: float
+    follow_on_check_m: float
+    next_post_money_m: float
+    future_dilution: float
+    v_high_m: float
+    v_mid_m: float
+
+
+class SandboxQuarter(BaseModel):
+    quarter: str
+    runway_months: float
+    arr_m: float
+    snapshot: dict[str, str | int | float]
+
+
+class SandboxCompany(BaseModel):
+    company_id: str
+    display_name: str
+    tagline: str
+    sector: str
+    stage: str
+    founded_date: str
+    as_of_quarter: str
+    current_month_on_clock: int
+    deal_terms: SandboxDealTerms
+    quarters: list[SandboxQuarter]
+
+
+class SandboxTrajectoryPoint(BaseModel):
+    month: float
+    arr_m: float
+    label: str
+    kind: str
+
+
+class SandboxHistoricalComp(BaseModel):
+    company_id: str
+    display_name: str
+    cohort_year: int
+    summary: str
+    macro_regime: Literal['tight', 'normal', 'frothy']
+    outcome_cause: Literal['outcome', 'closure', 'censored']
+    outcome_rank: int
+    outcome_label: str
+    event_month: float
+    valuation_m: float
+    snapshot: dict[str, str | int | float]
+    trajectory: list[SandboxTrajectoryPoint]
+
+
+class SandboxExtrapolationWarning(BaseModel):
+    active: bool
+    reasons: list[str]
+    max_similarity: float
+    effective_sample_size: float
+    min_max_similarity: float
+    min_effective_sample_size: float
+
+
+class SandboxSelectedComp(BaseModel):
+    role: Literal['ceiling', 'typical', 'floor', 'representative']
+    company_id: str
+    display_name: str
+    cohort_year: int
+    macro_regime: Literal['tight', 'normal', 'frothy']
+    outcome_cause: str
+    outcome_rank: int
+    outcome_label: str
+    event_month: float
+    valuation_m: float
+    similarity: float
+    coverage: float
+    adjusted_similarity: float
+    matched_fields: list[str]
+    different_fields: list[str]
+    summary: str
+    trajectory: list[SandboxTrajectoryPoint]
+
+
+class SandboxTopPeer(BaseModel):
+    company_id: str
+    display_name: str
+    similarity: float
+    coverage: float
+    adjusted_similarity: float
+    outcome_cause: str
+    outcome_label: str
+    event_month: float
+
+
+class SandboxQuarterlyDrift(BaseModel):
+    previous_quarter: str
+    current_quarter: str
+    delta_outcome: float
+    delta_closure: float
+    delta_moic: float
+    driver_summary: str
+
+
+class SandboxCompanyForecast(BaseModel):
+    similarity_version: str
+    macro_regime: Literal['tight', 'normal', 'frothy']
+    horizon_months: float
+    base_rates: dict[str, float]
+    effective_sample_size: float
+    max_similarity: float
+    peer_count: int
+    state_estimates: dict[str, float]
+    state_intervals_90: dict[str, tuple[float, float]]
+    extrapolation_warning: SandboxExtrapolationWarning
+    marginal_moic: float
+    signal: Literal['FOLLOW-ON', 'HOLD', 'WATCHLIST']
+    signal_rationale: str
+    comps: list[SandboxSelectedComp]
+    top_peers: list[SandboxTopPeer]
+    quarterly_drift: SandboxQuarterlyDrift | None
+
+
+class PortfolioSandboxPayload(BaseModel):
+    sandbox: Literal[True]
+    label: str
+    similarity_version: str
+    horizon_months: int
+    base_rates: dict[str, float]
+    portfolio: list[SandboxCompany]
+    historical_comps: list[SandboxHistoricalComp]
+    forecasts: dict[str, SandboxCompanyForecast]

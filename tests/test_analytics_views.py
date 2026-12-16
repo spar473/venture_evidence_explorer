@@ -142,6 +142,7 @@ def test_export_covers_all_views_subjects_and_presets(tmp_path):
     assert set(manifest) == {
         'views/cohort',
         'views/method',
+        'views/sandbox',
         *(f'views/profile/{company_id}' for company_id in SUBJECTS),
         *(f'views/overview/{company_id}' for company_id in SUBJECTS),
         *(f'robustness/{company_id}' for company_id in SUBJECTS),
@@ -155,3 +156,21 @@ def test_export_covers_all_views_subjects_and_presets(tmp_path):
             overview_path = path.replace('views/profile/', 'views/overview/')
             overview = json.loads((tmp_path / f'{overview_path}.json').read_bytes())
             assert overview == {key: value for key, value in result.items() if key not in ('presets', 'scorer')}
+
+
+def test_sandbox_and_method_skill_endpoints():
+    client = TestClient(create_app())
+    sandbox_res = client.get('/api/views/sandbox')
+    assert sandbox_res.status_code == 200
+    sandbox = sandbox_res.json()
+    assert sandbox['sandbox'] is True
+    assert len(sandbox['portfolio']) == 5
+    assert len(sandbox['historical_comps']) == 24
+    assert set(sandbox['forecasts']) == {c['company_id'] for c in sandbox['portfolio']}
+
+    method_res = client.get('/api/views/method')
+    assert method_res.status_code == 200
+    skill = method_res.json()['skill']
+    assert skill['evaluated_n'] == 1200
+    assert skill['brier_skill_score'] > 0.0
+    assert 0.55 < skill['c_index'] <= 1.0

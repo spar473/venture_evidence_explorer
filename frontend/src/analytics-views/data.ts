@@ -8,10 +8,32 @@ import type {
   AnalyticsRobustness as Robustness,
   AnalyticsScenario as Scenario,
   BacktestSource,
+  PortfolioSandboxPayload,
+  SandboxCompany,
+  SandboxCompanyForecast,
+  SandboxHistoricalComp,
+  SandboxQuarterlyDrift,
+  SandboxSelectedComp,
   ScorerInput as Scorer,
 } from "../api-schema";
 
-export type { Cohort, Company, CompanyDetail, Method, Peer, Profile, Robustness, Scenario, Scorer };
+export type {
+  Cohort,
+  Company,
+  CompanyDetail,
+  Method,
+  Peer,
+  PortfolioSandboxPayload,
+  Profile,
+  Robustness,
+  SandboxCompany,
+  SandboxCompanyForecast,
+  SandboxHistoricalComp,
+  SandboxQuarterlyDrift,
+  SandboxSelectedComp,
+  Scenario,
+  Scorer,
+};
 export type ProfileOverview = Omit<Profile, "presets" | "scorer">;
 export type Value = string | number;
 export type Snapshot = Record<string, Value>;
@@ -95,14 +117,27 @@ export const fieldNames: Record<string, string> = {
   buyer: "Buyer",
   business_model: "Business model",
   sector_normalised: "Sector",
+  sector: "Sector",
   market_focus: "Market",
   prototype: "Prototype",
   paid_pilot_or_revenue: "Paid pilot or revenue",
+  paid_pilot: "Paid pilot",
   full_time_team: "Full-time team",
   round_size_band: "Round size",
   lead_investor_type: "Lead investor",
   months_since_founding: "Company age",
+  burn_multiple: "Burn Multiple",
+  yoy_growth: "YoY Growth",
+  ndr_pct: "NDR",
+  delta_burn_2q: "Burn Trend (2Q)",
+  growth_accel_2q: "Growth Accel",
+  founder_prior_signal: "Founder Signal",
+  market_regime: "Market Regime",
 };
+
+export function formatFieldName(field: string) {
+  return fieldNames[field] ?? vocabularyLabel(field);
+}
 export const reviewNames: Record<string, string> = {
   ai_adjudicated: "AI-checked",
   confirmed: "Human-confirmed",

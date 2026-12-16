@@ -1,14 +1,18 @@
 import { defineConfig } from "vite";
 
-// Begin the profile data downloads alongside the production bundle on Pages.
+// Begin the active view data downloads alongside the production bundle on Pages.
 const preloadProfile = `
   const url = new URL(location.href);
   const view = url.searchParams.get("view");
-  if (url.searchParams.get("mode") !== "research" &&
-      (view === "profile" || (!view && url.searchParams.get("page") !== "outcomes"))) {
-    const id = url.searchParams.get("company") || url.searchParams.get("company_id") || "public_supie";
-    const paths = ["views/cohort"];
-    if (/^[a-z0-9_]+$/.test(id)) paths.push("views/overview/" + id, "robustness/" + id);
+  if (url.searchParams.get("mode") !== "research") {
+    const paths = [];
+    if (view === "sandbox" || view === "rollup" || (!view && !url.searchParams.has("page"))) {
+      paths.push("views/sandbox");
+    } else if (view === "profile" || (!view && url.searchParams.get("page") !== "outcomes")) {
+      const id = url.searchParams.get("company") || url.searchParams.get("company_id") || "public_supie";
+      paths.push("views/cohort");
+      if (/^[a-z0-9_]+$/.test(id)) paths.push("views/overview/" + id, "robustness/" + id);
+    }
     for (const path of paths) {
       const link = document.createElement("link");
       link.rel = "preload";

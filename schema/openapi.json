@@ -259,6 +259,9 @@
             "title": "Sizes",
             "type": "array"
           },
+          "skill": {
+            "$ref": "#/components/schemas/SyntheticSkill"
+          },
           "synthetic": {
             "const": true,
             "title": "Synthetic",
@@ -273,6 +276,7 @@
           "curves",
           "sizes",
           "calibration",
+          "skill",
           "estimate"
         ],
         "title": "AnalyticsMethod",
@@ -5107,6 +5111,67 @@
         "title": "PoolTrajectory",
         "type": "object"
       },
+      "PortfolioSandboxPayload": {
+        "properties": {
+          "base_rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Base Rates",
+            "type": "object"
+          },
+          "forecasts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SandboxCompanyForecast"
+            },
+            "title": "Forecasts",
+            "type": "object"
+          },
+          "historical_comps": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxHistoricalComp"
+            },
+            "title": "Historical Comps",
+            "type": "array"
+          },
+          "horizon_months": {
+            "title": "Horizon Months",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "portfolio": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxCompany"
+            },
+            "title": "Portfolio",
+            "type": "array"
+          },
+          "sandbox": {
+            "const": true,
+            "title": "Sandbox",
+            "type": "boolean"
+          },
+          "similarity_version": {
+            "title": "Similarity Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sandbox",
+          "label",
+          "similarity_version",
+          "horizon_months",
+          "base_rates",
+          "portfolio",
+          "historical_comps",
+          "forecasts"
+        ],
+        "title": "PortfolioSandboxPayload",
+        "type": "object"
+      },
       "PrecedentResponse": {
         "additionalProperties": false,
         "properties": {
@@ -7502,6 +7567,635 @@
         "title": "ResultSignature",
         "type": "object"
       },
+      "SandboxCompany": {
+        "properties": {
+          "as_of_quarter": {
+            "title": "As Of Quarter",
+            "type": "string"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "string"
+          },
+          "current_month_on_clock": {
+            "title": "Current Month On Clock",
+            "type": "integer"
+          },
+          "deal_terms": {
+            "$ref": "#/components/schemas/SandboxDealTerms"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "founded_date": {
+            "title": "Founded Date",
+            "type": "string"
+          },
+          "quarters": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxQuarter"
+            },
+            "title": "Quarters",
+            "type": "array"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          }
+        },
+        "required": [
+          "company_id",
+          "display_name",
+          "tagline",
+          "sector",
+          "stage",
+          "founded_date",
+          "as_of_quarter",
+          "current_month_on_clock",
+          "deal_terms",
+          "quarters"
+        ],
+        "title": "SandboxCompany",
+        "type": "object"
+      },
+      "SandboxCompanyForecast": {
+        "properties": {
+          "base_rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Base Rates",
+            "type": "object"
+          },
+          "comps": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxSelectedComp"
+            },
+            "title": "Comps",
+            "type": "array"
+          },
+          "effective_sample_size": {
+            "title": "Effective Sample Size",
+            "type": "number"
+          },
+          "extrapolation_warning": {
+            "$ref": "#/components/schemas/SandboxExtrapolationWarning"
+          },
+          "horizon_months": {
+            "title": "Horizon Months",
+            "type": "number"
+          },
+          "macro_regime": {
+            "enum": [
+              "tight",
+              "normal",
+              "frothy"
+            ],
+            "title": "Macro Regime",
+            "type": "string"
+          },
+          "marginal_moic": {
+            "title": "Marginal Moic",
+            "type": "number"
+          },
+          "max_similarity": {
+            "title": "Max Similarity",
+            "type": "number"
+          },
+          "peer_count": {
+            "title": "Peer Count",
+            "type": "integer"
+          },
+          "quarterly_drift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SandboxQuarterlyDrift"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signal": {
+            "enum": [
+              "FOLLOW-ON",
+              "HOLD",
+              "WATCHLIST"
+            ],
+            "title": "Signal",
+            "type": "string"
+          },
+          "signal_rationale": {
+            "title": "Signal Rationale",
+            "type": "string"
+          },
+          "similarity_version": {
+            "title": "Similarity Version",
+            "type": "string"
+          },
+          "state_estimates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "State Estimates",
+            "type": "object"
+          },
+          "state_intervals_90": {
+            "additionalProperties": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "State Intervals 90",
+            "type": "object"
+          },
+          "top_peers": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxTopPeer"
+            },
+            "title": "Top Peers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "similarity_version",
+          "macro_regime",
+          "horizon_months",
+          "base_rates",
+          "effective_sample_size",
+          "max_similarity",
+          "peer_count",
+          "state_estimates",
+          "state_intervals_90",
+          "extrapolation_warning",
+          "marginal_moic",
+          "signal",
+          "signal_rationale",
+          "comps",
+          "top_peers",
+          "quarterly_drift"
+        ],
+        "title": "SandboxCompanyForecast",
+        "type": "object"
+      },
+      "SandboxDealTerms": {
+        "properties": {
+          "follow_on_check_m": {
+            "title": "Follow On Check M",
+            "type": "number"
+          },
+          "future_dilution": {
+            "title": "Future Dilution",
+            "type": "number"
+          },
+          "initial_check_m": {
+            "title": "Initial Check M",
+            "type": "number"
+          },
+          "next_post_money_m": {
+            "title": "Next Post Money M",
+            "type": "number"
+          },
+          "v_high_m": {
+            "title": "V High M",
+            "type": "number"
+          },
+          "v_mid_m": {
+            "title": "V Mid M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "initial_check_m",
+          "follow_on_check_m",
+          "next_post_money_m",
+          "future_dilution",
+          "v_high_m",
+          "v_mid_m"
+        ],
+        "title": "SandboxDealTerms",
+        "type": "object"
+      },
+      "SandboxExtrapolationWarning": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "effective_sample_size": {
+            "title": "Effective Sample Size",
+            "type": "number"
+          },
+          "max_similarity": {
+            "title": "Max Similarity",
+            "type": "number"
+          },
+          "min_effective_sample_size": {
+            "title": "Min Effective Sample Size",
+            "type": "number"
+          },
+          "min_max_similarity": {
+            "title": "Min Max Similarity",
+            "type": "number"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "reasons",
+          "max_similarity",
+          "effective_sample_size",
+          "min_max_similarity",
+          "min_effective_sample_size"
+        ],
+        "title": "SandboxExtrapolationWarning",
+        "type": "object"
+      },
+      "SandboxHistoricalComp": {
+        "properties": {
+          "cohort_year": {
+            "title": "Cohort Year",
+            "type": "integer"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "event_month": {
+            "title": "Event Month",
+            "type": "number"
+          },
+          "macro_regime": {
+            "enum": [
+              "tight",
+              "normal",
+              "frothy"
+            ],
+            "title": "Macro Regime",
+            "type": "string"
+          },
+          "outcome_cause": {
+            "enum": [
+              "outcome",
+              "closure",
+              "censored"
+            ],
+            "title": "Outcome Cause",
+            "type": "string"
+          },
+          "outcome_label": {
+            "title": "Outcome Label",
+            "type": "string"
+          },
+          "outcome_rank": {
+            "title": "Outcome Rank",
+            "type": "integer"
+          },
+          "snapshot": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Snapshot",
+            "type": "object"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "trajectory": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxTrajectoryPoint"
+            },
+            "title": "Trajectory",
+            "type": "array"
+          },
+          "valuation_m": {
+            "title": "Valuation M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "company_id",
+          "display_name",
+          "cohort_year",
+          "summary",
+          "macro_regime",
+          "outcome_cause",
+          "outcome_rank",
+          "outcome_label",
+          "event_month",
+          "valuation_m",
+          "snapshot",
+          "trajectory"
+        ],
+        "title": "SandboxHistoricalComp",
+        "type": "object"
+      },
+      "SandboxQuarter": {
+        "properties": {
+          "arr_m": {
+            "title": "Arr M",
+            "type": "number"
+          },
+          "quarter": {
+            "title": "Quarter",
+            "type": "string"
+          },
+          "runway_months": {
+            "title": "Runway Months",
+            "type": "number"
+          },
+          "snapshot": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Snapshot",
+            "type": "object"
+          }
+        },
+        "required": [
+          "quarter",
+          "runway_months",
+          "arr_m",
+          "snapshot"
+        ],
+        "title": "SandboxQuarter",
+        "type": "object"
+      },
+      "SandboxQuarterlyDrift": {
+        "properties": {
+          "current_quarter": {
+            "title": "Current Quarter",
+            "type": "string"
+          },
+          "delta_closure": {
+            "title": "Delta Closure",
+            "type": "number"
+          },
+          "delta_moic": {
+            "title": "Delta Moic",
+            "type": "number"
+          },
+          "delta_outcome": {
+            "title": "Delta Outcome",
+            "type": "number"
+          },
+          "driver_summary": {
+            "title": "Driver Summary",
+            "type": "string"
+          },
+          "previous_quarter": {
+            "title": "Previous Quarter",
+            "type": "string"
+          }
+        },
+        "required": [
+          "previous_quarter",
+          "current_quarter",
+          "delta_outcome",
+          "delta_closure",
+          "delta_moic",
+          "driver_summary"
+        ],
+        "title": "SandboxQuarterlyDrift",
+        "type": "object"
+      },
+      "SandboxSelectedComp": {
+        "properties": {
+          "adjusted_similarity": {
+            "title": "Adjusted Similarity",
+            "type": "number"
+          },
+          "cohort_year": {
+            "title": "Cohort Year",
+            "type": "integer"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "string"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "different_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Different Fields",
+            "type": "array"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "event_month": {
+            "title": "Event Month",
+            "type": "number"
+          },
+          "macro_regime": {
+            "enum": [
+              "tight",
+              "normal",
+              "frothy"
+            ],
+            "title": "Macro Regime",
+            "type": "string"
+          },
+          "matched_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Fields",
+            "type": "array"
+          },
+          "outcome_cause": {
+            "title": "Outcome Cause",
+            "type": "string"
+          },
+          "outcome_label": {
+            "title": "Outcome Label",
+            "type": "string"
+          },
+          "outcome_rank": {
+            "title": "Outcome Rank",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "ceiling",
+              "typical",
+              "floor",
+              "representative"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "similarity": {
+            "title": "Similarity",
+            "type": "number"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "trajectory": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxTrajectoryPoint"
+            },
+            "title": "Trajectory",
+            "type": "array"
+          },
+          "valuation_m": {
+            "title": "Valuation M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "role",
+          "company_id",
+          "display_name",
+          "cohort_year",
+          "macro_regime",
+          "outcome_cause",
+          "outcome_rank",
+          "outcome_label",
+          "event_month",
+          "valuation_m",
+          "similarity",
+          "coverage",
+          "adjusted_similarity",
+          "matched_fields",
+          "different_fields",
+          "summary",
+          "trajectory"
+        ],
+        "title": "SandboxSelectedComp",
+        "type": "object"
+      },
+      "SandboxTopPeer": {
+        "properties": {
+          "adjusted_similarity": {
+            "title": "Adjusted Similarity",
+            "type": "number"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "string"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "event_month": {
+            "title": "Event Month",
+            "type": "number"
+          },
+          "outcome_cause": {
+            "title": "Outcome Cause",
+            "type": "string"
+          },
+          "outcome_label": {
+            "title": "Outcome Label",
+            "type": "string"
+          },
+          "similarity": {
+            "title": "Similarity",
+            "type": "number"
+          }
+        },
+        "required": [
+          "company_id",
+          "display_name",
+          "similarity",
+          "coverage",
+          "adjusted_similarity",
+          "outcome_cause",
+          "outcome_label",
+          "event_month"
+        ],
+        "title": "SandboxTopPeer",
+        "type": "object"
+      },
+      "SandboxTrajectoryPoint": {
+        "properties": {
+          "arr_m": {
+            "title": "Arr M",
+            "type": "number"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "arr_m",
+          "label",
+          "kind"
+        ],
+        "title": "SandboxTrajectoryPoint",
+        "type": "object"
+      },
       "SaveDraft": {
         "additionalProperties": false,
         "properties": {
@@ -8452,6 +9146,30 @@
           "shrunk_outcome": {
             "title": "Shrunk Outcome",
             "type": "number"
+          },
+          "state_estimates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "State Estimates",
+            "type": "object"
+          },
+          "state_intervals_90": {
+            "additionalProperties": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "State Intervals 90",
+            "type": "object"
           }
         },
         "required": [
@@ -8459,7 +9177,9 @@
           "shrunk_outcome",
           "interval_90",
           "effective_sample_size",
-          "horizon"
+          "horizon",
+          "state_estimates",
+          "state_intervals_90"
         ],
         "title": "SyntheticEstimate",
         "type": "object"
@@ -8495,6 +9215,44 @@
           "upper"
         ],
         "title": "SyntheticInterval",
+        "type": "object"
+      },
+      "SyntheticSkill": {
+        "properties": {
+          "brier_base_rate": {
+            "title": "Brier Base Rate",
+            "type": "number"
+          },
+          "brier_model": {
+            "title": "Brier Model",
+            "type": "number"
+          },
+          "brier_skill_score": {
+            "title": "Brier Skill Score",
+            "type": "number"
+          },
+          "c_index": {
+            "title": "C Index",
+            "type": "number"
+          },
+          "evaluated_n": {
+            "title": "Evaluated N",
+            "type": "integer"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "brier_model",
+          "brier_base_rate",
+          "brier_skill_score",
+          "c_index",
+          "evaluated_n",
+          "horizon"
+        ],
+        "title": "SyntheticSkill",
         "type": "object"
       },
       "UnalignedPeer": {
@@ -11314,6 +12072,24 @@
           }
         },
         "summary": "Profile"
+      }
+    },
+    "/api/views/sandbox": {
+      "get": {
+        "operationId": "sandbox_api_views_sandbox_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioSandboxPayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sandbox"
       }
     },
     "/api/workbench/cohort-companies": {

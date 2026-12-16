@@ -57,7 +57,59 @@ export function MethodLab({ cohort }: { cohort: Cohort }) {
         <section className="vee-method-figures" aria-label="Synthetic charts">
           {figures?.error && <p role="alert">{figures.error}</p>}
           {!figures?.data && !figures?.error && <p role="status">Loading synthetic figures…</p>}
-          {figures?.data && <MethodFigures method={figures.data} referenceCount={gates.entries} />}
+          {figures?.data && (
+            <>
+              <MethodFigures method={figures.data} referenceCount={gates.entries} />
+              {figures.data.skill && (
+                <div className="vee-columns vee-skill-cards">
+                  <article className="vee-panel vee-synthetic vee-skill-card">
+                    <div className="vee-section-heading">
+                      <h3>Out-of-sample Brier Skill Score (BSS)</h3>
+                      <strong className="vee-skill-value">
+                        +{(figures.data.skill.brier_skill_score * 100).toFixed(1)}%
+                      </strong>
+                    </div>
+                    <div className="vee-skill-bar-track" aria-hidden="true">
+                      <div
+                        className="vee-skill-bar-fill"
+                        style={{
+                          width: `${Math.max(4, Math.min(100, figures.data.skill.brier_skill_score * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="vee-note">
+                      Reduces 36-month squared forecast error by{" "}
+                      {(figures.data.skill.brier_skill_score * 100).toFixed(1)}% vs. a naive cohort
+                      average across {figures.data.skill.evaluated_n.toLocaleString("en-NZ")}{" "}
+                      held-out startups (Brier {figures.data.skill.brier_model.toFixed(3)} vs.{" "}
+                      {figures.data.skill.brier_base_rate.toFixed(3)}).
+                    </p>
+                  </article>
+                  <article className="vee-panel vee-synthetic vee-skill-card">
+                    <div className="vee-section-heading">
+                      <h3>Competing-risks C-Index</h3>
+                      <strong className="vee-skill-value">
+                        {figures.data.skill.c_index.toFixed(2)}
+                      </strong>
+                    </div>
+                    <div className="vee-skill-bar-track" aria-hidden="true">
+                      <div
+                        className="vee-skill-bar-fill"
+                        style={{
+                          width: `${Math.max(4, Math.min(100, ((figures.data.skill.c_index - 0.5) / 0.5) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="vee-note">
+                      Correctly ranks earlier Series A+ outcomes ahead of non-winners and closures{" "}
+                      {Math.round(figures.data.skill.c_index * 100)}% of the time out-of-sample
+                      (0.50 = random, 1.00 = perfect).
+                    </p>
+                  </article>
+                </div>
+              )}
+            </>
+          )}
         </section>
       </div>
     </>
