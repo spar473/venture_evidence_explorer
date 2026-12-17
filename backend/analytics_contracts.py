@@ -195,8 +195,6 @@ class SyntheticEstimate(BaseModel):
     interval_90: tuple[float, float]
     effective_sample_size: float
     horizon: float
-    state_estimates: dict[str, float]
-    state_intervals_90: dict[str, tuple[float, float]]
 
 
 class SyntheticSkill(BaseModel):

@@ -9,7 +9,12 @@
     "build:static": "tsc --noEmit && vite build --mode static",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src e2e",
-    "format:check": "prettier --check src e2e"
+    "format:check": "prettier --check src e2e",
+    "export:static": "node test/run-export-static.mjs",
+    "pretest": "npm run export:static",
+    "test": "node --experimental-strip-types --test test/scorer-parity.mjs",
+    "pretest:parity": "npm run export:static",
+    "test:parity": "node --experimental-strip-types --test test/scorer-parity.mjs"
   },
   "dependencies": {
     "@observablehq/plot": "^0.6.17",

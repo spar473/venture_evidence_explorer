@@ -11,8 +11,19 @@ from typing import Any, Literal, Mapping
 
 from .database import ROOT
 from .precedent_contracts import DimensionScore
-from .precedent_outlook import effective_sample_size, percentile
+from .precedent_outlook import percentile
 from .precedent_similarity_general import VOCABULARY, categorical_score
+
+
+def effective_sample_size(weights) -> float:
+    """Kish effective sample size: (sum w_i)^2 / sum(w_i^2)."""
+    weights = list(weights)
+    total = math.fsum(weights)
+    if total <= 0:
+        return 0.0
+    denom = math.fsum((weight / total) ** 2 for weight in weights)
+    return 1.0 / denom if denom > 0 else 0.0
+
 
 VERSION = 'general-gower-b2:1'
 SANDBOX_DATA_PATH = ROOT / 'data/portfolio_sandbox.json'

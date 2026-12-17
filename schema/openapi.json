@@ -9146,30 +9146,6 @@
           "shrunk_outcome": {
             "title": "Shrunk Outcome",
             "type": "number"
-          },
-          "state_estimates": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "title": "State Estimates",
-            "type": "object"
-          },
-          "state_intervals_90": {
-            "additionalProperties": {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "number"
-                }
-              ],
-              "type": "array"
-            },
-            "title": "State Intervals 90",
-            "type": "object"
           }
         },
         "required": [
@@ -9177,9 +9153,7 @@
           "shrunk_outcome",
           "interval_90",
           "effective_sample_size",
-          "horizon",
-          "state_estimates",
-          "state_intervals_90"
+          "horizon"
         ],
         "title": "SyntheticEstimate",
         "type": "object"
