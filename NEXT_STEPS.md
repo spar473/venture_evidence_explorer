@@ -4,7 +4,7 @@
 
 The [analytics evaluation](docs/ANALYTICS_EVALUATION.md) records the browser checks, seeded outputs and Pages status. The next evidence work is human review of the entry facts, six more well-covered earlier peers for Partly and a dated Partly offering and buyer source.
 
-Updated 2026-11-23. Data decisions waiting on the owner are listed in [STATUS.md](STATUS.md).
+Updated 2026-12-18. Data decisions waiting on the owner are listed in [STATUS.md](STATUS.md). The current phased plan, with the January meeting schedule, is [docs/FLAGSHIP_ROADMAP.md](docs/FLAGSHIP_ROADMAP.md); where the two differ, the roadmap is newer.
 
 ## Improvement checklist sequence
 
@@ -43,6 +43,6 @@ Use `scripts/audit_backtest_coverage.py --require-gate` before enabling the stri
 ## Not planned
 
 - Lowering comps thresholds or widening the 90-day contemporaneous window.
-- Showing any rate, probability or "early signal" before the gate passes.
+- Showing any rate, probability or "early signal" for a real company before the gate passes. Figures on the invented Sandbox companies are allowed only when labelled SYNTHETIC (decision 12).
 - Bulk imports from paid databases.
 - An LLM summarisation layer without witness dates and locators.

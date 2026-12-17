@@ -1,0 +1,30 @@
+# Portfolio Sandbox (synthetic)
+
+Version `general-gower-b2:2`. Everything in the Sandbox is **simulated**. The five portfolio companies and 32 historical comps are invented. Nothing here describes a real company, and no figure should be read as a forecast for one.
+
+## What it shows
+
+- **Scouting Card** (`?view=sandbox`): for each invented portfolio company, age-matched comps, landmarked Aalen–Johansen competing-risks odds (Series A or later, still operating, closed), a subject ARR fan, conditional Series A MOIC, and a reserve signal (FOLLOW-ON, HOLD, WATCHLIST) with reason codes.
+- **Fund Reserve Rollup** (`?view=rollup`): a 2,000-trial correlated Pareto Monte Carlo comparing three reserve allocations (optimised on common random numbers, equal pro-rata, naive top-odds) across market tilts.
+
+## Why it exists
+
+The strict NZ track cannot show forecasts until its evidence gate passes. The Sandbox lets the method and the interface be demonstrated on invented data. See `decisions.md`, items 11–15. For real companies the project shows sourced facts, timelines and cohort statistics only; reserve signals are never shown for a real company.
+
+## What the numbers do and do not mean
+
+- The generator (`scripts/generate_sandbox_data.py`) is tuned so the leave-one-out ROC-AUC, Brier skill, loss rate and median TVPI land in preset ranges. These appear in the UI as an **engine self-check**. They show the code is self-consistent, not that it predicts anything.
+- The reserve optimiser's lift is computed in-sample on five invented companies under the model's own assumptions.
+- Parameter provenance is in [`data/sandbox_params.sources.json`](../data/sandbox_params.sources.json). At the time of writing no parameter is fully `sourced`. The 24 percent Series A prior is an unverified citation (the cited page could not be fetched, and its horizon is unclear). The other priors, the market tilts and the exit tree are assumptions. A test fails if any parameter group lacks a status.
+
+## Reproduce
+
+```sh
+.venv/bin/python scripts/generate_sandbox_data.py   # rewrites data/portfolio_sandbox.json deterministically
+.venv/bin/python -m pytest tests/test_portfolio_sandbox.py tests/test_sandbox_param_provenance.py
+npm test --prefix frontend                           # Python and TypeScript parity to 12 decimals
+```
+
+## Planned changes
+
+See [FLAGSHIP_ROADMAP.md](FLAGSHIP_ROADMAP.md): a parameter-recovery study to replace the tuned self-check, a sensitivity analysis for the fund simulation, learned shrinkage, and a bring-your-own-portfolio import that runs entirely in the browser.
