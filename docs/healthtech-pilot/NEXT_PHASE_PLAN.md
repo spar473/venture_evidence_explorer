@@ -1,6 +1,6 @@
 # Next phase: NZ reference pool and outcome distributions
 
-Status: plan, revised 20 November 2026 after code-agent review. Nothing in this document is implemented yet.
+Status: plan, revised 20 November 2026 after code-agent review. Progress note, 18 December 2026: P0 and P1 are implemented (see [STATUS.md](STATUS.md)); P2 is in progress (55 of 150 companies, 2 of 30 outcomes); P3 is blocked by the M0 gate by design; P4 and P5 are not started. A separate synthetic Portfolio Sandbox was added outside this plan (see `docs/decisions.md`, items 11–14). Current priorities are in [../FLAGSHIP_ROADMAP.md](../FLAGSHIP_ROADMAP.md).
 
 ## Goal
 

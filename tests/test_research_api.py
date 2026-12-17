@@ -23,11 +23,11 @@ def pilot(tmp_path):
     db = tmp_path / 'pilot.sqlite'
     load_seed(db)
     import_research(db, PACKET_PATH, as_of='2026-11-18')
-    return TestClient(create_app(db)), db, json.loads(PACKET_PATH.read_text())
+    return TestClient(create_app(db)), db, json.loads(PACKET_PATH.read_text(encoding='utf-8'))
 
 
 def test_authoritative_schema_response_models_round_trip_every_field():
-    packet = json.loads(PACKET_PATH.read_text())
+    packet = json.loads(PACKET_PATH.read_text(encoding='utf-8'))
     assert ResearchPacket.model_validate(packet).model_dump() == packet
     bad = dict(packet, unexpected_field='must not disappear')
     with pytest.raises(ValueError):
@@ -243,7 +243,7 @@ def test_supplied_brand_mapping_resolution_remains_separate_from_legal_and_fact_
         ],
     }
     sidecar = tmp_path / 'synthetic-mapping.json'
-    sidecar.write_text(json.dumps(document))
+    sidecar.write_text(json.dumps(document), encoding='utf-8')
     import_research(db, PACKET_PATH, as_of='2026-11-18', mapping_decisions_path=sidecar)
     body = client.get('/api/research/subjects/subj_rosterlab').json()
     assert body['identity_mapping']['state'] == 'resolved'

@@ -851,23 +851,24 @@ export function FundRollupView({
         </div>
       </section>
 
-      <section className="vee-sb-card vee-sb-trust-card" aria-label="How far to trust this">
+      <section className="vee-sb-card vee-sb-trust-card" aria-label="Engine self-check">
         <div className="vee-sb-card-head">
           <div>
-            <h2>How far to trust this</h2>
+            <h2>Engine self-check (synthetic data)</h2>
             <p className="vee-sb-subtext">
-              Synthetic Fund Monte Carlo governance &amp; leave-one-out comp calibration (
+              The invented comps were tuned to land near these scores, so they confirm the code is
+              self-consistent. They are not evidence of predictive skill on real companies (
               {payload.params_version}).
             </p>
           </div>
         </div>
         <div className="vee-sb-diag-grid">
           <div>
-            <span>LOO ROC-AUC ({loo.evaluated_n} comps)</span>
+            <span>Self-check ROC-AUC ({loo.evaluated_n} comps)</span>
             <strong>{loo.loo_roc_auc.toFixed(2)}</strong>
           </div>
           <div>
-            <span>LOO Brier Skill Score</span>
+            <span>Self-check Brier skill</span>
             <strong>{formatSignedPp(loo.loo_brier_skill)}</strong>
           </div>
           <div>

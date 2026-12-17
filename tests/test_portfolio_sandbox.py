@@ -325,6 +325,12 @@ def test_fund_mc_requires_entry_post_and_crn_optimizer():
 
 
 def test_calibrated_sandbox_dataset_loo_and_fund_mc_envelopes():
+    """Regression guard, not validation.
+
+    `scripts/generate_sandbox_data.py` tunes the synthetic archetypes so these metrics land inside the
+    `calibration` targets in `data/sandbox_params.json`. Passing shows the generator and engine still agree;
+    it says nothing about predictive skill on real companies.
+    """
     dataset = load_sandbox_dataset()
     comps = dataset['historical_comps']
     assert len(comps) == int(PARAMS['calibration']['target_comp_count']) == 32

@@ -222,7 +222,7 @@ def test_preview_run_is_byte_reproducible_and_separately_labelled(tmp_path):
 
 def test_witnessed_profile_http_bytes_match_main(tmp_path):
     # Raw response hashes captured from main at 0b7e5d839553768c479639adc7717cb6cbd91672.
-    cases = (Path(__file__).parent / 'fixtures/witnessed-b0-main.jsonl').read_text().splitlines()
+    cases = (Path(__file__).parent / 'fixtures/witnessed-b0-main.jsonl').read_text(encoding='utf-8').splitlines()
     with TestClient(create_app(prepare_demo(tmp_path)['database'])) as client:
         for case in cases:
             path, before_312, from_312 = json.loads(case)

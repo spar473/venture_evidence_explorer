@@ -17,7 +17,7 @@ from .research_adapter import research_time_interval, dry_run_research
 from .retrieval import name_key
 
 PACK = ROOT / 'research/expanded-discovery/Discovery_pack.json'
-SCHEMA = json.loads((PACK.parent / 'Discovery_staging_v1.schema.json').read_text())
+SCHEMA = json.loads((PACK.parent / 'Discovery_staging_v1.schema.json').read_text(encoding='utf-8'))
 KEYS = {
     'organisations': 'organisation_id',
     'sources': 'source_id',

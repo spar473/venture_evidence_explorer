@@ -111,11 +111,11 @@ def test_entry_does_not_use_outcomes_and_registry_requires_positive_source(tmp_p
     discovery = json.loads(PACK.read_bytes())
     discovery['targeted_outcome_events'] = []
     staged = tmp_path / 'without-outcomes.json'
-    staged.write_text(json.dumps(discovery))
+    staged.write_text(json.dumps(discovery), encoding='utf-8')
     evidence = json.loads(ENTRIES.read_bytes())
     statuses = evidence.pop('registry_statuses')
     audit_input = tmp_path / 'without-registry.json'
-    audit_input.write_text(json.dumps(evidence))
+    audit_input.write_text(json.dumps(evidence), encoding='utf-8')
     entry_only = run_audit(staged, audit_input)
     assert entry_only['decisions'] == original['decisions']
     assert entry_only['follow_up']['registry_confirmed_closures'] == 0
@@ -127,7 +127,7 @@ def test_entry_does_not_use_outcomes_and_registry_requires_positive_source(tmp_p
     ]
     assert [row['status'] for row in statuses if row['company_id'] == 'public_photonicinnovationsltd'] == ['removed']
     evidence['registry_statuses'] = [row for row in statuses if row['status'] == 'voluntary_administration']
-    audit_input.write_text(json.dumps(evidence))
+    audit_input.write_text(json.dumps(evidence), encoding='utf-8')
     assert run_audit(staged, audit_input)['follow_up']['registry_confirmed_closures'] == 0
     evidence['registry_statuses'] = statuses
     evidence['sources']['supie_register']['url'] = 'https://example.org/7775376'

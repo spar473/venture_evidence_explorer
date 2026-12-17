@@ -41,7 +41,7 @@ def main():
     output = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(output)
+        args.report.write_text(output, encoding='utf-8', newline='\n')
         summary = {k: v for k, v in result.items() if k != 'accounting'}
         if 'accounting' in result:
             summary['accounting'] = {k: v for k, v in result['accounting'].items() if k != 'fields'}

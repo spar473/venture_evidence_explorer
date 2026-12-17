@@ -9,7 +9,7 @@ from backend.experiments.structured import Dimension, research_status
 
 def test_blank_and_missing_labels_never_become_metrics(tmp_path):
     path = tmp_path / 'empty.csv'
-    path.write_text('query_id,venture_id,reviewer_id,relevance_grade\nq,v,,\n')
+    path.write_text('query_id,venture_id,reviewer_id,relevance_grade\nq,v,,\n', encoding='utf-8')
     labels = read_judgments(path, {'q'}, {'v'})
     ranking = [{'query_id': 'q', 'ranked_ids': ['v'], 'eligible_ids': ['v', 'other']}]
     report = relevance_report(ranking, labels)
@@ -61,7 +61,8 @@ def test_blank_judgments_have_no_relevance_metrics(tmp_path):
 
     path = tmp_path / 'blank.csv'
     path.write_text(
-        'query_id,venture_id,reviewer_id,relevance_grade,rationale,supporting_observation_ids,reviewed_at\nq1,v1,,,,,\n'
+        'query_id,venture_id,reviewer_id,relevance_grade,rationale,supporting_observation_ids,reviewed_at\nq1,v1,,,,,\n',
+        encoding='utf-8',
     )
     judgments = read_judgments(path, {'q1'}, {'v1', 'v2'})
     report = relevance_report([{'query_id': 'q1', 'ranked_ids': ['v1'], 'eligible_ids': ['v1', 'v2']}], judgments)
@@ -87,13 +88,13 @@ def test_invalid_duplicate_and_unknown_judgments_refused(tmp_path):
     path = tmp_path / 'labels.csv'
     header = 'query_id,venture_id,reviewer_id,relevance_grade,rationale,supporting_observation_ids,reviewed_at\n'
     row = 'q1,v1,synthetic_test_reviewer,3,Test only,o1,2026-11-18\n'
-    path.write_text(header + row + row)
+    path.write_text(header + row + row, encoding='utf-8')
     with pytest.raises(ValueError, match='duplicate'):
         read_judgments(path, {'q1'}, {'v1'})
-    path.write_text(header + row.replace(',3,', ',4,'))
+    path.write_text(header + row.replace(',3,', ',4,'), encoding='utf-8')
     with pytest.raises(ValueError, match='grade'):
         read_judgments(path, {'q1'}, {'v1'})
-    path.write_text(header + row)
+    path.write_text(header + row, encoding='utf-8')
     with pytest.raises(ValueError, match='unknown'):
         read_judgments(path, {'another_query'}, {'v1'})
 

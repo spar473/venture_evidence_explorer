@@ -20,7 +20,7 @@ def check_mode(settings):
 CREATE VIEW probe_view AS SELECT * FROM probe;
 CREATE TRIGGER probe_trigger AFTER INSERT ON probe BEGIN UPDATE probe SET value=upper(NEW.value); END;
 '''
-        path.write_text(valid + 'INSERT INTO nonexistent VALUES (1);\n')
+        path.write_text(valid + 'INSERT INTO nonexistent VALUES (1);\n', encoding='utf-8', newline='\n')
         previous = database.ROOT
         database.ROOT = root
         try:
@@ -34,7 +34,7 @@ CREATE TRIGGER probe_trigger AFTER INSERT ON probe BEGIN UPDATE probe SET value=
                 assert not conn.in_transaction
                 assert not conn.execute("SELECT name FROM sqlite_master WHERE name LIKE 'probe%'").fetchall()
                 assert conn.execute('SELECT COUNT(*) FROM schema_migrations').fetchone()[0] == 0
-                path.write_text(valid)
+                path.write_text(valid, encoding='utf-8', newline='\n')
                 database.migrate(conn)
                 assert not conn.in_transaction
                 assert conn.execute('SELECT COUNT(*) FROM schema_migrations').fetchone()[0] == 1

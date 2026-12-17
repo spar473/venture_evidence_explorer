@@ -1,5 +1,9 @@
 # Data status
 
+## Update · 18 December 2026
+
+No evidence data changed. The strict audit counts below are unchanged: 55 included entries, 2 verified primary outcomes, 43 of 55 unknown or lost, and 0 of 72 field decisions reviewed by a human. Since 23 November the repository gained a synthetic Portfolio Sandbox (see [docs/SANDBOX.md](docs/SANDBOX.md)), a Windows-portability fix, an OS-matrix CI job and a parameter provenance register. The next evidence work is the showcase fact audit and source archiving in [docs/FLAGSHIP_ROADMAP.md](docs/FLAGSHIP_ROADMAP.md).
+
 ## Analytics preview · 23 November 2026
 
 Company profile, Cohort explorer, Scenario lab and Method lab use the same provisional entry and cohort evidence. Supie has zero qualifying peers on recorded facts. Partly and Halter lack a dated offering and buyer snapshot. The strict evidence gate stays unmet. The Method lab shows the real audit counts and runs the estimator on a separate generated cohort. See the [analytics evaluation](docs/ANALYTICS_EVALUATION.md).

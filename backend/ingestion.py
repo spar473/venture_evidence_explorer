@@ -510,7 +510,7 @@ def load_seed(db_path, seed_path=None):
     conn = sqlite3.connect(db_path)
     try:
         conn.execute('PRAGMA foreign_keys=ON')
-        conn.executescript((ROOT / 'schema/schema.sql').read_text())
+        conn.executescript((ROOT / 'schema/schema.sql').read_text(encoding='utf-8'))
         migrate(conn)
         # Schema migrations intentionally precede the atomic data-import boundary.
         conn.execute('BEGIN IMMEDIATE')

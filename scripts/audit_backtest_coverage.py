@@ -27,7 +27,7 @@ def main():
     report['sector_normalisation'] = audit_sector_mapping()
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + '\n')
+        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
     for company_id, subject in report['subjects'].items():
         print(
             f"{company_id}: {subject['confirmed_peers_at_field_bar']} of {subject['eligible_peer_count']} eligible peers have 5 confirmed strict fields; {subject['potential_peers_after_review']} could clear after review"

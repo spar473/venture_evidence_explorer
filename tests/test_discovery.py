@@ -77,7 +77,7 @@ def test_failure_after_sources_and_immutable_conflict_roll_back(db, tmp_path):
     payload = decode_packet(PACK.read_bytes())
     payload['candidates'][0]['display_name'] = 'Synthetic conflicting replacement'
     p = tmp_path / 'conflict.json'
-    p.write_text(json.dumps(payload))
+    p.write_text(json.dumps(payload), encoding='utf-8')
     with pytest.raises(ValueError, match='immutable'):
         import_discovery(db, p)
     assert snapshot(db) == before
@@ -87,7 +87,7 @@ def test_invalid_reference_and_unsupported_fields_before_writes(tmp_path):
     payload = decode_packet(PACK.read_bytes())
     payload['listings'][0]['source_id'] = 'missing'
     p = tmp_path / 'invalid.json'
-    p.write_text(json.dumps(payload))
+    p.write_text(json.dumps(payload), encoding='utf-8')
     db = tmp_path / 'absent.sqlite'
     with pytest.raises(ValueError, match='reference'):
         import_discovery(db, p)
@@ -152,7 +152,7 @@ def test_review_actor_date_source_scope_and_adapter_preview(db, tmp_path):
         ],
     }
     path = tmp_path / 'synthetic.json'
-    path.write_text(json.dumps(decisions))
+    path.write_text(json.dumps(decisions), encoding='utf-8')
     import_decisions(db, path)
     before = snapshot(db)
     import_decisions(db, path)
@@ -166,7 +166,7 @@ def test_review_actor_date_source_scope_and_adapter_preview(db, tmp_path):
         )  # source checked is not accepted
         assert any('acceptance' in b for b in view['blockers'])
     decisions['decisions'][0]['actor_role'] = 'assistant'
-    path.write_text(json.dumps(decisions))
+    path.write_text(json.dumps(decisions), encoding='utf-8')
     with pytest.raises(ValueError):
         import_decisions(db, path)
     assert snapshot(db) == before
@@ -177,7 +177,7 @@ def test_invalid_discovery_source_urls_never_write(tmp_path):
         payload = decode_packet(PACK.read_bytes())
         payload['sources'][0]['url'] = url
         path = tmp_path / 'bad-url.json'
-        path.write_text(json.dumps(payload))
+        path.write_text(json.dumps(payload), encoding='utf-8')
         db = tmp_path / 'never-created.sqlite'
         with pytest.raises((ValueError, ValidationError)):
             import_discovery(db, path)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 18 December 2026 · Honesty and portability pass
+
+- Read and wrote every text file as UTF-8 with LF newlines. The Python suite now passes on a default Windows locale. Added a Windows CI job and let the browser-test server find the project venv.
+- Renamed the Sandbox "How far to trust this" panels to "Engine self-check (synthetic data)". The tuned leave-one-out scores are not evidence of predictive skill.
+- Added `data/sandbox_params.sources.json` and a test that every parameter group has a provenance status.
+- Added [FLAGSHIP_ROADMAP.md](FLAGSHIP_ROADMAP.md), [SANDBOX.md](SANDBOX.md) and decisions 11–15.
+
+## 16–17 December 2026 · Portfolio Sandbox v2
+
+- Added a synthetic ANZ seed portfolio, 32 invented historical comps, landmarked competing-risks forecasts, subject ARR fans, conditional follow-on MOIC and a correlated Pareto fund Monte Carlo. TypeScript mirrors the Python engine and parity tests compare them to 12 decimals.
+- Added the Scouting Card and Fund Reserve Rollup views. Every figure is labelled synthetic.
+
 ## 23 November 2026 · Analytics views
 
 - Added a date slider, peer map, development curves, dated source drawers and keyboard-accessible chart tables.

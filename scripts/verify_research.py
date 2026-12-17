@@ -70,7 +70,7 @@ def main():
         conflict['sources'].append(dict(conflict['sources'][0], source_id='src_synthetic_rollback_fixture'))
         conflict['observations'][0]['paraphrase'] = 'Synthetic immutable-conflict fixture, never research evidence.'
         conflict_path = Path(temporary) / 'conflict.json'
-        conflict_path.write_text(json.dumps(conflict))
+        conflict_path.write_text(json.dumps(conflict), encoding='utf-8', newline='\n')
         try:
             import_research(db, conflict_path, as_of=args.as_of)
         except ValueError:
@@ -111,7 +111,7 @@ def main():
     }
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + '\n')
+        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(report, indent=2))
 
 

@@ -20,7 +20,7 @@ def main():
     parser.add_argument('--judgments', type=Path, default=ROOT / 'evaluation/judgments.csv')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    queries = json.loads(args.queries.read_text())
+    queries = json.loads(args.queries.read_text(encoding='utf-8'))
     if len({q['query_id'] for q in queries}) != len(queries):
         raise ValueError('Duplicate query IDs')
     runs, rankings = [], []
@@ -41,7 +41,7 @@ def main():
     # Validate source IDs and subject linkage for every supplied nonblank judgment.
     import csv
 
-    with args.judgments.open(newline='') as stream:
+    with args.judgments.open(newline='', encoding='utf-8') as stream:
         for row in csv.DictReader(stream):
             if not (row.get('relevance_grade') or '').strip():
                 continue
@@ -56,7 +56,7 @@ def main():
         'runs': runs,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     print(
         json.dumps(
             {

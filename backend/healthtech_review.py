@@ -78,9 +78,11 @@ def export_task_review(output: Path, research_results):
                     result=compare(conn, query=task.query_text, mode=task.mode, policy=manifest['policy']),
                 )
             )
-    (output / 'task-cards.json').write_text(json.dumps(dict(rubric=rubric, tasks=cards), indent=2) + '\n')
-    (output / 'lexical-evidence.json').write_text(json.dumps(results, indent=2) + '\n')
-    with (output / 'task-runs.csv').open('w', newline='') as stream:
+    (output / 'task-cards.json').write_text(
+        json.dumps(dict(rubric=rubric, tasks=cards), indent=2) + '\n', encoding='utf-8', newline='\n'
+    )
+    (output / 'lexical-evidence.json').write_text(json.dumps(results, indent=2) + '\n', encoding='utf-8', newline='\n')
+    with (output / 'task-runs.csv').open('w', newline='', encoding='utf-8') as stream:
         writer = csv.writer(stream)
         writer.writerow(COLUMNS)
         for task in tasks:
@@ -96,7 +98,7 @@ def export_task_review(output: Path, research_results):
         'files': {name: file_sha(output / name) for name in inputs},
         'held_out_pending': [task.query_id for task in bank.tasks if task.status == 'awaiting_evidence'],
     }
-    (output / 'task-review-inputs.json').write_text(json.dumps(review, indent=2) + '\n')
+    (output / 'task-review-inputs.json').write_text(json.dumps(review, indent=2) + '\n', encoding='utf-8', newline='\n')
 
 
 def _nonnegative_int(value, label):
@@ -123,7 +125,7 @@ def report_task_review(directory: Path, runs: Path, reviewers_file: Path, as_of:
     records = {}
     rows_seen = set()
     analysts_seen = set()
-    with runs.open(newline='') as stream:
+    with runs.open(newline='', encoding='utf-8') as stream:
         reader = csv.DictReader(stream)
         if tuple(reader.fieldnames or []) != COLUMNS:
             raise ValueError('Task-run worksheet columns differ from the supplied template')

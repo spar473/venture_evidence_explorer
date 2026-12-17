@@ -44,10 +44,12 @@ def main():
     elif a.command == 'run':
         result = run(a.bundle, a.judgments, a.reviewers, a.split, a.as_of, a.repeats, a.factual_audit)
     else:
-        result = compare_reports(json.loads(a.left.read_text()), json.loads(a.right.read_text()))
+        result = compare_reports(
+            json.loads(a.left.read_text(encoding='utf-8')), json.loads(a.right.read_text(encoding='utf-8'))
+        )
     if a.command in ('run', 'compare'):
         a.output.parent.mkdir(parents=True, exist_ok=True)
-        a.output.write_text(json.dumps(result, indent=2) + '\n')
+        a.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(
         json.dumps(
             {

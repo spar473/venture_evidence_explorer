@@ -41,7 +41,7 @@ def snapshot(path):
 
 def write_packet(tmp_path, packet, name='packet.json'):
     result = tmp_path / name
-    result.write_text(json.dumps(packet, indent=2))
+    result.write_text(json.dumps(packet, indent=2), encoding='utf-8')
     return result
 
 
@@ -166,7 +166,7 @@ def test_changed_whitespace_retains_new_raw_packet_without_duplicate_evidence(db
     import_research(db, EXAMPLE, as_of=AS_OF)
     before = snapshot(db)
     changed = tmp_path / 'whitespace.json'
-    changed.write_text(json.dumps(packet, sort_keys=True, indent=5) + '\n\n')
+    changed.write_text(json.dumps(packet, sort_keys=True, indent=5) + '\n\n', encoding='utf-8')
     assert changed.read_bytes() != EXAMPLE.read_bytes()
     import_research(db, changed, as_of=AS_OF)
     after = snapshot(db)
@@ -323,13 +323,16 @@ def test_research_migration_failure_retry_keeps_no_partial_schema(tmp_path, monk
     application_root = Path(__file__).resolve().parents[1]
     migration_source = application_root / 'schema/migrations/004_research_pilot.sql'
     migration = directory / migration_source.name
-    migration.write_text(migration_source.read_text() + '\nINSERT INTO research_missing_table VALUES (1);\n')
+    migration.write_text(
+        migration_source.read_text(encoding='utf-8') + '\nINSERT INTO research_missing_table VALUES (1);\n',
+        encoding='utf-8',
+    )
     conn = sqlite3.connect(tmp_path / 'upgrade.sqlite')
     conn.execute('PRAGMA foreign_keys=ON')
-    conn.executescript((application_root / 'schema/schema.sql').read_text())
+    conn.executescript((application_root / 'schema/schema.sql').read_text(encoding='utf-8'))
     conn.execute('CREATE TABLE schema_migrations(version TEXT PRIMARY KEY,sha256 TEXT NOT NULL)')
     for original in sorted((application_root / 'schema/migrations').glob('00[123]_*.sql')):
-        conn.executescript(original.read_text())
+        conn.executescript(original.read_text(encoding='utf-8'))
         conn.execute(
             'INSERT INTO schema_migrations VALUES (?,?)',
             (original.name, hashlib.sha256(original.read_bytes()).hexdigest()),
@@ -363,7 +366,7 @@ def test_import_report_does_not_reread_input_after_validation(db, tmp_path):
 
     def mutate_path_after_validation(stage, conn):
         if stage == 'after_source':
-            source.write_text('{"changed_after_validation":true}')
+            source.write_text('{"changed_after_validation":true}', encoding='utf-8')
 
     report = import_research(db, source, as_of=AS_OF, failure_injector=mutate_path_after_validation)
     assert report['status'] == 'imported'

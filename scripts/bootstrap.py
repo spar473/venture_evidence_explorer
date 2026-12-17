@@ -50,7 +50,9 @@ def main():
         for table in (*TABLES, "annotation_evidence"):
             export_csv(conn, "SELECT * FROM " + table, args.output_dir / "tables" / (table + ".csv"))
         for sql_file in sorted((ROOT / "sql").glob("*.sql")):
-            export_csv(conn, sql_file.read_text(), args.output_dir / "analyses" / (sql_file.stem + ".csv"))
+            export_csv(
+                conn, sql_file.read_text(encoding='utf-8'), args.output_dir / "analyses" / (sql_file.stem + ".csv")
+            )
         counts = {t: conn.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in TABLES}
     print(json.dumps({"database": str(args.db), "rows": counts, "exports": str(args.output_dir)}, indent=2))
 
