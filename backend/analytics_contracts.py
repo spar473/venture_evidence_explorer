@@ -220,6 +220,7 @@ class AnalyticsMethod(BaseModel):
 
 class SandboxDealTerms(BaseModel):
     initial_check_m: float
+    entry_post_money_m: float
     follow_on_check_m: float
     next_post_money_m: float
     future_dilution: float
@@ -254,6 +255,26 @@ class SandboxTrajectoryPoint(BaseModel):
     kind: str
 
 
+class SandboxProjectedPoint(BaseModel):
+    month: float
+    arr_m: float
+
+
+class SandboxArrFanPoint(BaseModel):
+    month: float
+    p10: float
+    p25: float
+    p50: float
+    p75: float
+    p90: float
+
+
+class SandboxArrFan(BaseModel):
+    landmark_month: float
+    subject_arr_t0: float
+    points: list[SandboxArrFanPoint]
+
+
 class SandboxHistoricalComp(BaseModel):
     company_id: str
     display_name: str
@@ -276,6 +297,25 @@ class SandboxExtrapolationWarning(BaseModel):
     effective_sample_size: float
     min_max_similarity: float
     min_effective_sample_size: float
+    relaxed_named_comps: bool
+
+
+class SandboxReasonCode(BaseModel):
+    code: str
+    category: str
+    polarity: str
+    label: str
+    detail: str
+
+
+class SandboxConditionalMoic(BaseModel):
+    p10: float
+    p50: float
+    p90: float
+    mean: float
+    dilution: float
+    expected_years_to_exit: float
+    post_series_a_probs: dict[str, float]
 
 
 class SandboxSelectedComp(BaseModel):
@@ -287,6 +327,7 @@ class SandboxSelectedComp(BaseModel):
     outcome_cause: str
     outcome_rank: int
     outcome_label: str
+    honest_role_label: str
     event_month: float
     valuation_m: float
     similarity: float
@@ -294,8 +335,11 @@ class SandboxSelectedComp(BaseModel):
     adjusted_similarity: float
     matched_fields: list[str]
     different_fields: list[str]
+    top_kpi_matches: list[str]
+    dimensions: list[DimensionScore]
     summary: str
     trajectory: list[SandboxTrajectoryPoint]
+    projected_trajectory: list[SandboxProjectedPoint]
 
 
 class SandboxTopPeer(BaseModel):
@@ -307,6 +351,7 @@ class SandboxTopPeer(BaseModel):
     outcome_cause: str
     outcome_label: str
     event_month: float
+    top_kpi_matches: list[str]
 
 
 class SandboxQuarterlyDrift(BaseModel):
@@ -321,28 +366,80 @@ class SandboxQuarterlyDrift(BaseModel):
 class SandboxCompanyForecast(BaseModel):
     similarity_version: str
     macro_regime: Literal['tight', 'normal', 'frothy']
+    landmark_month: float
+    remaining_horizon_months: float
     horizon_months: float
+    risk_set_count: int
     base_rates: dict[str, float]
     effective_sample_size: float
     max_similarity: float
     peer_count: int
+    prior_only_states: list[str]
     state_estimates: dict[str, float]
     state_intervals_90: dict[str, tuple[float, float]]
+    p_series_a_from_today: float
+    conditional_follow_on_moic: SandboxConditionalMoic
     extrapolation_warning: SandboxExtrapolationWarning
     marginal_moic: float
     signal: Literal['FOLLOW-ON', 'HOLD', 'WATCHLIST']
     signal_rationale: str
+    reason_codes: list[SandboxReasonCode]
+    arr_fan: SandboxArrFan
     comps: list[SandboxSelectedComp]
     top_peers: list[SandboxTopPeer]
     quarterly_drift: SandboxQuarterlyDrift | None
+
+
+class SandboxBacktestMetrics(BaseModel):
+    evaluated_n: int
+    series_a_count: int
+    cohort_series_a_rate: float
+    loo_roc_auc: float
+    loo_brier_model: float
+    loo_brier_base: float
+    loo_brier_skill: float
+    arr_fan_evaluated_n: int
+    arr_fan_80_coverage: float
+
+
+class SandboxTvpiBin(BaseModel):
+    start: float
+    end: float
+    label: str
+    count: int
+    pct: float
+
+
+class SandboxFundSimulation(BaseModel):
+    trials: int
+    total_initial_m: float
+    reserve_pool_m: float
+    total_allocated_m: float
+    unallocated_cash_m: float
+    total_committed_m: float
+    expected_tvpi: float
+    p10_tvpi: float
+    p50_tvpi: float
+    p90_tvpi: float
+    prob_lt_1x: float
+    prob_gte_3x: float
+    bins: list[SandboxTvpiBin]
+
+
+class SandboxFundBenchmark(BaseModel):
+    allocations: dict[str, float]
+    simulation: SandboxFundSimulation
 
 
 class PortfolioSandboxPayload(BaseModel):
     sandbox: Literal[True]
     label: str
     similarity_version: str
+    params_version: str
     horizon_months: int
     base_rates: dict[str, float]
     portfolio: list[SandboxCompany]
     historical_comps: list[SandboxHistoricalComp]
     forecasts: dict[str, SandboxCompanyForecast]
+    backtest_metrics: SandboxBacktestMetrics
+    fund_benchmarks: dict[str, SandboxFundBenchmark]

@@ -4,30 +4,89 @@ import pytest
 
 from backend.portfolio_sandbox import (
     DIMENSIONS_B2,
-    MARKET_REGIMES,
     ROUND_BANDS_B2,
+    SANDBOX_PRIOR_RATES,
     VERSION,
-    apply_macro_regime,
+    apply_scenario_tilt,
     compute_marginal_moic,
     compute_quarterly_drift,
     confidence_adjusted_similarity,
+    equal_pro_rata_allocations,
     field_score_b2,
     forecast_sandbox_snapshot,
-    load_sandbox_dataset,
     log_age_similarity,
     mulberry32,
+    naive_top_odds_allocations,
     normalise_b2,
+    optimize_reserves,
+    project_subject_arr_fan,
+    require_entry_post_money_m,
     reserve_signal,
-    sandbox_payload,
     score_b2,
+    simulate_fund_tvpi,
+    weighted_cif_3state,
 )
 
 
+def _make_comp(
+    cid: str,
+    *,
+    cause: str = 'outcome',
+    event_month: float = 22.0,
+    rank: int = 4,
+    burn: float = 1.4,
+    yoy: float = 1.7,
+    ndr: float = 116.0,
+    age: float = 19.0,
+    arr_t0: float = 0.6,
+    arr_36: float = 2.8,
+    sector: str = 'healthtech',
+    product_type: str = 'workflow',
+    buyer: str = 'clinician',
+    business_model: str = 'saas',
+) -> dict:
+    return {
+        'company_id': cid,
+        'display_name': cid.upper(),
+        'cohort_year': 2022,
+        'summary': 'Synthetic comp fixture',
+        'macro_regime': 'normal',
+        'outcome_cause': cause,
+        'outcome_rank': rank,
+        'outcome_label': f'{cause} @ +{int(event_month)}m',
+        'event_month': event_month,
+        'valuation_m': 24.0 if cause == 'outcome' else (10.0 if cause == 'censored' else 0.0),
+        'snapshot': {
+            'product_type': product_type,
+            'buyer': buyer,
+            'business_model': business_model,
+            'burn_multiple': burn,
+            'yoy_growth': yoy,
+            'ndr_pct': ndr,
+            'delta_burn_2q': -0.3,
+            'growth_accel_2q': 0.2,
+            'prototype': 'yes',
+            'paid_pilot': 'yes',
+            'full_time_team': 'yes',
+            'founder_prior_signal': 1,
+            'months_since_founding': age,
+            'round_size_band': '2m_to_lt5m',
+            'sector': sector,
+        },
+        'trajectory': [
+            {'month': 0, 'arr_m': 0.25, 'label': 'Seed', 'kind': 'seed'},
+            {'month': 16, 'arr_m': arr_t0, 'label': 'M16', 'kind': 'milestone'},
+            {'month': 36, 'arr_m': arr_36, 'label': 'M36', 'kind': cause},
+        ],
+    }
+
+
 def test_b2_version_and_weights_sum_to_one():
-    assert VERSION == 'general-gower-b2:1'
+    assert VERSION == 'general-gower-b2:2'
     assert sum(weight for weight, _ in DIMENSIONS_B2.values()) == pytest.approx(1.0)
     assert len(ROUND_BANDS_B2) == 7
-    assert MARKET_REGIMES == ('tight', 'normal', 'frothy')
+    all_fields = {f for _, fields in DIMENSIONS_B2.values() for f in fields}
+    assert 'market_regime' not in all_fields
 
 
 def test_log_age_similarity_early_sensitivity_and_late_compression():
@@ -35,23 +94,21 @@ def test_log_age_similarity_early_sensitivity_and_late_compression():
     assert log_age_similarity(6, 18) == pytest.approx(log_age_similarity(18, 6))
     assert 0.0 <= log_age_similarity(0, 120) <= 1.0
     assert log_age_similarity(0, 120) == pytest.approx(0.0)
-    # 12-month delta matters much more at 6->18m than at 60->72m under log scaling.
     assert log_age_similarity(6, 18) < log_age_similarity(60, 72)
 
 
-def test_round_bands_and_market_regimes_ordinal_scoring():
+def test_normalisation_ignores_market_regime_and_emits_numeric_kpi_chips():
     assert field_score_b2('round_size_band', '2m_to_lt5m', '2m_to_lt5m') == pytest.approx(1.0)
     assert field_score_b2('round_size_band', '2m_to_lt5m', '5m_to_lt10m') == pytest.approx(5 / 6)
     assert field_score_b2('round_size_band', 'lt0.5m', 'gte50m') == pytest.approx(0.0)
-    assert field_score_b2('market_regime', 'tight', 'normal') == pytest.approx(0.5)
-    assert field_score_b2('market_regime', 'tight', 'frothy') == pytest.approx(0.0)
+    assert field_score_b2('market_regime', 'tight', 'normal') is None
 
     known, unknown = normalise_b2(
         {
             'buyer': '  SMEs ',
             'sector': 'Health Technology',
             'round_size_band': 'bad_band',
-            'market_regime': 'boom',
+            'market_regime': 'normal',
             'founder_prior_signal': True,
             'burn_multiple': -0.5,
             'prototype': True,
@@ -59,36 +116,22 @@ def test_round_bands_and_market_regimes_ordinal_scoring():
         }
     )
     assert known == {'buyer': 'small_business', 'sector': 'healthtech', 'prototype': 'yes'}
-    assert set(unknown) == {'round_size_band', 'market_regime', 'founder_prior_signal', 'burn_multiple', 'paid_pilot'}
+    assert 'market_regime' in unknown
+
+    left = _make_comp('a')['snapshot']
+    right = _make_comp('b', burn=1.4, yoy=1.7, ndr=116.0)['snapshot']
+    pair = score_b2(left, right)
+    assert len(pair.top_kpi_matches) == 3
+    for chip in pair.top_kpi_matches:
+        assert 'full_time' not in chip.lower()
+        assert 'prototype' not in chip.lower()
+        assert 'vs' in chip
 
 
-def test_confidence_adjusted_similarity_penalises_sparse_matches():
-    subject = {
-        'product_type': 'workflow',
-        'buyer': 'enterprise',
-        'business_model': 'saas',
-        'burn_multiple': 1.4,
-        'yoy_growth': 1.6,
-        'ndr_pct': 118,
-        'delta_burn_2q': -0.3,
-        'growth_accel_2q': 0.15,
-        'prototype': 'yes',
-        'paid_pilot': 'yes',
-        'full_time_team': 'yes',
-        'founder_prior_signal': 1,
-        'months_since_founding': 22,
-        'round_size_band': '2m_to_lt5m',
-        'sector': 'enterprise_software',
-        'market_regime': 'normal',
-    }
-    sparse_peer = {'product_type': 'workflow', 'buyer': 'enterprise'}
-    rich_peer = {
-        **subject,
-        'burn_multiple': 1.8,
-        'yoy_growth': 1.3,
-        'ndr_pct': 112,
-        'months_since_founding': 26,
-    }
+def test_unified_adjusted_similarity_penalises_sparse_matches():
+    subject = _make_comp('subj')['snapshot']
+    sparse_peer = {'product_type': 'workflow', 'buyer': 'clinician'}
+    rich_peer = _make_comp('rich', burn=1.8, yoy=1.3, ndr=112.0, age=24.0)['snapshot']
     sparse_score = score_b2(subject, sparse_peer)
     rich_score = score_b2(subject, rich_peer)
     assert sparse_score.similarity == pytest.approx(1.0)
@@ -99,168 +142,178 @@ def test_confidence_adjusted_similarity_penalises_sparse_matches():
     assert confidence_adjusted_similarity(0.8, 0.25) == pytest.approx(0.4)
 
 
-def test_all_five_dimensions_and_reference_pair():
-    left = {
-        'product_type': 'workflow',
-        'buyer': 'Clinicians',
-        'business_model': 'saas',
-        'burn_multiple': 1.5,
-        'yoy_growth': 1.5,
-        'ndr_pct': 115.0,
-        'delta_burn_2q': -0.4,
-        'growth_accel_2q': 0.2,
-        'prototype': 'yes',
-        'paid_pilot': 'yes',
-        'full_time_team': 'yes',
-        'founder_prior_signal': 2,
-        'months_since_founding': 18,
-        'round_size_band': '2m_to_lt5m',
-        'sector': 'healthtech',
-        'market_regime': 'normal',
-    }
-    right = {
-        'product_type': 'analytics',
-        'buyer': 'radiologist',
-        'business_model': 'subscription',
-        'burn_multiple': 2.2,
-        'yoy_growth': 1.0,
-        'ndr_pct': 108.0,
-        'delta_burn_2q': 0.0,
-        'growth_accel_2q': 0.0,
-        'prototype': 'yes',
-        'paid_pilot': 'no',
-        'full_time_team': 'yes',
-        'founder_prior_signal': 1,
-        'months_since_founding': 24,
-        'round_size_band': '5m_to_lt10m',
-        'sector': 'biotech',
-        'market_regime': 'tight',
-    }
-    pair = score_b2(left, right)
-    assert pair.coverage == pytest.approx(1.0)
-    assert [dim.dimension for dim in pair.dimensions] == list(DIMENSIONS_B2)
-    assert pair.dimensions[0].similarity == pytest.approx(0.5)
-    assert pair.fields['burn_multiple'] == pytest.approx(1.0 - 0.7 / 3.5)
-    assert pair.fields['yoy_growth'] == pytest.approx(1.0 - abs(math.log1p(1.5) - math.log1p(1.0)) / math.log(6.0))
-    assert pair.fields['ndr_pct'] == pytest.approx(0.9)
-    assert pair.fields['delta_burn_2q'] == pytest.approx(0.8)
-    assert pair.fields['growth_accel_2q'] == pytest.approx(0.8)
-    assert pair.fields['paid_pilot'] == pytest.approx(0.0)
-    assert pair.fields['founder_prior_signal'] == pytest.approx(0.5)
-    assert pair.fields['round_size_band'] == pytest.approx(5 / 6)
-    assert pair.fields['sector'] == pytest.approx(0.5)
-    assert pair.fields['market_regime'] == pytest.approx(0.5)
-    assert 0.5 < pair.similarity < 0.8
-    assert pair.adjusted_similarity == pytest.approx(pair.similarity)
+def test_landmarked_cif_and_prior_only_states():
+    comps = [
+        _make_comp('early_close', cause='closure', event_month=12.0, rank=0),
+        _make_comp('late_win_1', cause='outcome', event_month=22.0, rank=4),
+        _make_comp('late_win_2', cause='outcome', event_month=24.0, rank=4),
+        _make_comp('late_op_1', cause='censored', event_month=36.0, rank=2, arr_t0=0.6, arr_36=0.7),
+        _make_comp('late_op_2', cause='censored', event_month=36.0, rank=2, arr_t0=0.6, arr_36=0.75),
+    ]
+    cif_m0 = weighted_cif_3state(comps, [1.0] * len(comps), horizon=36.0, landmark_month=0.0)
+    cif_m16 = weighted_cif_3state(comps, [1.0] * len(comps), horizon=36.0, landmark_month=16.0)
+    assert cif_m0['closure'] == pytest.approx(0.2)
+    assert cif_m16['closure'] == pytest.approx(0.0)
+    assert cif_m16['outcome'] == pytest.approx(0.5)
 
-
-def test_sandbox_dataset_signals_drifts_and_trajectories():
-    payload = sandbox_payload()
-    assert payload['sandbox'] is True
-    assert len(payload['portfolio']) == 5
-    assert len(payload['historical_comps']) == 24
-    for company in payload['portfolio']:
-        assert len(company['quarters']) >= 3
-    for comp in payload['historical_comps']:
-        assert comp['macro_regime'] in MARKET_REGIMES
-        months = [pt['month'] for pt in comp['trajectory']]
-        assert months[0] == 0 and months[-1] == 36
-        assert months == sorted(months)
-
-    signals = {cid: fc['signal'] for cid, fc in payload['forecasts'].items()}
-    assert set(signals.values()) == {'FOLLOW-ON', 'HOLD', 'WATCHLIST'}
-    assert signals['sb_kora_clinical'] == 'FOLLOW-ON'
-    assert signals['sb_fernhub_ops'] == 'FOLLOW-ON'
-    assert signals['sb_takahe_ledger'] == 'HOLD'
-    assert signals['sb_wai_sensors'] == 'HOLD'
-    assert signals['sb_paua_cart'] == 'WATCHLIST'
-
-    drifts = {cid: fc['quarterly_drift']['delta_outcome'] for cid, fc in payload['forecasts'].items()}
-    assert any(delta > 0.02 for delta in drifts.values())
-    assert any(delta < -0.02 for delta in drifts.values())
-    assert drifts['sb_kora_clinical'] > 0
-    assert drifts['sb_paua_cart'] < 0
-
-
-def test_macro_regimes_preserve_simplex_and_interval_ordering():
-    dataset = load_sandbox_dataset()
-    comps = dataset['historical_comps']
-    for company in dataset['portfolio']:
-        snap = company['quarters'][-1]['snapshot']
-        by_regime = {
-            regime: forecast_sandbox_snapshot(snap, comps, company['deal_terms'], macro_regime=regime)
-            for regime in ('normal', 'tight', 'frothy')
-        }
-        for regime, fc in by_regime.items():
-            est = fc['state_estimates']
-            assert sum(est.values()) == pytest.approx(1.0)
-            for state in ('outcome', 'closure', 'operating'):
-                assert 0.0 <= est[state] <= 1.0
-                lo, hi = fc['state_intervals_90'][state]
-                assert 0.0 <= lo <= est[state] <= hi <= 1.0, (company['company_id'], regime, state)
-        assert by_regime['tight']['state_estimates']['outcome'] < by_regime['normal']['state_estimates']['outcome']
-        assert by_regime['tight']['state_estimates']['closure'] > by_regime['normal']['state_estimates']['closure']
-        assert by_regime['frothy']['state_estimates']['outcome'] > by_regime['normal']['state_estimates']['outcome']
-        assert by_regime['frothy']['state_estimates']['closure'] < by_regime['normal']['state_estimates']['closure']
-
-    # High-probability extreme test under frothy 1.25x still sums to 1.0 in [0, 1].
-    frothy = apply_macro_regime({'outcome': 0.90, 'closure': 0.05, 'operating': 0.05}, 'frothy')
-    assert sum(frothy.values()) == pytest.approx(1.0)
-    assert all(0.0 <= v <= 1.0 for v in frothy.values())
-
-
-def test_signal_precedence_and_extrapolation_guardrail():
     deal_terms = {
-        'initial_check_m': 0.5,
-        'follow_on_check_m': 1.0,
-        'next_post_money_m': 10.0,
-        'future_dilution': 0.2,
-        'v_high_m': 90.0,
-        'v_mid_m': 15.0,
+        'initial_check_m': 0.75,
+        'entry_post_money_m': 6.0,
+        'follow_on_check_m': 1.5,
+        'next_post_money_m': 16.0,
+        'future_dilution': 0.28,
+        'v_high_m': 40.0,
+        'v_mid_m': 14.0,
     }
-    risky_states = {'outcome': 0.50, 'closure': 0.32, 'operating': 0.18}
-    moic = compute_marginal_moic(risky_states, deal_terms)
-    assert moic >= 2.5
-    signal, reason = reserve_signal(risky_states, moic, deal_terms, {'active': False})
-    assert signal == 'WATCHLIST'
-    assert 'closure risk' in reason.lower()
+    fc = forecast_sandbox_snapshot(
+        _make_comp('subj')['snapshot'],
+        comps,
+        deal_terms,
+        landmark_month=16.0,
+        subject_arr_m=0.8,
+        bootstrap_samples=80,
+    )
+    assert fc['risk_set_count'] == 4
+    assert fc['base_rates'] == pytest.approx(SANDBOX_PRIOR_RATES)
+    assert 'closed' in fc['prior_only_states']
+    assert sum(fc['state_estimates'].values()) == pytest.approx(1.0)
+    floor_comp = next(c for c in fc['comps'] if c['role'] == 'floor')
+    assert floor_comp['honest_role_label'] == 'Still at seed at m36, flat ARR'
 
-    dataset = load_sandbox_dataset()
-    comps = dataset['historical_comps']
-    # Normal What-If adjustment on Kora Clinical does NOT trip the extrapolation warning.
-    kora = next(c for c in dataset['portfolio'] if c['company_id'] == 'sb_kora_clinical')
-    what_if_snap = {**kora['quarters'][-1]['snapshot'], 'burn_multiple': 1.0, 'yoy_growth': 2.2}
-    what_if_fc = forecast_sandbox_snapshot(what_if_snap, comps, kora['deal_terms'])
-    assert what_if_fc['extrapolation_warning']['active'] is False
 
-    # Extreme out-of-support profile DOES trip the extrapolation warning and caps signal at HOLD (never FOLLOW-ON).
-    alien_snap = {
-        'product_type': 'materials',
-        'buyer': 'government',
-        'business_model': 'licensing',
-        'burn_multiple': 0.4,
-        'yoy_growth': 4.5,
-        'ndr_pct': 160,
-        'delta_burn_2q': -1.9,
-        'growth_accel_2q': 0.9,
-        'prototype': 'no',
-        'paid_pilot': 'no',
-        'full_time_team': 'no',
-        'founder_prior_signal': 0,
-        'months_since_founding': 2,
-        'round_size_band': 'gte50m',
-        'sector': 'aerospace',
-        'market_regime': 'frothy',
+def test_subject_arr_fan_and_conditional_moic_and_reason_codes():
+    comps = [
+        _make_comp('c1', cause='outcome', event_month=22.0, rank=4, arr_t0=0.5, arr_36=2.5),
+        _make_comp('c2', cause='outcome', event_month=25.0, rank=4, arr_t0=0.5, arr_36=2.0),
+        _make_comp('c3', cause='censored', event_month=36.0, rank=2, arr_t0=0.5, arr_36=0.6),
+    ]
+    top_pool = [{'comp': c, 'adjusted_similarity': 0.9} for c in comps]
+    fan = project_subject_arr_fan(1.0, 16.0, top_pool, horizon=36.0)
+    assert fan['points'][0]['month'] == 16.0
+    assert fan['points'][0]['p50'] == pytest.approx(1.0)
+    assert fan['points'][-1]['month'] == 36.0
+    assert fan['points'][-1]['p10'] < fan['points'][-1]['p50'] < fan['points'][-1]['p90']
+    assert fan['points'][-1]['p90'] <= 5.0 + 1e-9
+
+    priced_out_terms = {
+        'initial_check_m': 0.9,
+        'entry_post_money_m': 8.5,
+        'follow_on_check_m': 2.0,
+        'next_post_money_m': 29.5,
+        'future_dilution': 0.30,
+        'v_high_m': 102.0,
+        'v_mid_m': 22.0,
     }
-    alien_fc = forecast_sandbox_snapshot(alien_snap, comps, deal_terms)
-    assert alien_fc['extrapolation_warning']['active'] is True
-    assert alien_fc['signal'] != 'FOLLOW-ON'
+    moic = compute_marginal_moic(priced_out_terms, seed=42)
+    assert 0.0 <= moic['p10'] <= moic['p50'] <= moic['p90']
+    assert moic['mean'] > 0.0
+    sig, rationale, codes = reserve_signal(
+        {'outcome': 0.55, 'operating': 0.30, 'closure': 0.15},
+        moic,
+        priced_out_terms,
+        {'active': False, 'reasons': []},
+        [],
+    )
+    assert sig == 'HOLD'
+    assert 'priced out' in rationale.lower()
+    assert any(c['code'] == 'R4' for c in codes)
 
-    # Deterministic mulberry32 & quarterly drift sanity check.
+    frothy = apply_scenario_tilt({'outcome': 0.80, 'closure': 0.10, 'operating': 0.10}, 'frothy')
+    assert sum(frothy.values()) == pytest.approx(1.0)
+
+
+def test_fund_mc_requires_entry_post_and_crn_optimizer():
+    with pytest.raises(ValueError, match='entry_post_money_m'):
+        require_entry_post_money_m({'initial_check_m': 0.5, 'next_post_money_m': 15.0})
+
+    entries = [
+        {
+            'company': {
+                'company_id': 'c_star',
+                'deal_terms': {
+                    'initial_check_m': 0.8,
+                    'entry_post_money_m': 6.0,
+                    'follow_on_check_m': 1.5,
+                    'next_post_money_m': 16.0,
+                    'future_dilution': 0.28,
+                    'v_high_m': 45.0,
+                    'v_mid_m': 14.0,
+                },
+            },
+            'forecast': {'state_estimates': {'outcome': 0.62, 'operating': 0.26, 'closure': 0.12}},
+        },
+        {
+            'company': {
+                'company_id': 'c_good',
+                'deal_terms': {
+                    'initial_check_m': 0.8,
+                    'entry_post_money_m': 7.0,
+                    'follow_on_check_m': 1.5,
+                    'next_post_money_m': 18.0,
+                    'future_dilution': 0.28,
+                    'v_high_m': 42.0,
+                    'v_mid_m': 14.0,
+                },
+            },
+            'forecast': {'state_estimates': {'outcome': 0.52, 'operating': 0.33, 'closure': 0.15}},
+        },
+        {
+            'company': {
+                'company_id': 'c_priced_out',
+                'deal_terms': {
+                    'initial_check_m': 0.9,
+                    'entry_post_money_m': 9.0,
+                    'follow_on_check_m': 2.0,
+                    'next_post_money_m': 32.0,
+                    'future_dilution': 0.30,
+                    'v_high_m': 40.0,
+                    'v_mid_m': 14.0,
+                },
+            },
+            'forecast': {'state_estimates': {'outcome': 0.55, 'operating': 0.30, 'closure': 0.15}},
+        },
+        {
+            'company': {
+                'company_id': 'c_weak',
+                'deal_terms': {
+                    'initial_check_m': 0.5,
+                    'entry_post_money_m': 5.5,
+                    'follow_on_check_m': 0.75,
+                    'next_post_money_m': 15.0,
+                    'future_dilution': 0.32,
+                    'v_high_m': 25.0,
+                    'v_mid_m': 9.0,
+                },
+            },
+            'forecast': {'state_estimates': {'outcome': 0.12, 'operating': 0.33, 'closure': 0.55}},
+        },
+    ]
+
+    opt = optimize_reserves(entries)
+    pro = equal_pro_rata_allocations(entries)
+    naive = naive_top_odds_allocations(entries)
+
+    assert opt['c_weak'] == 0.0
+    assert naive['c_priced_out'] == 2.0
+    sim_opt = simulate_fund_tvpi(entries, opt)
+    sim_pro = simulate_fund_tvpi(entries, pro)
+    sim_naive = simulate_fund_tvpi(entries, naive)
+    assert sim_opt['prob_gte_3x'] >= sim_pro['prob_gte_3x']
+    assert sim_opt['prob_gte_3x'] >= sim_naive['prob_gte_3x']
+    assert sim_opt['p90_tvpi'] > sim_opt['p50_tvpi'] > sim_opt['p10_tvpi']
+
     rng_a = mulberry32(42)
     rng_b = mulberry32(42)
     assert [rng_a() for _ in range(10)] == [rng_b() for _ in range(10)]
-    drift = compute_quarterly_drift(kora, comps)
-    assert drift is not None
-    assert drift['previous_quarter'] == '2026-Q3'
-    assert drift['current_quarter'] == '2026-Q4'
+
+    company_stub = {
+        'company_id': 'c_star',
+        'current_month_on_clock': 16,
+        'deal_terms': entries[0]['company']['deal_terms'],
+        'quarters': [
+            {'quarter': '2026-Q3', 'arr_m': 0.55, 'snapshot': _make_comp('q3', burn=1.8)['snapshot']},
+            {'quarter': '2026-Q4', 'arr_m': 0.85, 'snapshot': _make_comp('q4', burn=1.3)['snapshot']},
+        ],
+    }
+    drift = compute_quarterly_drift(company_stub, [_make_comp('c1'), _make_comp('c2'), _make_comp('c3')])
+    assert drift is not None and drift['delta_outcome'] >= 0.0
