@@ -102,9 +102,9 @@ export function TrajectoryFanChart({
     return () => window.clearInterval(timer);
   }, [playing]);
 
-  const width = 680;
+  const width = 710;
   const height = 305;
-  const margin = { top: 22, right: 145, bottom: 38, left: 56 };
+  const margin = { top: 22, right: 200, bottom: 38, left: 56 };
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
   const horizon = 36;

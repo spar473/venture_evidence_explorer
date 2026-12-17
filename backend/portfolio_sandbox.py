@@ -526,8 +526,8 @@ def compute_marginal_moic(
     trials = int(_ECON['conditional_moic_trials'])
     rng = mulberry32(seed + int(_ECON['conditional_moic_seed_offset']))
 
-    v_min = max(next_post * 1.25, v_high * floor_ratio)
-    v_max = max(v_min * 1.05, min(max_exit_val, next_post * max_mult))
+    v_max = max(1e-3, min(max_exit_val, next_post * max_mult))
+    v_min = min(max(next_post * 1.25, v_high * floor_ratio), v_max / 1.05)
 
     moics: list[float] = []
     total_moic = 0.0
@@ -1232,8 +1232,8 @@ def _build_fund_trial_matrix(
         d_post_a = min(0.95, max(0.0, float(terms['future_dilution'])))
         v_high = float(terms['v_high_m'])
         v_mid = float(terms['v_mid_m'])
-        v_min = max(next_post * 1.25, v_high * floor_ratio)
-        v_max = max(v_min * 1.05, min(exit_cap_val, next_post * exit_cap_mult))
+        v_max = max(1e-3, min(exit_cap_val, next_post * exit_cap_mult))
+        v_min = min(max(next_post * 1.25, v_high * floor_ratio), v_max / 1.05)
         states = entry['forecast']['state_estimates']
         precomputed.append(
             {

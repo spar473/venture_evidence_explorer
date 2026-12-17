@@ -789,8 +789,8 @@ export function computeMarginalMoic(dealTerms: DealTerms, seed = SANDBOX_SEED): 
   const trials = _ECON.conditional_moic_trials;
   const rng = mulberry32(seed + _ECON.conditional_moic_seed_offset);
 
-  const vMin = Math.max(nextPost * 1.25, vHigh * floorRatio);
-  const vMax = Math.max(vMin * 1.05, Math.min(maxExitVal, nextPost * maxMult));
+  const vMax = Math.max(1e-3, Math.min(maxExitVal, nextPost * maxMult));
+  const vMin = Math.min(Math.max(nextPost * 1.25, vHigh * floorRatio), vMax / 1.05);
 
   const moics: number[] = [];
   let totalMoic = 0;
@@ -1582,8 +1582,8 @@ function buildFundTrialMatrix(
     const dPostA = minMaxDilution(Number(terms.future_dilution));
     const vHigh = Number(terms.v_high_m);
     const vMid = Number(terms.v_mid_m);
-    const vMin = Math.max(nextPost * 1.25, vHigh * floorRatio);
-    const vMax = Math.max(vMin * 1.05, Math.min(exitCapVal, nextPost * exitCapMult));
+    const vMax = Math.max(1e-3, Math.min(exitCapVal, nextPost * exitCapMult));
+    const vMin = Math.min(Math.max(nextPost * 1.25, vHigh * floorRatio), vMax / 1.05);
     const states = entry.forecast.state_estimates;
     return {
       entryPost,

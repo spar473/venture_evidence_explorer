@@ -37,6 +37,33 @@ function roleTitle(role: string): string {
   return "Typical Comp";
 }
 
+const PRIOR_STATE_META: Record<string, { label: string; verb: string; oddsLabel: string }> = {
+  series_a: { label: "Series A", verb: "reached Series A", oddsLabel: "Series A odds" },
+  closed: { label: "Closed / Inactive", verb: "closed", oddsLabel: "closure odds" },
+  operating: {
+    label: "Still Operating",
+    verb: "remained operating at seed",
+    oddsLabel: "still-operating odds",
+  },
+};
+
+function formatHumanList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+export function formatPriorOnlyNotice(states: readonly string[], landmarkMonth: number): string {
+  if (states.length === 1) {
+    const meta = PRIOR_STATE_META[states[0]];
+    if (meta) {
+      return `None of the nearest peers ${meta.verb} in (+${landmarkMonth}m, +36m], so ${meta.oddsLabel} lean on the external Carta 2022 seed cohort prior.`;
+    }
+  }
+  const labels = states.map((state) => PRIOR_STATE_META[state]?.label ?? state);
+  return `None of the nearest peers experienced ${formatHumanList(labels)} in (+${landmarkMonth}m, +36m], so those state odds lean on the external Carta 2022 seed cohort prior.`;
+}
+
 function SimilarityRing({ value, role }: { value: number; role: string }) {
   const pct = Math.round(value * 100);
   const r = 19;
@@ -556,11 +583,16 @@ export function ScoutingCardView({
           </div>
 
           {activeForecast.prior_only_states.length > 0 && (
-            <div className="vee-sb-prior-notice" role="status">
-              <strong>Prior-only state notice:</strong> Zero top-k peers experienced{" "}
-              <code>{activeForecast.prior_only_states.join(", ")}</code> in (+
-              {activeForecast.landmark_month}m, +36m]; estimate relies on the external Carta 2022
-              seed benchmark prior.
+            <div
+              className="vee-sb-prior-notice"
+              role="status"
+              data-prior-only-states={activeForecast.prior_only_states.join(",")}
+            >
+              <strong>Prior-only state notice:</strong>{" "}
+              {formatPriorOnlyNotice(
+                activeForecast.prior_only_states,
+                activeForecast.landmark_month,
+              )}
             </div>
           )}
 

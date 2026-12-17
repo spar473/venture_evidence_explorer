@@ -26,6 +26,7 @@ const preloadProfile = `
 
 export default defineConfig(({ mode }) => ({
   base: mode === "static" ? "./" : "/",
+  build: { outDir: mode === "static" ? "dist-static" : "dist" },
   plugins:
     mode === "static"
       ? [

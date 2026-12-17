@@ -352,7 +352,11 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
   await page.getByRole("tab", { name: /Paua Cart/ }).click();
   await expect(page.getByRole("heading", { name: "Paua Cart" })).toBeVisible();
   await expect(page.locator(".vee-sb-decision-box")).toContainText("WATCHLIST");
-  await expect(page.locator(".vee-sb-prior-notice")).toBeVisible();
+  const priorNotice = page.locator(".vee-sb-prior-notice");
+  await expect(priorNotice).toBeVisible();
+  await expect(priorNotice).toContainText("None of the nearest peers reached Series A");
+  await expect(priorNotice).not.toContainText("series_a");
+  await expect(priorNotice).not.toContainText("closed");
 
   // Switch back to Kora Clinical, test Comp Card spotlight, Gower drawer, and Fan Chart playback.
   await page.getByRole("tab", { name: /Kora Clinical/ }).click();

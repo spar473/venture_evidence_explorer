@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 frontend/node_modules/
 frontend/dist/
+frontend/dist-static/
 outputs/*.sqlite*
 
 # Generated runtime output belongs outside the tracked source tree.

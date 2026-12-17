@@ -39,7 +39,7 @@ jobs:
           PYTHON: python
       - run: npm run build:static
         working-directory: frontend
-      - run: test -f frontend/dist/analytics-data/views/sandbox.json
+      - run: test -f frontend/dist-static/analytics-data/views/sandbox.json
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: npx playwright test e2e/analytics-views.spec.ts
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'
         with:
-          path: frontend/dist
+          path: frontend/dist-static
 
   deploy:
     if: github.ref == 'refs/heads/main'

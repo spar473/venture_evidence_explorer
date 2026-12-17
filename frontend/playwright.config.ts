@@ -14,14 +14,21 @@ export default defineConfig({
     // Bundled Chromium is portable; explicitly opt in to a local binary if needed.
     launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
   },
-  webServer: process.env.VEE_URL ? undefined : {
-    command: process.env.VEE_STATIC
-      ? [process.env.VEE_PYTHON || "python3", "-m http.server", testPort, "--bind 127.0.0.1 --directory dist"].join(" ")
-      : "node e2e/server.mjs",
-    url: baseURL + (process.env.VEE_STATIC ? "/" : "/api/health"),
-    reuseExistingServer: false,
-    timeout: 30000,
-  },
+  webServer: process.env.VEE_URL
+    ? undefined
+    : {
+        command: process.env.VEE_STATIC
+          ? [
+              process.env.VEE_PYTHON || "python3",
+              "-m http.server",
+              testPort,
+              "--bind 127.0.0.1 --directory dist-static",
+            ].join(" ")
+          : "node e2e/server.mjs",
+        url: baseURL + (process.env.VEE_STATIC ? "/" : "/api/health"),
+        reuseExistingServer: false,
+        timeout: 30000,
+      },
   reporter: "list",
   outputDir: "../outputs/browser-tests",
 });

@@ -8,6 +8,7 @@ from backend.portfolio_sandbox import (
     ROUND_BANDS_B2,
     SANDBOX_PRIOR_RATES,
     VERSION,
+    _build_fund_trial_matrix,
     apply_scenario_tilt,
     compute_marginal_moic,
     compute_quarterly_drift,
@@ -25,6 +26,7 @@ from backend.portfolio_sandbox import (
     require_entry_post_money_m,
     reserve_signal,
     sandbox_payload,
+    sample_truncated_pareto,
     score_b2,
     simulate_fund_tvpi,
     weighted_cif_3state,
@@ -379,3 +381,134 @@ def test_calibrated_sandbox_dataset_loo_and_fund_mc_envelopes():
     assert opt_sim['prob_lt_1x'] <= float(PARAMS['fund_monte_carlo']['max_downside_prob_guardrail']) + 1e-12
     assert opt_sim['prob_gte_3x'] > pro_sim['prob_gte_3x']
     assert opt_sim['prob_gte_3x'] >= naive_sim['prob_gte_3x']
+
+
+def test_invariant_landmarking_excludes_events_at_or_before_t0():
+    comps = [
+        _make_comp('before_t0', cause='closure', event_month=10.0, rank=0),
+        _make_comp('at_t0_boundary', cause='outcome', event_month=16.0, rank=4),
+        _make_comp('after_win', cause='outcome', event_month=22.0, rank=4),
+        _make_comp('after_close', cause='closure', event_month=24.0, rank=0),
+        _make_comp('after_op_1', cause='censored', event_month=36.0, rank=2, arr_t0=0.6, arr_36=0.7),
+        _make_comp('after_op_2', cause='censored', event_month=36.0, rank=2, arr_t0=0.6, arr_36=0.75),
+    ]
+    cif_m16 = weighted_cif_3state(comps, [1.0] * len(comps), horizon=36.0, landmark_month=16.0)
+    assert cif_m16['outcome'] == pytest.approx(0.25)
+    assert cif_m16['closure'] == pytest.approx(0.25)
+    assert cif_m16['operating'] == pytest.approx(0.5)
+
+    deal_terms = {
+        'initial_check_m': 0.75,
+        'entry_post_money_m': 6.0,
+        'follow_on_check_m': 1.5,
+        'next_post_money_m': 16.0,
+        'future_dilution': 0.28,
+        'v_high_m': 40.0,
+        'v_mid_m': 14.0,
+    }
+    fc = forecast_sandbox_snapshot(
+        _make_comp('subj')['snapshot'],
+        comps,
+        deal_terms,
+        landmark_month=16.0,
+        subject_arr_m=0.8,
+        bootstrap_samples=80,
+    )
+    assert fc['risk_set_count'] == 4
+    returned_ids = {c['company_id'] for c in fc['comps']}
+    assert 'before_t0' not in returned_ids
+    assert 'at_t0_boundary' not in returned_ids
+
+
+def test_invariant_conditional_follow_on_moic_independent_of_p_series_a():
+    deal_terms = {
+        'initial_check_m': 0.75,
+        'entry_post_money_m': 6.0,
+        'follow_on_check_m': 1.5,
+        'next_post_money_m': 16.0,
+        'future_dilution': 0.28,
+        'v_high_m': 42.0,
+        'v_mid_m': 15.0,
+    }
+    subj = _make_comp('subj')['snapshot']
+    high_pool = [_make_comp(f'w{i}', cause='outcome', event_month=22.0 + i, rank=4) for i in range(6)]
+    low_pool = [_make_comp(f'l{i}', cause='closure', event_month=22.0 + i, rank=0) for i in range(6)]
+
+    fc_high = forecast_sandbox_snapshot(subj, high_pool, deal_terms, landmark_month=16.0, bootstrap_samples=80)
+    fc_low = forecast_sandbox_snapshot(subj, low_pool, deal_terms, landmark_month=16.0, bootstrap_samples=80)
+    assert fc_high['p_series_a_from_today'] - fc_low['p_series_a_from_today'] > 0.25
+    assert fc_high['conditional_follow_on_moic'] == fc_low['conditional_follow_on_moic']
+
+
+def test_invariant_truncated_pareto_cap_across_all_2000_trials():
+    payload = sandbox_payload()
+    entries = [{'company': c, 'forecast': payload['forecasts'][c['company_id']]} for c in payload['portfolio']]
+    # Include an extreme high-valuation entry so both $5B and 100x caps bind.
+    extreme_entry = {
+        'company': {
+            'company_id': 'c_extreme',
+            'deal_terms': {
+                'initial_check_m': 2.0,
+                'entry_post_money_m': 20.0,
+                'follow_on_check_m': 2.0,
+                'next_post_money_m': 80.0,
+                'future_dilution': 0.25,
+                'v_high_m': 20000.0,
+                'v_mid_m': 200.0,
+            },
+        },
+        'forecast': {'state_estimates': {'outcome': 0.90, 'operating': 0.05, 'closure': 0.05}},
+    }
+    all_entries = [*entries, extreme_entry]
+
+    mc = PARAMS['fund_monte_carlo']
+    alpha = float(mc['pareto_alpha'])
+    exit_cap_val = float(mc['exit_cap_val_m'])
+    exit_cap_mult = float(mc['exit_cap_multiple'])
+    floor_ratio = float(PARAMS['follow_on_economics']['breakout_floor_ratio_of_v_high'])
+
+    seed_payoffs, follow_mults = _build_fund_trial_matrix(all_entries, int(mc['trials']), int(mc['seed']))
+    assert len(seed_payoffs) == 2000
+    for idx, entry in enumerate(all_entries):
+        terms = entry['company']['deal_terms']
+        next_post = float(terms['next_post_money_m'])
+        v_max = max(1e-3, min(exit_cap_val, next_post * exit_cap_mult))
+        v_min = min(max(next_post * 1.25, float(terms['v_high_m']) * floor_ratio), v_max / 1.05)
+        assert sample_truncated_pareto(1.0, alpha, v_min, v_max) == pytest.approx(v_max)
+        for t in range(2000):
+            mult = follow_mults[t][idx]
+            assert mult <= exit_cap_mult + 1e-9
+            assert mult * next_post <= exit_cap_val + 1e-6
+
+
+def test_invariant_prior_only_states_have_non_degenerate_90_interval():
+    paua = sandbox_payload()['forecasts']['sb_paua_cart']
+    assert 'series_a' in paua['prior_only_states']
+    p_lo, p_hi = paua['state_intervals_90']['outcome']
+    assert (p_hi - p_lo) > 0.05
+
+    no_closure_pool = [
+        _make_comp('w1', cause='outcome', event_month=22.0, rank=4),
+        _make_comp('w2', cause='outcome', event_month=25.0, rank=4),
+        _make_comp('op1', cause='censored', event_month=36.0, rank=2, arr_t0=0.6, arr_36=0.7),
+        _make_comp('op2', cause='censored', event_month=36.0, rank=2, arr_t0=0.6, arr_36=0.75),
+    ]
+    deal_terms = {
+        'initial_check_m': 0.75,
+        'entry_post_money_m': 6.0,
+        'follow_on_check_m': 1.5,
+        'next_post_money_m': 16.0,
+        'future_dilution': 0.28,
+        'v_high_m': 40.0,
+        'v_mid_m': 14.0,
+    }
+    fc = forecast_sandbox_snapshot(
+        _make_comp('subj')['snapshot'],
+        no_closure_pool,
+        deal_terms,
+        landmark_month=16.0,
+        bootstrap_samples=400,
+    )
+    assert 'closed' in fc['prior_only_states']
+    c_lo, c_hi = fc['state_intervals_90']['closure']
+    assert (c_hi - c_lo) > 0.05

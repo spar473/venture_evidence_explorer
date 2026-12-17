@@ -1130,11 +1130,13 @@
 }
 .vee-sb-decision-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
 }
 .vee-sb-signal-badge {
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.04em;

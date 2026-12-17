@@ -33,10 +33,10 @@ Run from the repository root after installing the [local dependencies](README.md
 .venv/bin/python scripts/export_static.py
 (cd frontend && node --experimental-strip-types --test test/scorer-parity.mjs)
 npm run build:static --prefix frontend
-.venv/bin/python -m http.server 8000 --bind 127.0.0.1 --directory frontend/dist
+.venv/bin/python -m http.server 8000 --bind 127.0.0.1 --directory frontend/dist-static
 ```
 
-Open [localhost:8000](http://127.0.0.1:8000). The export includes dated evidence, scenario presets, robustness results, and a SHA-256 manifest. Custom scenarios run in the browser. The [Pages workflow](.github/workflows/pages.yml) tests the static build and deploys from `main`.
+Open [localhost:8000](http://127.0.0.1:8000). The export includes dated evidence, scenario presets, robustness results, and a SHA-256 manifest. Custom scenarios run in the browser. Notice that `npm run build` outputs the server bundle to `frontend/dist`, whereas `npm run build:static` outputs the self-contained static bundle to `frontend/dist-static`, so running both never overwrites the other. The [Pages workflow](.github/workflows/pages.yml) tests the static build and deploys from `main`.
 
 ## Reproduce the evidence checks
 
