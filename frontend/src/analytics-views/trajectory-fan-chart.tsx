@@ -1,19 +1,12 @@
 import { useEffect, useState } from "react";
-import type { SandboxHistoricalComp, SandboxSelectedComp } from "./data";
+import type { SandboxArrFan, SandboxHistoricalComp, SandboxSelectedComp } from "./data";
 import { useDetail } from "./details";
 
-type TrajectoryPoint = {
-  month: number;
-  arr_m: number;
-  label: string;
-  kind: string;
-};
-
 const roleColors: Record<string, string> = {
-  ceiling: "#0f766e",
-  typical: "#1d4ed8",
-  floor: "#c2410c",
-  representative: "#1d4ed8",
+  ceiling: "#0f1b2d",
+  typical: "#1240e0",
+  floor: "#e8590c",
+  representative: "#1240e0",
 };
 
 const roleLabels: Record<string, string> = {
@@ -23,7 +16,10 @@ const roleLabels: Record<string, string> = {
   representative: "Representative",
 };
 
-function interpolateArr(points: readonly TrajectoryPoint[], month: number): number {
+function interpolateFan(
+  points: readonly { month: number; arr_m: number }[],
+  month: number,
+): number {
   if (!points.length) return 0;
   if (month <= points[0].month) return points[0].arr_m;
   for (let i = 1; i < points.length; i += 1) {
@@ -39,8 +35,8 @@ function interpolateArr(points: readonly TrajectoryPoint[], month: number): numb
   return points[points.length - 1].arr_m;
 }
 
-function clipPoints(
-  points: readonly TrajectoryPoint[],
+function clipPath(
+  points: readonly { month: number; arr_m: number }[],
   maxMonth: number,
 ): { month: number; arr_m: number }[] {
   const clipped: { month: number; arr_m: number }[] = [];
@@ -52,12 +48,12 @@ function clipPoints(
     }
   }
   if (
-    clipped.length === 0 ||
-    (clipped[clipped.length - 1].month < maxMonth &&
-      points.length > 0 &&
-      points[points.length - 1].month > clipped[clipped.length - 1].month)
+    clipped.length > 0 &&
+    clipped[clipped.length - 1].month < maxMonth &&
+    points.length > 0 &&
+    points[points.length - 1].month > clipped[clipped.length - 1].month
   ) {
-    clipped.push({ month: maxMonth, arr_m: interpolateArr(points, maxMonth) });
+    clipped.push({ month: maxMonth, arr_m: interpolateFan(points, maxMonth) });
   }
   return clipped;
 }
@@ -66,6 +62,7 @@ export function TrajectoryFanChart({
   subjectName,
   currentMonth,
   currentArrM,
+  arrFan,
   comps,
   topPeerComps,
   highlightedCompId,
@@ -74,6 +71,7 @@ export function TrajectoryFanChart({
   subjectName: string;
   currentMonth: number;
   currentArrM: number;
+  arrFan: SandboxArrFan;
   comps: readonly SandboxSelectedComp[];
   topPeerComps: readonly SandboxHistoricalComp[];
   highlightedCompId: string | null;
@@ -82,13 +80,11 @@ export function TrajectoryFanChart({
   const open = useDetail();
   const [scrubMonth, setScrubMonth] = useState(36);
   const [playing, setPlaying] = useState(false);
-  const [hoveredDot, setHoveredDot] = useState<{
-    companyName: string;
-    role: string;
-    month: number;
-    label: string;
-    arrM: number;
-  } | null>(null);
+
+  useEffect(() => {
+    setPlaying(false);
+    setScrubMonth(36);
+  }, [subjectName, currentMonth]);
 
   useEffect(() => {
     if (!playing) return;
@@ -106,63 +102,69 @@ export function TrajectoryFanChart({
     return () => window.clearInterval(timer);
   }, [playing]);
 
-  const width = 660;
-  const height = 290;
-  const margin = { top: 20, right: 24, bottom: 38, left: 54 };
+  const width = 680;
+  const height = 305;
+  const margin = { top: 22, right: 145, bottom: 38, left: 56 };
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
+  const horizon = 36;
+  const span = Math.max(1, horizon - currentMonth);
 
-  const maxArr = Math.max(
-    6,
-    currentArrM * 1.25,
-    ...topPeerComps.flatMap((c) => c.trajectory.map((pt) => pt.arr_m)),
-    ...comps.flatMap((c) => c.trajectory.map((pt) => pt.arr_m)),
+  const maxProjected = Math.max(
+    currentArrM * 1.5,
+    ...arrFan.points.map((pt) => pt.p90),
+    ...comps.flatMap((c) => c.projected_trajectory.map((pt) => pt.arr_m)),
   );
-  const yCeiling = Math.ceil(maxArr);
-  const xPos = (m: number) => margin.left + (Math.max(0, Math.min(36, m)) / 36) * plotW;
+  const yCeiling = Math.max(2, Math.ceil(maxProjected * 1.08));
+  const xPos = (m: number) =>
+    margin.left + (Math.max(0, Math.min(span, m - currentMonth)) / span) * plotW;
   const yPos = (arr: number) =>
     margin.top + plotH - (Math.max(0, Math.min(yCeiling, arr)) / yCeiling) * plotH;
 
   const toPolyline = (pts: readonly { month: number; arr_m: number }[]) =>
     pts.map((p) => `${xPos(p.month).toFixed(1)},${yPos(p.arr_m).toFixed(1)}`).join(" ");
 
-  const toPath = (pts: readonly { month: number; arr_m: number }[]) =>
-    pts
-      .map(
-        (p, idx) =>
-          `${idx === 0 ? "M" : "L"}${xPos(p.month).toFixed(1)},${yPos(p.arr_m).toFixed(1)}`,
-      )
-      .join(" ");
+  const p90Pts = clipPath(
+    arrFan.points.map((p) => ({ month: p.month, arr_m: p.p90 })),
+    scrubMonth,
+  );
+  const p10Pts = clipPath(
+    arrFan.points.map((p) => ({ month: p.month, arr_m: p.p10 })),
+    scrubMonth,
+  );
+  const p75Pts = clipPath(
+    arrFan.points.map((p) => ({ month: p.month, arr_m: p.p75 })),
+    scrubMonth,
+  );
+  const p25Pts = clipPath(
+    arrFan.points.map((p) => ({ month: p.month, arr_m: p.p25 })),
+    scrubMonth,
+  );
+  const p50Pts = clipPath(
+    arrFan.points.map((p) => ({ month: p.month, arr_m: p.p50 })),
+    scrubMonth,
+  );
 
-  const coneMonths = [0, 6, 12, 18, 24, 30, 36].filter((m) => m <= scrubMonth);
-  if (coneMonths[coneMonths.length - 1] !== scrubMonth) coneMonths.push(scrubMonth);
-  const upperBand: { month: number; arr_m: number }[] = [];
-  const lowerBand: { month: number; arr_m: number }[] = [];
-  const ceilingComp = comps.find((c) => c.role === "ceiling") ?? comps[0];
-  const floorComp = comps.find((c) => c.role === "floor") ?? comps[comps.length - 1];
-  for (const m of coneMonths) {
-    const arrValues = topPeerComps.length
-      ? topPeerComps.map((c) => interpolateArr(c.trajectory, m)).sort((a, b) => a - b)
-      : comps.map((c) => interpolateArr(c.trajectory, m)).sort((a, b) => a - b);
-    const lo = arrValues.length ? arrValues[Math.floor((arrValues.length - 1) * 0.1)] : 0;
-    const hi = arrValues.length ? arrValues[Math.floor((arrValues.length - 1) * 0.9)] : 0;
-    const ceilVal = ceilingComp ? interpolateArr(ceilingComp.trajectory, m) : hi;
-    const flrVal = floorComp ? interpolateArr(floorComp.trajectory, m) : lo;
-    upperBand.push({ month: m, arr_m: Math.max(hi, ceilVal) });
-    lowerBand.push({ month: m, arr_m: Math.min(lo, flrVal) });
-  }
-  const conePolygon =
-    upperBand.length >= 2
+  const buildBandPolygon = (
+    upper: readonly { month: number; arr_m: number }[],
+    lower: readonly { month: number; arr_m: number }[],
+  ) =>
+    upper.length >= 2 && lower.length >= 2
       ? [
-          ...upperBand.map((p) => `${xPos(p.month).toFixed(1)},${yPos(p.arr_m).toFixed(1)}`),
-          ...[...lowerBand]
+          ...upper.map((p) => `${xPos(p.month).toFixed(1)},${yPos(p.arr_m).toFixed(1)}`),
+          ...[...lower]
             .reverse()
             .map((p) => `${xPos(p.month).toFixed(1)},${yPos(p.arr_m).toFixed(1)}`),
         ].join(" ")
       : "";
 
-  const featuredIds = new Set(comps.map((c) => c.company_id));
+  const outerPolygon = buildBandPolygon(p90Pts, p10Pts);
+  const innerPolygon = buildBandPolygon(p75Pts, p25Pts);
+
   const yTicks = [0, Math.round(yCeiling * 0.33), Math.round(yCeiling * 0.66), yCeiling];
+  const xTicks = Array.from(new Set([currentMonth, Math.round((currentMonth + 36) / 2), 36])).sort(
+    (a, b) => a - b,
+  );
 
   let countOutcome = 0;
   let countClosed = 0;
@@ -173,14 +175,36 @@ export function TrajectoryFanChart({
     else countOperating += 1;
   }
 
+  // Non-overlapping callout placement at the right end of each comp trajectory.
+  const endCallouts = comps
+    .map((comp) => {
+      const pts = clipPath(comp.projected_trajectory, scrubMonth);
+      const last = pts[pts.length - 1] ?? { month: currentMonth, arr_m: currentArrM };
+      return {
+        comp,
+        x: xPos(last.month),
+        y: yPos(last.arr_m),
+        endArr: last.arr_m,
+      };
+    })
+    .sort((a, b) => a.y - b.y);
+  for (let i = 1; i < endCallouts.length; i += 1) {
+    if (endCallouts[i].y - endCallouts[i - 1].y < 24) {
+      endCallouts[i].y = Math.min(margin.top + plotH - 6, endCallouts[i - 1].y + 24);
+    }
+  }
+
   return (
-    <section className="vee-sb-card vee-sb-fan-card" aria-label="Peer trajectory fan chart">
+    <section className="vee-sb-card vee-sb-fan-card" aria-label="Subject ARR projection fan chart">
       <div className="vee-sb-card-head">
         <div>
-          <h2>Peer Trajectory Fan (+0m → +36m)</h2>
+          <h2>
+            Subject ARR Fan (+{currentMonth}m → +36m)
+            <span className="vee-synthetic-micro">synthetic</span>
+          </h2>
           <p className="vee-sb-subtext">
-            ARR growth cone across the 12 closest comps. Click any milestone dot or comp card to
-            inspect.
+            PECOTA/CARMELO kernel-weighted P10–P90 &amp; P25–P75 fan anchored at{" "}
+            <strong>${currentArrM.toFixed(2)}M</strong> ARR, with named landmarked peer paths.
           </p>
         </div>
         <div className="vee-sb-fan-controls">
@@ -191,12 +215,12 @@ export function TrajectoryFanChart({
               if (playing) {
                 setPlaying(false);
               } else {
-                if (scrubMonth >= 36) setScrubMonth(0);
+                if (scrubMonth >= 36) setScrubMonth(currentMonth);
                 setPlaying(true);
               }
             }}
           >
-            {playing ? "Pause" : scrubMonth >= 36 ? "Replay +0m→+36m" : "Play"}
+            {playing ? "Pause" : scrubMonth >= 36 ? `Replay +${currentMonth}m→+36m` : "Play"}
           </button>
           {scrubMonth < 36 && (
             <button
@@ -232,7 +256,7 @@ export function TrajectoryFanChart({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="group"
-          aria-label={`Trajectory fan chart for ${subjectName} up to month ${scrubMonth}`}
+          aria-label={`Subject ARR projection fan for ${subjectName} from month ${currentMonth} to month ${scrubMonth}`}
         >
           {yTicks.map((tick) => (
             <g key={tick}>
@@ -241,7 +265,7 @@ export function TrajectoryFanChart({
                 x2={width - margin.right}
                 y1={yPos(tick)}
                 y2={yPos(tick)}
-                stroke="#e8e2d9"
+                stroke="#dbe3ef"
                 strokeWidth="1"
               />
               <text
@@ -249,64 +273,57 @@ export function TrajectoryFanChart({
                 y={yPos(tick) + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="#4e5663"
+                fill="#465976"
               >
                 ${tick}M
               </text>
             </g>
           ))}
-          {[0, 12, 24, 36].map((m) => (
+          {xTicks.map((m) => (
             <g key={m}>
               <line
                 x1={xPos(m)}
                 x2={xPos(m)}
                 y1={margin.top}
                 y2={height - margin.bottom}
-                stroke="#e8e2d9"
-                strokeDasharray={m === 0 ? undefined : "3 3"}
+                stroke="#dbe3ef"
+                strokeDasharray={m === currentMonth ? undefined : "3 3"}
                 strokeWidth="1"
               />
-              <text x={xPos(m)} y={height - 12} textAnchor="middle" fontSize="11" fill="#4e5663">
-                +{m}m
+              <text x={xPos(m)} y={height - 12} textAnchor="middle" fontSize="11" fill="#465976">
+                +{m}m{m === currentMonth ? " (now)" : ""}
               </text>
             </g>
           ))}
           <text
-            x={margin.left - 38}
+            x={margin.left - 40}
             y={margin.top + plotH / 2}
             textAnchor="middle"
             fontSize="11"
-            fill="#4e5663"
-            transform={`rotate(-90 ${margin.left - 38} ${margin.top + plotH / 2})`}
+            fill="#465976"
+            transform={`rotate(-90 ${margin.left - 40} ${margin.top + plotH / 2})`}
           >
-            ARR (NZ$M)
+            Projected ARR (NZ$M)
           </text>
 
-          {conePolygon && (
-            <polygon points={conePolygon} fill="#1d4ed8" fillOpacity="0.09" stroke="none" />
+          {outerPolygon && <polygon points={outerPolygon} fill="#1240e0" fillOpacity="0.1" />}
+          {innerPolygon && <polygon points={innerPolygon} fill="#1240e0" fillOpacity="0.18" />}
+
+          {p50Pts.length >= 2 && (
+            <polyline
+              points={toPolyline(p50Pts)}
+              fill="none"
+              stroke="#1240e0"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           )}
 
-          {topPeerComps
-            .filter((peer) => !featuredIds.has(peer.company_id))
-            .map((peer) => {
-              const pts = clipPoints(peer.trajectory, scrubMonth);
-              if (pts.length < 2) return null;
-              return (
-                <path
-                  key={peer.company_id}
-                  d={toPath(pts)}
-                  fill="none"
-                  stroke="#94a3b8"
-                  strokeWidth="1.2"
-                  strokeOpacity={highlightedCompId ? 0.18 : 0.38}
-                />
-              );
-            })}
-
           {comps.map((comp) => {
-            const pts = clipPoints(comp.trajectory, scrubMonth);
+            const pts = clipPath(comp.projected_trajectory, scrubMonth);
             if (pts.length < 2) return null;
-            const color = roleColors[comp.role] ?? "#1d4ed8";
+            const color = roleColors[comp.role] ?? "#1240e0";
             const isHighlighted = highlightedCompId === comp.company_id;
             const dimmed = highlightedCompId !== null && !isHighlighted;
             return (
@@ -315,90 +332,72 @@ export function TrajectoryFanChart({
                   points={toPolyline(pts)}
                   fill="none"
                   stroke={color}
-                  strokeWidth={isHighlighted ? 3.8 : 2.5}
+                  strokeWidth={isHighlighted ? 3.4 : 2.1}
                   strokeDasharray={comp.role === "floor" ? "6 4" : undefined}
-                  strokeOpacity={dimmed ? 0.28 : 1}
+                  strokeOpacity={dimmed ? 0.25 : 0.92}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {comp.trajectory
-                  .filter((pt) => pt.month <= scrubMonth)
-                  .map((pt, idx) => (
-                    <circle
-                      key={`${comp.company_id}-${pt.month}-${idx}`}
-                      cx={xPos(pt.month)}
-                      cy={yPos(pt.arr_m)}
-                      r={isHighlighted ? 5.5 : 4.3}
-                      fill={pt.kind === "closure" ? "#ffffff" : color}
-                      stroke={color}
-                      strokeWidth="2.2"
-                      opacity={dimmed ? 0.35 : 1}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${comp.display_name} (${roleLabels[comp.role] ?? comp.role}) at +${pt.month}m: ${pt.label}, ARR $${pt.arr_m.toFixed(2)}M`}
-                      onMouseEnter={() =>
-                        setHoveredDot({
-                          companyName: comp.display_name,
-                          role: roleLabels[comp.role] ?? comp.role,
-                          month: pt.month,
-                          label: pt.label,
-                          arrM: pt.arr_m,
-                        })
+                {pts.length > 0 && (
+                  <circle
+                    cx={xPos(pts[pts.length - 1].month)}
+                    cy={yPos(pts[pts.length - 1].arr_m)}
+                    r={isHighlighted ? 5.5 : 4.2}
+                    fill={comp.outcome_cause === "closure" ? "#ffffff" : color}
+                    stroke={color}
+                    strokeWidth="2.2"
+                    opacity={dimmed ? 0.3 : 1}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${comp.display_name} (${roleLabels[comp.role] ?? comp.role}): ${comp.honest_role_label}, projected $${pts[pts.length - 1].arr_m.toFixed(2)}M ARR`}
+                    onClick={() => {
+                      onHighlightComp(isHighlighted ? null : comp.company_id);
+                      open({
+                        heading: `${comp.display_name} · ${comp.honest_role_label}`,
+                        hint: `${roleLabels[comp.role] ?? comp.role} comp · ${Math.round(comp.adjusted_similarity * 100)}% adjusted similarity`,
+                        content: (
+                          <div className="vee-sb-drawer-body">
+                            <p>{comp.summary}</p>
+                            <h3>Milestones</h3>
+                            <ul className="vee-link-list">
+                              {comp.trajectory.map((step) => (
+                                <li key={step.month}>
+                                  <strong>+{step.month}m</strong> · {step.label} ($
+                                  {step.arr_m.toFixed(2)}M ARR)
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ),
+                      });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true }));
                       }
-                      onMouseLeave={() => setHoveredDot(null)}
-                      onFocus={() =>
-                        setHoveredDot({
-                          companyName: comp.display_name,
-                          role: roleLabels[comp.role] ?? comp.role,
-                          month: pt.month,
-                          label: pt.label,
-                          arrM: pt.arr_m,
-                        })
-                      }
-                      onBlur={() => setHoveredDot(null)}
-                      onClick={() => {
-                        onHighlightComp(isHighlighted ? null : comp.company_id);
-                        open({
-                          heading: `${comp.display_name} · ${comp.outcome_label}`,
-                          hint: `${roleLabels[comp.role] ?? comp.role} comp · ${Math.round(comp.similarity * 100)}% similarity`,
-                          content: (
-                            <div className="vee-sb-drawer-body">
-                              <p>{comp.summary}</p>
-                              <h3>Milestones</h3>
-                              <ul className="vee-link-list">
-                                {comp.trajectory.map((step) => (
-                                  <li key={step.month}>
-                                    <strong>+{step.month}m</strong> · {step.label} ($
-                                    {step.arr_m.toFixed(2)}M ARR)
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          ),
-                        });
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-                        }
-                      }}
-                      style={{ cursor: "pointer" }}
-                    />
-                  ))}
+                    }}
+                    style={{ cursor: "pointer" }}
+                  />
+                )}
               </g>
             );
           })}
 
-          <line
-            x1={xPos(scrubMonth)}
-            x2={xPos(scrubMonth)}
-            y1={margin.top}
-            y2={height - margin.bottom}
-            stroke="#141923"
-            strokeWidth="1.2"
-            strokeOpacity="0.28"
-          />
+          {endCallouts.map(({ comp, x, y, endArr }) => {
+            const color = roleColors[comp.role] ?? "#0f1b2d";
+            const dimmed = highlightedCompId !== null && highlightedCompId !== comp.company_id;
+            return (
+              <g key={`lbl-${comp.company_id}`} opacity={dimmed ? 0.35 : 1}>
+                <text x={x + 8} y={y - 1} fontSize="11" fontWeight="700" fill={color}>
+                  {roleLabels[comp.role]}: {comp.display_name} (${endArr.toFixed(1)}M)
+                </text>
+                <text x={x + 8} y={y + 11} fontSize="9.8" fill="#465976">
+                  {comp.honest_role_label.slice(0, 28)}
+                </text>
+              </g>
+            );
+          })}
 
           <g
             aria-label={`${subjectName} today at +${currentMonth}m, $${currentArrM.toFixed(2)}M ARR`}
@@ -409,36 +408,27 @@ export function TrajectoryFanChart({
               cy={yPos(currentArrM)}
               r="9"
               fill="none"
-              stroke="#141923"
+              stroke="#0f1b2d"
               strokeWidth="1.6"
             />
             <circle
               cx={xPos(currentMonth)}
               cy={yPos(currentArrM)}
               r="5.2"
-              fill="#141923"
+              fill="#0f1b2d"
               stroke="#ffffff"
               strokeWidth="2"
             />
-            <text
-              x={xPos(currentMonth) + 9}
-              y={Math.max(margin.top + 12, yPos(currentArrM) - 8)}
-              fontSize="11"
-              fontWeight="700"
-              fill="#141923"
-            >
-              {subjectName} (+{currentMonth}m)
-            </text>
           </g>
         </svg>
       </div>
 
       <div className="vee-sb-scrubber-row">
-        <label htmlFor="vee-sb-clock-slider">Event clock</label>
+        <label htmlFor="vee-sb-clock-slider">Forward clock</label>
         <input
           id="vee-sb-clock-slider"
           type="range"
-          min={0}
+          min={currentMonth}
           max={36}
           step={1}
           value={scrubMonth}
@@ -450,9 +440,8 @@ export function TrajectoryFanChart({
           }}
         />
         <span className="vee-sb-scrubber-caption">
-          {hoveredDot
-            ? `${hoveredDot.companyName} (+${hoveredDot.month}m): ${hoveredDot.label} · $${hoveredDot.arrM.toFixed(2)}M`
-            : "Scrub +0m → +36m to watch peer cohorts diverge"}
+          Scrub +{currentMonth}m → +36m · P50 at +36m: $
+          {(arrFan.points[arrFan.points.length - 1]?.p50 ?? currentArrM).toFixed(2)}M ARR
         </span>
       </div>
 
@@ -468,10 +457,10 @@ export function TrajectoryFanChart({
           >
             <i
               className="vee-sb-legend-swatch"
-              style={{ background: roleColors[comp.role] ?? "#1d4ed8" }}
+              style={{ background: roleColors[comp.role] ?? "#1240e0" }}
               aria-hidden="true"
             />
-            {roleLabels[comp.role] ?? comp.role}: {comp.display_name}
+            {roleLabels[comp.role] ?? comp.role}: {comp.display_name} · {comp.honest_role_label}
           </button>
         ))}
       </div>

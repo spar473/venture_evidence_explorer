@@ -10,8 +10,15 @@ import {
 import { useDetail } from "./details";
 import { MetricGaugeGrid } from "./metric-gauge";
 import {
+  SANDBOX_PARAMS,
   forecastSandboxSnapshot,
+  formatProbRounded5,
+  formatProbWhole,
+  formatSignedPp,
+  optimizeReserves,
+  simulateFundTvpi,
   type B2Snapshot,
+  type FundPortfolioEntry,
   type MacroRegime,
   type ReserveSignal,
 } from "./portfolio-engine";
@@ -30,25 +37,16 @@ function roleTitle(role: string): string {
   return "Typical Comp";
 }
 
-function ratioWord(p: number): string {
-  const tenths = Math.round(p * 10);
-  if (tenths <= 0) return "fewer than 1 in 10";
-  if (tenths >= 10) return "nearly all";
-  if (tenths === 5) return "roughly 1 in 2";
-  if (tenths === 2) return "roughly 1 in 5";
-  return `roughly ${tenths} in 10`;
-}
-
 function SimilarityRing({ value, role }: { value: number; role: string }) {
   const pct = Math.round(value * 100);
   const r = 19;
   const circ = 2 * Math.PI * r;
   const dash = (Math.max(0, Math.min(100, pct)) / 100) * circ;
-  const stroke = role === "ceiling" ? "#0f766e" : role === "floor" ? "#c2410c" : "#1d4ed8";
+  const stroke = role === "ceiling" ? "#0f1b2d" : role === "floor" ? "#e8590c" : "#1240e0";
   return (
-    <div className="vee-sb-ring" aria-label={`${pct}% similarity`}>
+    <div className="vee-sb-ring" aria-label={`${pct}% adjusted similarity`}>
       <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-        <circle cx="24" cy="24" r={r} fill="none" stroke="#e5e0d8" strokeWidth="4.5" />
+        <circle cx="24" cy="24" r={r} fill="none" stroke="#dbe3ef" strokeWidth="4.5" />
         <circle
           cx="24"
           cy="24"
@@ -94,14 +92,42 @@ const MODEL_OPTIONS = [
   "licensing",
 ];
 
+function buildFindingHeadline(
+  company: SandboxCompany,
+  signal: ReserveSignal,
+  pSeriesA: number,
+  pClosure: number,
+  meanMoic: number,
+  nextPostMoney: number,
+  extrapActive: boolean,
+): string {
+  const odds = formatProbRounded5(pSeriesA);
+  const clo = formatProbRounded5(pClosure);
+  if (signal === "FOLLOW-ON") {
+    return `Follow-on candidate: ~${odds} Series A odds over the next ${36 - company.current_month_on_clock}m with ${meanMoic.toFixed(1)}x conditional MOIC.`;
+  }
+  if (signal === "WATCHLIST") {
+    return `Watchlist posture: ~${clo} closure risk and ~${odds} Series A odds compress follow-on returns (${meanMoic.toFixed(1)}x).`;
+  }
+  if (extrapActive) {
+    return `Hold posture: thin historical peer support outside corpus — verify milestone traction before reserving.`;
+  }
+  if (nextPostMoney >= SANDBOX_PARAMS.reserve_signal.valuation_stretch_post_money_m) {
+    return `Priced out at $${nextPostMoney}M post-money: ~${odds} Series A odds yield ${meanMoic.toFixed(1)}x conditional MOIC.`;
+  }
+  return `Selective hold: ~${odds} Series A odds and ${meanMoic.toFixed(1)}x conditional MOIC at $${nextPostMoney}M post-money.`;
+}
+
 export function ScoutingCardView({
   payload,
   initialCompanyId,
   onSelectCompany,
+  onOpenRollup,
 }: {
   payload: PortfolioSandboxPayload;
   initialCompanyId?: string | null;
   onSelectCompany?: (companyId: string) => void;
+  onOpenRollup?: () => void;
 }) {
   const open = useDetail();
   const validInitial =
@@ -175,18 +201,18 @@ export function ScoutingCardView({
       payload.historical_comps as unknown as Parameters<typeof forecastSandboxSnapshot>[1],
       activeDealTerms,
       {
+        landmarkMonth: company.current_month_on_clock,
+        subjectArrM: latestQuarter.arr_m,
         macroRegime: whatIf.macro_regime,
-        baseRate: payload.base_rates.outcome,
-        closureBaseRate: payload.base_rates.closure,
       },
     );
   }, [
     activeDealTerms,
     activeSnapshot,
     baselineForecast,
+    company.current_month_on_clock,
     hasWhatIf,
-    payload.base_rates.closure,
-    payload.base_rates.outcome,
+    latestQuarter.arr_m,
     payload.historical_comps,
     whatIf.macro_regime,
   ]);
@@ -198,6 +224,34 @@ export function ScoutingCardView({
         .filter((c): c is SandboxHistoricalComp => Boolean(c)),
     [activeForecast.top_peers, compsById],
   );
+
+  const fundContextSim = useMemo(() => {
+    const entries: FundPortfolioEntry[] = payload.portfolio.map((c) => {
+      const fc =
+        c.company_id === company.company_id && hasWhatIf
+          ? activeForecast
+          : payload.forecasts[c.company_id];
+      return {
+        company: c as unknown as FundPortfolioEntry["company"],
+        forecast: {
+          state_estimates: {
+            outcome: fc.state_estimates.outcome ?? 0,
+            closure: fc.state_estimates.closure ?? 0,
+            operating: fc.state_estimates.operating ?? 0,
+          },
+          marginal_moic: fc.marginal_moic,
+          signal: fc.signal as ReserveSignal,
+        },
+      };
+    });
+    const alloc = hasWhatIf
+      ? optimizeReserves(entries)
+      : payload.fund_benchmarks.optimal_crn.allocations;
+    const sim = hasWhatIf
+      ? simulateFundTvpi(entries, alloc)
+      : payload.fund_benchmarks.optimal_crn.simulation;
+    return { alloc, sim };
+  }, [activeForecast, company.company_id, hasWhatIf, payload]);
 
   function selectCompany(companyId: string) {
     setSelectedId(companyId);
@@ -239,11 +293,12 @@ export function ScoutingCardView({
   const currentPostMoney = Number(activeDealTerms.next_post_money_m);
 
   const drift = baselineForecast.quarterly_drift;
-  const pOutcome = activeForecast.state_estimates.outcome;
-  const pOperating = activeForecast.state_estimates.operating;
-  const pClosure = activeForecast.state_estimates.closure;
+  const pOutcome = activeForecast.state_estimates.outcome ?? 0;
+  const pOperating = activeForecast.state_estimates.operating ?? 0;
+  const pClosure = activeForecast.state_estimates.closure ?? 0;
+  const condMoic = activeForecast.conditional_follow_on_moic;
 
-  const deltaOutcome = pOutcome - baselineForecast.state_estimates.outcome;
+  const deltaOutcome = pOutcome - (baselineForecast.state_estimates.outcome ?? 0);
   const deltaMoic = activeForecast.marginal_moic - baselineForecast.marginal_moic;
   const signalFlipped = activeForecast.signal !== baselineForecast.signal;
   const baseCeiling = baselineForecast.comps.find((c) => c.role === "ceiling")?.display_name;
@@ -274,25 +329,59 @@ export function ScoutingCardView({
     },
   ];
 
-  function openCompDrawer(comp: SandboxSelectedComp) {
+  function openGowerDrawer(comp: SandboxSelectedComp) {
     open({
-      heading: `${comp.display_name} · ${comp.outcome_label}`,
-      hint: `${roleTitle(comp.role)} · Cohort ${comp.cohort_year} (${vocabularyLabel(comp.macro_regime)} market)`,
+      heading: `${comp.display_name} · ${comp.honest_role_label}`,
+      hint: `Gower attribution · ${roleTitle(comp.role)} · Cohort ${comp.cohort_year} (${vocabularyLabel(comp.macro_regime)})`,
       content: (
         <div className="vee-sb-drawer-body">
           <p>{comp.summary}</p>
           <div className="vee-sb-drawer-stats">
             <span>
-              Similarity: <strong>{Math.round(comp.similarity * 100)}%</strong>
+              Coverage-Adjusted Match: <strong>{formatProbWhole(comp.adjusted_similarity)}</strong>
             </span>
             <span>
-              Adjusted: <strong>{Math.round(comp.adjusted_similarity * 100)}%</strong>
+              Raw Similarity: <strong>{formatProbWhole(comp.similarity)}</strong>
+            </span>
+            <span>
+              Coverage: <strong>{formatProbWhole(comp.coverage)}</strong>
             </span>
             <span>
               Valuation: <strong>${comp.valuation_m}M</strong>
             </span>
           </div>
-          <h3>Key trajectory milestones</h3>
+          <h3>5-Dimension Gower Attribution</h3>
+          <table className="vee-sb-gower-table">
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">Match</th>
+                <th scope="col">Shared / Differing Fields</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comp.dimensions.map((dim) => (
+                <tr key={dim.dimension}>
+                  <td>{dim.dimension}</td>
+                  <td>
+                    <strong>
+                      {dim.similarity != null ? formatProbWhole(dim.similarity) : "—"}
+                    </strong>
+                  </td>
+                  <td>
+                    {dim.matched_fields.map((f) => formatFieldName(f)).join(", ") || "—"}
+                    {dim.different_fields.length > 0 && (
+                      <span className="vee-sb-gower-diff">
+                        {" "}
+                        · Differs: {dim.different_fields.map((f) => formatFieldName(f)).join(", ")}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>Observed Milestones</h3>
           <ul className="vee-link-list">
             {comp.trajectory.map((pt) => (
               <li key={`${comp.company_id}-${pt.month}`}>
@@ -304,6 +393,24 @@ export function ScoutingCardView({
       ),
     });
   }
+
+  const headline = buildFindingHeadline(
+    company,
+    activeForecast.signal as ReserveSignal,
+    pOutcome,
+    pClosure,
+    condMoic.mean,
+    currentPostMoney,
+    activeForecast.extrapolation_warning.active,
+  );
+
+  const loo = payload.backtest_metrics;
+  const tiltLabel =
+    SANDBOX_PARAMS.scenario_tilts.tilts[
+      activeForecast.macro_regime as keyof typeof SANDBOX_PARAMS.scenario_tilts.tilts
+    ]?.label ?? vocabularyLabel(activeForecast.macro_regime);
+
+  const miniHistMax = Math.max(0.12, ...fundContextSim.sim.bins.map((b) => b.pct * 1.1));
 
   return (
     <div className="vee-sandbox-surface">
@@ -343,8 +450,12 @@ export function ScoutingCardView({
                 +{company.current_month_on_clock}m post-seed · ${latestQuarter.arr_m.toFixed(2)}M
                 ARR
               </span>
+              <span className="vee-sb-clock-badge">
+                Entry ${company.deal_terms.entry_post_money_m}M post
+              </span>
             </div>
             <h1>{company.display_name}</h1>
+            <p className="vee-sb-finding-headline">{headline}</p>
             <p className="vee-sb-tagline">{company.tagline}</p>
             {drift && (
               <div
@@ -352,9 +463,8 @@ export function ScoutingCardView({
                 aria-label="Quarterly odds drift"
               >
                 <span>
-                  {drift.delta_outcome >= 0 ? "▲" : "▼"} {drift.delta_outcome >= 0 ? "+" : ""}
-                  {(drift.delta_outcome * 100).toFixed(1)}% Series A+ odds vs.{" "}
-                  {drift.previous_quarter}
+                  {drift.delta_outcome >= 0 ? "▲" : "▼"} {formatSignedPp(drift.delta_outcome)}{" "}
+                  Series A odds vs. {drift.previous_quarter}
                 </span>
                 <span className="vee-sb-drift-sep" aria-hidden="true">
                   ·
@@ -374,17 +484,28 @@ export function ScoutingCardView({
                 {activeForecast.signal}
               </span>
               <div className="vee-sb-moic-block">
-                <span className="vee-sb-moic-label">Next-Dollar MOIC</span>
-                <strong className="vee-sb-moic-value">
-                  {activeForecast.marginal_moic.toFixed(2)}x
-                </strong>
+                <span className="vee-sb-moic-label">
+                  Conditional Series A MOIC <span className="vee-synthetic-micro">synthetic</span>
+                </span>
+                <strong className="vee-sb-moic-value">{condMoic.mean.toFixed(2)}x</strong>
               </div>
             </div>
             <p className="vee-sb-decision-rationale">{activeForecast.signal_rationale}</p>
+            <div className="vee-sb-reason-chips" aria-label="Decision reason codes">
+              {activeForecast.reason_codes.map((rc) => (
+                <span
+                  key={`${rc.code}-${rc.label}`}
+                  className={`vee-sb-reason-chip ${rc.polarity}`}
+                  title={rc.detail}
+                >
+                  <strong>{rc.code}</strong> {rc.label}
+                </span>
+              ))}
+            </div>
             <div className="vee-sb-deal-meta">
               <span>Check: ${company.deal_terms.follow_on_check_m}M</span>
-              <span>Post-Money: ${currentPostMoney}M</span>
-              <span>Dilution: {Math.round(company.deal_terms.future_dilution * 100)}%</span>
+              <span>Next Post: ${currentPostMoney}M</span>
+              <span>Dilution: {formatProbWhole(company.deal_terms.future_dilution)}</span>
             </div>
           </div>
         </div>
@@ -403,12 +524,140 @@ export function ScoutingCardView({
         </aside>
       )}
 
-      <section aria-label="Sports-analytics scouting comps">
+      <TrajectoryFanChart
+        subjectName={company.display_name}
+        currentMonth={company.current_month_on_clock}
+        currentArrM={latestQuarter.arr_m}
+        arrFan={activeForecast.arr_fan}
+        comps={activeForecast.comps}
+        topPeerComps={topPeerComps}
+        highlightedCompId={highlightedCompId}
+        onHighlightComp={setHighlightedCompId}
+      />
+
+      <div className="vee-sb-main-grid">
+        <section
+          className="vee-sb-card vee-sb-prob-card"
+          aria-label="Landmarked remaining-horizon outcome probabilities"
+        >
+          <div className="vee-sb-card-head">
+            <div>
+              <h2>
+                Next {Math.round(activeForecast.remaining_horizon_months)} months, from today
+                <span className="vee-synthetic-micro">synthetic</span>
+              </h2>
+              <p className="vee-sb-subtext">
+                Landmarked Aalen–Johansen survival over (+{activeForecast.landmark_month}m, +36m]
+                across {activeForecast.risk_set_count} at-risk peers with Carta 2022 Dirichlet
+                prior.
+              </p>
+            </div>
+            <span className="vee-sb-regime-badge">{tiltLabel}</span>
+          </div>
+
+          {activeForecast.prior_only_states.length > 0 && (
+            <div className="vee-sb-prior-notice" role="status">
+              <strong>Prior-only state notice:</strong> Zero top-k peers experienced{" "}
+              <code>{activeForecast.prior_only_states.join(", ")}</code> in (+
+              {activeForecast.landmark_month}m, +36m]; estimate relies on the external Carta 2022
+              seed benchmark prior.
+            </div>
+          )}
+
+          <div className="vee-sb-prob-bars">
+            {probabilityRows.map((row) => {
+              const pctLabel = formatProbWhole(row.value);
+              const ciLow = formatProbWhole(row.ci[0]);
+              const ciHigh = formatProbWhole(row.ci[1]);
+              return (
+                <div className="vee-sb-prob-row" key={row.key}>
+                  <div className="vee-sb-prob-label-line">
+                    <span>{row.label}</span>
+                    <strong>
+                      {pctLabel}{" "}
+                      <small>
+                        ({ciLow}–{ciHigh} 90% CI)
+                      </small>
+                    </strong>
+                  </div>
+                  <div className="vee-sb-prob-track" aria-hidden="true">
+                    <div
+                      className={`vee-sb-prob-fill ${row.tone}`}
+                      style={{ width: `${Math.max(2, row.value * 100)}%` }}
+                    />
+                    <div
+                      className="vee-sb-prob-whisker"
+                      style={{
+                        left: `${Math.max(0, row.ci[0] * 100)}%`,
+                        width: `${Math.max(1.5, (row.ci[1] - row.ci[0]) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          className="vee-sb-card vee-sb-cond-card"
+          aria-label="Conditional Series A follow-on MOIC distribution"
+        >
+          <div className="vee-sb-card-head">
+            <div>
+              <h2>
+                Conditional Series A MOIC
+                <span className="vee-synthetic-micro">synthetic</span>
+              </h2>
+              <p className="vee-sb-subtext">
+                Next-dollar return <em>given</em> Series A closes at ${currentPostMoney}M post
+                (separate from ~{formatProbRounded5(pOutcome)} Series A odds).
+              </p>
+            </div>
+          </div>
+
+          <div className="vee-sb-cond-grid">
+            <div className="vee-sb-cond-tile">
+              <span>P10 Downside</span>
+              <strong>{condMoic.p10.toFixed(1)}x</strong>
+            </div>
+            <div className="vee-sb-cond-tile">
+              <span>P50 Median</span>
+              <strong>{condMoic.p50.toFixed(1)}x</strong>
+            </div>
+            <div className="vee-sb-cond-tile highlight">
+              <span>P90 Power-Law</span>
+              <strong>{condMoic.p90.toFixed(1)}x</strong>
+            </div>
+            <div className="vee-sb-cond-tile">
+              <span>Expected Mean</span>
+              <strong>{condMoic.mean.toFixed(2)}x</strong>
+            </div>
+          </div>
+
+          <div className="vee-sb-exit-tree">
+            <div>
+              <strong>Post-Series-A Exit Tree:</strong>{" "}
+              {formatProbWhole(condMoic.post_series_a_probs.breakout)} Pareto breakout ·{" "}
+              {formatProbWhole(condMoic.post_series_a_probs.modest_exit)} modest M&amp;A ·{" "}
+              {formatProbWhole(condMoic.post_series_a_probs.write_off)} write-off
+            </div>
+            <div>
+              <strong>Dilution &amp; Horizon:</strong> {formatProbWhole(condMoic.dilution)} post-A
+              dilution · ~{condMoic.expected_years_to_exit.toFixed(1)} yrs expected time to exit
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section aria-label="Age-matched scouting comps">
         <div className="vee-sb-section-bar">
           <div>
-            <h2>Scouting Comps (Ceiling / Typical / Floor)</h2>
+            <h2>Age-Matched Comps (Ceiling / Typical / Floor)</h2>
             <p className="vee-sb-subtext">
-              Click a comp card to spotlight its growth path on the Trajectory Fan below.
+              Selected from landmarked peers (&ge;80% coverage-adjusted similarity when available).
+              Numeric KPI chips show lowest-distance features; click any card to spotlight its ARR
+              path.
             </p>
           </div>
           {highlightedCompId && (
@@ -435,11 +684,13 @@ export function ScoutingCardView({
                     <span className={`vee-sb-role-tag ${comp.role}`}>{roleTitle(comp.role)}</span>
                     <h3>{comp.display_name}</h3>
                   </div>
-                  <SimilarityRing value={comp.similarity} role={comp.role} />
+                  <SimilarityRing value={comp.adjusted_similarity} role={comp.role} />
                 </div>
 
                 <div className="vee-sb-outcome-row">
-                  <span className={`vee-sb-outcome-pill ${comp.role}`}>{comp.outcome_label}</span>
+                  <span className={`vee-sb-outcome-pill ${comp.role}`}>
+                    {comp.honest_role_label}
+                  </span>
                   <span className="vee-sb-regime-note">
                     {comp.cohort_year} · {vocabularyLabel(comp.macro_regime)}
                   </span>
@@ -447,15 +698,10 @@ export function ScoutingCardView({
 
                 <p className="vee-sb-comp-summary">{comp.summary}</p>
 
-                <div className="vee-sb-chip-row">
-                  {comp.matched_fields.map((field) => (
-                    <span className="vee-sb-chip match" key={`m-${field}`}>
-                      ✓ {formatFieldName(field)}
-                    </span>
-                  ))}
-                  {comp.different_fields.map((field) => (
-                    <span className="vee-sb-chip diff" key={`d-${field}`}>
-                      ≠ {formatFieldName(field)}
+                <div className="vee-sb-chip-row" aria-label="Closest numeric KPI matches">
+                  {comp.top_kpi_matches.map((chip) => (
+                    <span className="vee-sb-chip match" key={chip}>
+                      {chip}
                     </span>
                   ))}
                 </div>
@@ -466,10 +712,10 @@ export function ScoutingCardView({
                     className="vee-sb-btn-link"
                     onClick={(event) => {
                       event.stopPropagation();
-                      openCompDrawer(comp);
+                      openGowerDrawer(comp);
                     }}
                   >
-                    Inspect milestones & evidence
+                    Inspect Gower attribution &amp; milestones
                   </button>
                 </div>
               </article>
@@ -478,354 +724,334 @@ export function ScoutingCardView({
         </div>
       </section>
 
-      <div className="vee-sb-main-grid">
-        <TrajectoryFanChart
-          subjectName={company.display_name}
-          currentMonth={company.current_month_on_clock}
-          currentArrM={latestQuarter.arr_m}
-          comps={activeForecast.comps}
-          topPeerComps={topPeerComps}
-          highlightedCompId={highlightedCompId}
-          onHighlightComp={setHighlightedCompId}
-        />
+      <details className="vee-sb-card vee-sb-whatif-card" aria-label="Collapsible What-If drawer">
+        <summary className="vee-sb-whatif-summary">
+          <span>
+            <strong>Interactive What-If &amp; Scenario Tilt</strong>
+            <small>
+              Test KPI shifts, next-round pricing, or PitchBook/Carta Scenario Tilts live in browser
+            </small>
+          </span>
+          {hasWhatIf && <span className="vee-sb-flip-pill">Scenario active</span>}
+        </summary>
 
-        <section
-          className="vee-sb-card vee-sb-prob-card"
-          aria-label="36-month outcome probabilities"
-        >
+        <div className="vee-sb-whatif-body">
+          <div className="vee-sb-card-head">
+            <div className="vee-sb-presets" role="group" aria-label="Quick scenario presets">
+              <button
+                type="button"
+                className={`vee-sb-preset-chip ${activePreset === "cut_burn" ? "active" : ""}`}
+                onClick={() => applyPreset("cut_burn")}
+              >
+                Cut Burn 25%
+              </button>
+              <button
+                type="button"
+                className={`vee-sb-preset-chip ${activePreset === "tight_2026" ? "active" : ""}`}
+                onClick={() => applyPreset("tight_2026")}
+              >
+                Tight Scenario Tilt
+              </button>
+              <button
+                type="button"
+                className={`vee-sb-preset-chip ${activePreset === "rich_valuation" ? "active" : ""}`}
+                onClick={() => applyPreset("rich_valuation")}
+              >
+                Rich Valuation ($35M Post)
+              </button>
+              <button
+                type="button"
+                className={`vee-sb-preset-chip ${activePreset === "up_market" ? "active" : ""}`}
+                onClick={() => applyPreset("up_market")}
+              >
+                Move Up-Market (Enterprise)
+              </button>
+            </div>
+            {hasWhatIf && (
+              <button type="button" className="vee-sb-btn-ghost" onClick={resetWhatIf}>
+                Reset to Q4 baseline
+              </button>
+            )}
+          </div>
+
+          {hasWhatIf && (
+            <div className="vee-sb-delta-banner" role="status" aria-live="polite">
+              <div className="vee-sb-delta-items">
+                <span>
+                  Series A+ shift:{" "}
+                  <strong className={deltaOutcome >= 0 ? "pos" : "neg"}>
+                    {formatSignedPp(deltaOutcome)}
+                  </strong>
+                </span>
+                <span>
+                  Conditional MOIC:{" "}
+                  <strong className={deltaMoic >= 0 ? "pos" : "neg"}>
+                    {deltaMoic >= 0 ? "+" : ""}
+                    {deltaMoic.toFixed(2)}x
+                  </strong>
+                </span>
+                {signalFlipped && (
+                  <span className="vee-sb-flip-pill">
+                    Signal flipped: {baselineForecast.signal} → {activeForecast.signal}
+                  </span>
+                )}
+                {ceilingChanged && (
+                  <span>
+                    Ceiling comp:{" "}
+                    <strong>
+                      {baseCeiling} → {newCeiling}
+                    </strong>
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="vee-sb-controls-grid">
+            <label className="vee-sb-slider-field">
+              <span>
+                Burn Multiple <strong>{currentBurn.toFixed(1)}x</strong>
+              </span>
+              <input
+                type="range"
+                aria-label="What-If Burn Multiple"
+                min={0.6}
+                max={4.0}
+                step={0.1}
+                value={currentBurn}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({
+                    ...prev,
+                    burn_multiple: Number(e.currentTarget.value),
+                  }));
+                }}
+              />
+            </label>
+
+            <label className="vee-sb-slider-field">
+              <span>
+                YoY ARR Growth <strong>{currentYoyPct}%</strong>
+              </span>
+              <input
+                type="range"
+                aria-label="What-If YoY ARR Growth"
+                min={20}
+                max={250}
+                step={5}
+                value={currentYoyPct}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({
+                    ...prev,
+                    yoy_growth: Number(e.currentTarget.value) / 100,
+                  }));
+                }}
+              />
+            </label>
+
+            <label className="vee-sb-slider-field">
+              <span>
+                Net Dollar Retention <strong>{currentNdr}%</strong>
+              </span>
+              <input
+                type="range"
+                aria-label="What-If Net Dollar Retention"
+                min={75}
+                max={140}
+                step={1}
+                value={currentNdr}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({
+                    ...prev,
+                    ndr_pct: Number(e.currentTarget.value),
+                  }));
+                }}
+              />
+            </label>
+
+            <label className="vee-sb-slider-field">
+              <span>
+                Next-Round Post-Money <strong>${currentPostMoney}M</strong>
+              </span>
+              <input
+                type="range"
+                aria-label="What-If Next-Round Post-Money"
+                min={8}
+                max={45}
+                step={0.5}
+                value={currentPostMoney}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({
+                    ...prev,
+                    next_post_money_m: Number(e.currentTarget.value),
+                  }));
+                }}
+              />
+            </label>
+
+            <label className="vee-sb-select-field">
+              <span>Buyer</span>
+              <select
+                aria-label="What-If Buyer"
+                value={currentBuyer}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({ ...prev, buyer: e.currentTarget.value }));
+                }}
+              >
+                {BUYER_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {vocabularyLabel(opt)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="vee-sb-select-field">
+              <span>Business Model</span>
+              <select
+                aria-label="What-If Business Model"
+                value={currentModel}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({ ...prev, business_model: e.currentTarget.value }));
+                }}
+              >
+                {MODEL_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {vocabularyLabel(opt)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="vee-sb-select-field">
+              <span>Scenario Tilt (PitchBook/Carta)</span>
+              <select
+                aria-label="What-If Scenario Tilt"
+                value={whatIf.macro_regime}
+                onChange={(e) => {
+                  setActivePreset(null);
+                  setWhatIf((prev) => ({
+                    ...prev,
+                    macro_regime: e.currentTarget.value as MacroRegime,
+                  }));
+                }}
+              >
+                <option value="normal">Baseline (1.0x)</option>
+                <option value="tight">Tight Market Tilt</option>
+                <option value="frothy">Frothy Market Tilt</option>
+              </select>
+            </label>
+          </div>
+          <p className="vee-sb-tilt-citation">{SANDBOX_PARAMS.scenario_tilts.source}.</p>
+        </div>
+      </details>
+
+      <div className="vee-sb-main-grid">
+        <section className="vee-sb-card" aria-label="Fund Monte Carlo context">
           <div className="vee-sb-card-head">
             <div>
-              <h2>36-Month Outcome Odds</h2>
+              <h2>
+                Fat-Tailed Fund Context (2,000 Trials)
+                <span className="vee-synthetic-micro">synthetic</span>
+              </h2>
               <p className="vee-sb-subtext">
-                Kernel-weighted competing risks with 90% bootstrap confidence intervals.
+                Correlated Gaussian copula (ρ = 0.35) + truncated Pareto (α = 1.45). CRN optimal
+                reserve for {company.display_name}:{" "}
+                <strong>${(fundContextSim.alloc[company.company_id] ?? 0).toFixed(1)}M</strong>.
               </p>
             </div>
-            <span className="vee-sb-regime-badge">
-              {vocabularyLabel(activeForecast.macro_regime)} market
-            </span>
+            {onOpenRollup && (
+              <button type="button" className="vee-sb-btn-ghost" onClick={onOpenRollup}>
+                Open Fund Rollup
+              </button>
+            )}
           </div>
-
-          <div className="vee-sb-prob-bars">
-            {probabilityRows.map((row) => {
-              const pct = Math.round(row.value * 100);
-              const ciLow = Math.round(row.ci[0] * 100);
-              const ciHigh = Math.round(row.ci[1] * 100);
-              return (
-                <div className="vee-sb-prob-row" key={row.key}>
-                  <div className="vee-sb-prob-label-line">
-                    <span>{row.label}</span>
-                    <strong>
-                      {pct}%{" "}
-                      <small>
-                        ({ciLow}%–{ciHigh}% 90% CI)
-                      </small>
-                    </strong>
-                  </div>
-                  <div className="vee-sb-prob-track" aria-hidden="true">
-                    <div
-                      className={`vee-sb-prob-fill ${row.tone}`}
-                      style={{ width: `${Math.max(2, row.value * 100)}%` }}
-                    />
-                    <div
-                      className="vee-sb-prob-whisker"
-                      style={{
-                        left: `${Math.max(0, row.ci[0] * 100)}%`,
-                        width: `${Math.max(1.5, (row.ci[1] - row.ci[0]) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="vee-sb-verdict-box">
-            <strong>Plain-English Verdict:</strong> Based on {activeForecast.peer_count} closely
-            matched historical startups (effective sample{" "}
-            <code>n_eff = {activeForecast.effective_sample_size.toFixed(1)}</code>),{" "}
-            <strong>{ratioWord(pOutcome)}</strong> reached Series A+ or Exit within 36 months, while{" "}
-            <strong>{ratioWord(pClosure)}</strong> closed.
-          </div>
-
-          <details className="vee-sb-diagnostics">
-            <summary>Inspect Math & Top-12 Peers</summary>
-            <div className="vee-sb-diagnostics-body">
-              <div className="vee-sb-diag-grid">
-                <div>
-                  <span>Effective Sample (n_eff)</span>
-                  <strong>{activeForecast.effective_sample_size.toFixed(2)}</strong>
-                </div>
-                <div>
-                  <span>Kernel / Shrinkage</span>
-                  <strong>γ = 2.0 · m = 4.0</strong>
-                </div>
-                <div>
-                  <span>Cohort Base Rates</span>
-                  <strong>
-                    {Math.round(activeForecast.base_rates.outcome * 100)}% A+ ·{" "}
-                    {Math.round(activeForecast.base_rates.closure * 100)}% Closed
-                  </strong>
-                </div>
-                <div>
-                  <span>Max Peer Similarity</span>
-                  <strong>{Math.round(activeForecast.max_similarity * 100)}%</strong>
-                </div>
-              </div>
-              <div
-                className="vee-table-scroll"
-                role="region"
-                aria-label="Top-12 matched peers"
-                tabIndex={0}
+          <div className="vee-sb-mini-hist">
+            <svg
+              viewBox="0 0 420 120"
+              role="img"
+              aria-label={`Fund TVPI preview: P50 ${fundContextSim.sim.p50_tvpi.toFixed(2)}x, P90 ${fundContextSim.sim.p90_tvpi.toFixed(2)}x`}
+            >
+              {fundContextSim.sim.bins.map((bin, idx) => {
+                const bw = 390 / fundContextSim.sim.bins.length;
+                const x = 15 + idx * bw;
+                const h = Math.max(1, (bin.pct / miniHistMax) * 84);
+                const fill = bin.end <= 1.0 ? "#e8590c" : bin.start >= 3.0 ? "#0f1b2d" : "#1240e0";
+                return (
+                  <rect
+                    key={bin.label}
+                    x={x + 1}
+                    y={96 - h}
+                    width={Math.max(2, bw - 2)}
+                    height={h}
+                    rx="1.5"
+                    fill={fill}
+                    fillOpacity={bin.start >= 3.0 ? 0.9 : 0.78}
+                  />
+                );
+              })}
+              <text x="15" y="112" fontSize="10" fill="#465976">
+                0x · P(&lt;1x) {formatProbWhole(fundContextSim.sim.prob_lt_1x)}
+              </text>
+              <text
+                x="210"
+                y="112"
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="700"
+                fill="#0f1b2d"
               >
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Peer</th>
-                      <th scope="col">Match</th>
-                      <th scope="col">Outcome</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {activeForecast.top_peers.map((peer) => (
-                      <tr key={peer.company_id}>
-                        <td>{peer.display_name}</td>
-                        <td>{Math.round(peer.similarity * 100)}%</td>
-                        <td>{peer.outcome_label}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                P50 {fundContextSim.sim.p50_tvpi.toFixed(2)}x · P90{" "}
+                {fundContextSim.sim.p90_tvpi.toFixed(2)}x
+              </text>
+              <text x="405" y="112" textAnchor="end" fontSize="10" fill="#0f1b2d">
+                P(&ge;3x) {formatProbWhole(fundContextSim.sim.prob_gte_3x)}
+              </text>
+            </svg>
+          </div>
+        </section>
+
+        <section className="vee-sb-card vee-sb-trust-card" aria-label="How far to trust this">
+          <div className="vee-sb-card-head">
+            <div>
+              <h2>How far to trust this</h2>
+              <p className="vee-sb-subtext">
+                Leave-one-out backtest &amp; runtime support diagnostics ({payload.params_version}).
+              </p>
             </div>
-          </details>
+          </div>
+          <div className="vee-sb-diag-grid">
+            <div>
+              <span>LOO ROC-AUC ({loo.evaluated_n} comps)</span>
+              <strong>{loo.loo_roc_auc.toFixed(2)}</strong>
+            </div>
+            <div>
+              <span>LOO Brier Skill Score</span>
+              <strong>{formatSignedPp(loo.loo_brier_skill)}</strong>
+            </div>
+            <div>
+              <span>80% ARR Fan Coverage</span>
+              <strong>{formatProbWhole(loo.arr_fan_80_coverage)}</strong>
+            </div>
+            <div>
+              <span>Effective Sample (n_eff)</span>
+              <strong>
+                {activeForecast.effective_sample_size.toFixed(1)} ({activeForecast.risk_set_count}{" "}
+                at risk)
+              </strong>
+            </div>
+          </div>
+          <p className="vee-sb-trust-note">
+            Cohort prior: {SANDBOX_PARAMS.survival.source}. Synthetic data only — NZ Strict Audit
+            remains separate and gate-locked.
+          </p>
         </section>
       </div>
-
-      <section
-        className="vee-sb-card vee-sb-whatif-card"
-        aria-label="Interactive What-If playground"
-      >
-        <div className="vee-sb-card-head">
-          <div>
-            <h2>Interactive What-If & Reserve Pricing Playground</h2>
-            <p className="vee-sb-subtext">
-              Test operating improvements, macro shifts, or round pricing — rescored live in your
-              browser.
-            </p>
-          </div>
-          {hasWhatIf && (
-            <button type="button" className="vee-sb-btn-ghost" onClick={resetWhatIf}>
-              Reset to Q4 baseline
-            </button>
-          )}
-        </div>
-
-        <div className="vee-sb-presets" role="group" aria-label="Quick scenario presets">
-          <button
-            type="button"
-            className={`vee-sb-preset-chip ${activePreset === "cut_burn" ? "active" : ""}`}
-            onClick={() => applyPreset("cut_burn")}
-          >
-            Cut Burn 25%
-          </button>
-          <button
-            type="button"
-            className={`vee-sb-preset-chip ${activePreset === "tight_2026" ? "active" : ""}`}
-            onClick={() => applyPreset("tight_2026")}
-          >
-            Tight 2026 Market
-          </button>
-          <button
-            type="button"
-            className={`vee-sb-preset-chip ${activePreset === "rich_valuation" ? "active" : ""}`}
-            onClick={() => applyPreset("rich_valuation")}
-          >
-            Rich Valuation ($35M Post)
-          </button>
-          <button
-            type="button"
-            className={`vee-sb-preset-chip ${activePreset === "up_market" ? "active" : ""}`}
-            onClick={() => applyPreset("up_market")}
-          >
-            Move Up-Market (Enterprise)
-          </button>
-        </div>
-
-        {hasWhatIf && (
-          <div className="vee-sb-delta-banner" role="status" aria-live="polite">
-            <div className="vee-sb-delta-items">
-              <span>
-                Series A+ shift:{" "}
-                <strong className={deltaOutcome >= 0 ? "pos" : "neg"}>
-                  {deltaOutcome >= 0 ? "+" : ""}
-                  {(deltaOutcome * 100).toFixed(1)}%
-                </strong>
-              </span>
-              <span>
-                Next-Dollar MOIC:{" "}
-                <strong className={deltaMoic >= 0 ? "pos" : "neg"}>
-                  {deltaMoic >= 0 ? "+" : ""}
-                  {deltaMoic.toFixed(2)}x
-                </strong>
-              </span>
-              {signalFlipped && (
-                <span className="vee-sb-flip-pill">
-                  Signal flipped: {baselineForecast.signal} → {activeForecast.signal}
-                </span>
-              )}
-              {ceilingChanged && (
-                <span>
-                  Ceiling comp:{" "}
-                  <strong>
-                    {baseCeiling} → {newCeiling}
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="vee-sb-controls-grid">
-          <label className="vee-sb-slider-field">
-            <span>
-              Burn Multiple <strong>{currentBurn.toFixed(1)}x</strong>
-            </span>
-            <input
-              type="range"
-              aria-label="What-If Burn Multiple"
-              min={0.6}
-              max={4.0}
-              step={0.1}
-              value={currentBurn}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({
-                  ...prev,
-                  burn_multiple: Number(e.currentTarget.value),
-                }));
-              }}
-            />
-          </label>
-
-          <label className="vee-sb-slider-field">
-            <span>
-              YoY ARR Growth <strong>{currentYoyPct}%</strong>
-            </span>
-            <input
-              type="range"
-              aria-label="What-If YoY ARR Growth"
-              min={20}
-              max={250}
-              step={5}
-              value={currentYoyPct}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({
-                  ...prev,
-                  yoy_growth: Number(e.currentTarget.value) / 100,
-                }));
-              }}
-            />
-          </label>
-
-          <label className="vee-sb-slider-field">
-            <span>
-              Net Dollar Retention <strong>{currentNdr}%</strong>
-            </span>
-            <input
-              type="range"
-              aria-label="What-If Net Dollar Retention"
-              min={75}
-              max={140}
-              step={1}
-              value={currentNdr}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({
-                  ...prev,
-                  ndr_pct: Number(e.currentTarget.value),
-                }));
-              }}
-            />
-          </label>
-
-          <label className="vee-sb-slider-field">
-            <span>
-              Next-Round Post-Money <strong>${currentPostMoney}M</strong>
-            </span>
-            <input
-              type="range"
-              aria-label="What-If Next-Round Post-Money"
-              min={8}
-              max={45}
-              step={0.5}
-              value={currentPostMoney}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({
-                  ...prev,
-                  next_post_money_m: Number(e.currentTarget.value),
-                }));
-              }}
-            />
-          </label>
-
-          <label className="vee-sb-select-field">
-            <span>Buyer</span>
-            <select
-              aria-label="What-If Buyer"
-              value={currentBuyer}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({ ...prev, buyer: e.currentTarget.value }));
-              }}
-            >
-              {BUYER_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {vocabularyLabel(opt)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="vee-sb-select-field">
-            <span>Business Model</span>
-            <select
-              aria-label="What-If Business Model"
-              value={currentModel}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({ ...prev, business_model: e.currentTarget.value }));
-              }}
-            >
-              {MODEL_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {vocabularyLabel(opt)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="vee-sb-select-field">
-            <span>Macro Regime</span>
-            <select
-              aria-label="What-If Macro Regime"
-              value={whatIf.macro_regime}
-              onChange={(e) => {
-                setActivePreset(null);
-                setWhatIf((prev) => ({
-                  ...prev,
-                  macro_regime: e.currentTarget.value as MacroRegime,
-                }));
-              }}
-            >
-              <option value="normal">Normal Market (1.0x)</option>
-              <option value="tight">Tight 2026 Market (0.78x A+ / 1.20x Closure)</option>
-              <option value="frothy">Frothy 2021 Market (1.25x A+ / 0.85x Closure)</option>
-            </select>
-          </label>
-        </div>
-      </section>
     </div>
   );
 }

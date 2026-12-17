@@ -192,6 +192,7 @@ export function AnalyticsViews() {
     const target = new URLSearchParams(params);
     target.set("view", next);
     target.set("asof", asof);
+    if (inSandboxMode) target.delete("company");
     return `?${target}`;
   }
   function switchSector(sector: string) {
@@ -229,7 +230,7 @@ export function AnalyticsViews() {
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                set({ view: "sandbox" });
+                set({ view: "sandbox", company: "" });
                 window.scrollTo(0, 0);
               }}
             >
@@ -242,7 +243,7 @@ export function AnalyticsViews() {
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                set({ view: "profile", asof });
+                set({ view: "profile", asof, ...(inSandboxMode ? { company: "" } : {}) });
                 window.scrollTo(0, 0);
               }}
             >
@@ -272,6 +273,7 @@ export function AnalyticsViews() {
           <a className="vee-research-link" href="?mode=research">
             Research workspace
           </a>
+          {inSandboxMode && <span className="vee-synthetic-pill">Synthetic sandbox</span>}
         </div>
       </header>
       <main id="vee-main" className="vee-main" data-view={view} tabIndex={-1}>
@@ -280,7 +282,8 @@ export function AnalyticsViews() {
             <span className="vee-sandbox-banner-dot" aria-hidden="true" />
             <strong>Portfolio Sandbox</strong>
             <span>
-              Illustrative ANZ seed cohort · Live operating-KPI comps & follow-on reserve simulator
+              Calibrated synthetic ANZ seed cohort · Landmarked operating-KPI comps & reserve
+              simulator
             </span>
           </div>
         ) : (
@@ -322,6 +325,10 @@ export function AnalyticsViews() {
                     payload={sandboxResource.data}
                     initialCompanyId={params.get("company")}
                     onSelectCompany={(id) => set({ view: "sandbox", company: id }, true)}
+                    onOpenRollup={() => {
+                      set({ view: "rollup" });
+                      window.scrollTo(0, 0);
+                    }}
                   />
                 )}
               </Suspense>
@@ -452,7 +459,7 @@ export function AnalyticsViews() {
                         latest: last,
                         onDate: (asof: string) => set({ asof }, true),
                         onOpenSandbox: () => {
-                          set({ view: "sandbox" });
+                          set({ view: "sandbox", company: "" });
                           window.scrollTo(0, 0);
                         },
                         robustness: robustnessResource?.data,

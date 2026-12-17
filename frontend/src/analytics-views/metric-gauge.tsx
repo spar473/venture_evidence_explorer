@@ -125,7 +125,10 @@ export function MetricGaugeGrid({
                 <i className={`vee-sb-dot ${g.tone}`} aria-hidden="true" />
                 {g.label}
               </span>
-              <strong className={`vee-sb-gauge-val ${g.tone}`}>{g.valueLabel}</strong>
+              <span className="vee-sb-gauge-right">
+                <span className="vee-synthetic-micro">synthetic</span>
+                <strong className={`vee-sb-gauge-val ${g.tone}`}>{g.valueLabel}</strong>
+              </span>
             </div>
             <div className="vee-sb-gauge-track" aria-hidden="true">
               <span
