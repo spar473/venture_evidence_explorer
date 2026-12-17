@@ -1,0 +1,109 @@
+{
+  "format_version": 1,
+  "reviewed_on": "2026-12-18",
+  "reviewer": "Claude Code (automated review; not a human source check)",
+  "about": "Provenance register for data/sandbox_params.json. Every parameter group must have an entry. Entries are matched by dotted path and apply to everything beneath that path unless a more specific entry exists.",
+  "statuses": {
+    "sourced": "A named source was opened and the number and its meaning were checked. Requires source_url and retrieved.",
+    "unverified_citation": "A real source appears to publish a related figure, but the exact number, cohort or horizon was not verified. Requires source_url and last_checked.",
+    "derived": "Computed from other parameters or from data in this repository.",
+    "design_choice": "An algorithmic setting chosen by the authors (a threshold, weight or seed). Not an empirical claim.",
+    "assumption": "A numeric input with no verifiable source. The params file may attribute it to a named publisher, but no source was found that confirms it.",
+    "tuned_target": "A value set so that synthetic outputs land in a chosen range. It checks self-consistency and is not independent evidence."
+  },
+  "entries": [
+    {
+      "path": "similarity",
+      "status": "design_choice",
+      "note": "Dimension weights, kernel gamma, top-k and match thresholds are authored settings. The attribution to a 'VEE general-gower-b2:2 specification' refers to this repository's own method."
+    },
+    {
+      "path": "survival.horizon_months",
+      "status": "design_choice",
+      "note": "36 months matches the primary outcome window in docs/healthtech-pilot/NEXT_PHASE_PLAN.md."
+    },
+    {
+      "path": "survival.prior_rates.outcome",
+      "status": "unverified_citation",
+      "source_url": "https://carta.com/data/linkedin-seed-2022-only-24-percent-reach-series-a/",
+      "last_checked": "2026-12-17",
+      "note": "The page title says only 24 percent of 2022 seed startups 'have reached' Series A. It was seen in search results; a direct fetch returned HTTP 403, so the as-of date, cohort definition and elapsed time were not verified. 'Have reached' suggests a snapshot of a still-maturing cohort, not a fixed 36-month rate. Carta also describes older seed cohorts reaching Series A at roughly 50 percent over about four years, with a median of about 2.1 years (SaaStr summary of Carta's Winter 2025 State of Seed: https://www.saastr.com/the-state-of-seed-today-10-key-learnings-from-cartas-latest-data). Horizon mismatch risk: resolve before presenting 24 percent as a 36-month prior."
+    },
+    {
+      "path": "survival.prior_rates.operating",
+      "status": "assumption",
+      "note": "Attributed to Carta in the params file. No source publishing a 36 percent 'still operating at seed' share was found."
+    },
+    {
+      "path": "survival.prior_rates.closure",
+      "status": "assumption",
+      "note": "Attributed to Carta in the params file. No source publishing a 40 percent 'closed or inactive' share was found. The three prior rates sum to 1.0, which suggests the last two were set to fill the remainder."
+    },
+    {
+      "path": "survival.prior_strength",
+      "status": "design_choice",
+      "note": "Hand-set pseudo-observation weight. Planned: learn shrinkage from data once the real cohort passes its gate (roadmap 4.3)."
+    },
+    {
+      "path": "survival.dirichlet_concentration",
+      "status": "design_choice",
+      "note": "Hand-set bootstrap concentration. Planned: compare resampling schemes by coverage simulation (roadmap 4.4)."
+    },
+    {
+      "path": "survival.bootstrap_samples",
+      "status": "design_choice"
+    },
+    {
+      "path": "survival.seed",
+      "status": "design_choice"
+    },
+    {
+      "path": "extrapolation",
+      "status": "design_choice",
+      "note": "Support guardrails that trigger an extrapolation warning."
+    },
+    {
+      "path": "scenario_tilts",
+      "status": "assumption",
+      "note": "The 0.78/1.22 and 1.22/0.85 multipliers are attributed to PitchBook and Carta. No source confirming these values was found. Treat them as illustrative stress settings."
+    },
+    {
+      "path": "follow_on_economics",
+      "status": "assumption",
+      "note": "Exit tree probabilities (36/44/20), Pareto alpha, valuation caps, dilution and time-to-exit are attributed to Carta and Correlation Ventures. No source confirming these values was found."
+    },
+    {
+      "path": "reserve_signal",
+      "status": "design_choice",
+      "note": "Thresholds for FOLLOW-ON, HOLD and WATCHLIST signals. Authored rules, not empirical findings."
+    },
+    {
+      "path": "fund_monte_carlo",
+      "status": "assumption",
+      "note": "Copula correlation, Pareto alpha, exit caps, dilution and operating-exit multiples are modelling inputs. Recent research treats cross-deal dependence as important (Sakamoto et al., https://arxiv.org/abs/2602.07761), but that does not support these specific values. Planned: sensitivity analysis (roadmap 4.5)."
+    },
+    {
+      "path": "fund_monte_carlo.trials",
+      "status": "design_choice"
+    },
+    {
+      "path": "fund_monte_carlo.seed",
+      "status": "design_choice"
+    },
+    {
+      "path": "fund_monte_carlo.max_downside_prob_guardrail",
+      "status": "tuned_target",
+      "note": "The params source line says the simulation is calibrated to a 15-25 percent loss rate and 1.5-1.9x median TVPI, and tests assert outputs inside those ranges. Passing them shows self-consistency only."
+    },
+    {
+      "path": "arr_fan",
+      "status": "design_choice",
+      "note": "'PECOTA/CARMELO' names a forecasting style (baseball and basketball projections) and is not a data source."
+    },
+    {
+      "path": "calibration",
+      "status": "tuned_target",
+      "note": "Targets the synthetic generator is tuned to hit (Series A rate, valuation band, leave-one-out AUC and Brier skill). They are not validation results."
+    }
+  ]
+}
