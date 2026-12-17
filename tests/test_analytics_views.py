@@ -165,7 +165,7 @@ def test_sandbox_and_method_skill_endpoints():
     sandbox = sandbox_res.json()
     assert sandbox['sandbox'] is True
     assert len(sandbox['portfolio']) == 5
-    assert len(sandbox['historical_comps']) == 24
+    assert len(sandbox['historical_comps']) == 32
     assert set(sandbox['forecasts']) == {c['company_id'] for c in sandbox['portfolio']}
 
     method_res = client.get('/api/views/method')

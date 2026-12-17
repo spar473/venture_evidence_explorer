@@ -15,6 +15,7 @@
     "backend/portfolio_sandbox.py",
     "backend/synthetic_method.py",
     "scripts/export_static.py",
+    "scripts/generate_sandbox_data.py",
     "scripts/synthetic_cohort.py"
   ]
 }

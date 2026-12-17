@@ -4,6 +4,7 @@ import pytest
 
 from backend.portfolio_sandbox import (
     DIMENSIONS_B2,
+    PARAMS,
     ROUND_BANDS_B2,
     SANDBOX_PRIOR_RATES,
     VERSION,
@@ -14,6 +15,7 @@ from backend.portfolio_sandbox import (
     equal_pro_rata_allocations,
     field_score_b2,
     forecast_sandbox_snapshot,
+    load_sandbox_dataset,
     log_age_similarity,
     mulberry32,
     naive_top_odds_allocations,
@@ -22,6 +24,7 @@ from backend.portfolio_sandbox import (
     project_subject_arr_fan,
     require_entry_post_money_m,
     reserve_signal,
+    sandbox_payload,
     score_b2,
     simulate_fund_tvpi,
     weighted_cif_3state,
@@ -317,3 +320,62 @@ def test_fund_mc_requires_entry_post_and_crn_optimizer():
     }
     drift = compute_quarterly_drift(company_stub, [_make_comp('c1'), _make_comp('c2'), _make_comp('c3')])
     assert drift is not None and drift['delta_outcome'] >= 0.0
+
+
+def test_calibrated_sandbox_dataset_loo_and_fund_mc_envelopes():
+    dataset = load_sandbox_dataset()
+    comps = dataset['historical_comps']
+    assert len(comps) == int(PARAMS['calibration']['target_comp_count']) == 32
+    series_a = [c for c in comps if c['outcome_cause'] == 'outcome']
+    rate = len(series_a) / len(comps)
+    assert (
+        PARAMS['calibration']['target_series_a_rate_min'] <= rate <= PARAMS['calibration']['target_series_a_rate_max']
+    )
+    for c in series_a:
+        assert (
+            PARAMS['calibration']['target_series_a_val_min_m']
+            <= c['valuation_m']
+            <= PARAMS['calibration']['target_series_a_val_max_m']
+        )
+    for c in comps:
+        assert 'market_regime' not in c['snapshot']
+    for company in dataset['portfolio']:
+        assert require_entry_post_money_m(company['deal_terms']) > 0
+        for q in company['quarters']:
+            assert 'market_regime' not in q['snapshot']
+
+    payload = sandbox_payload()
+    loo = payload['backtest_metrics']
+    assert (
+        PARAMS['calibration']['target_loo_auc_min'] <= loo['loo_roc_auc'] <= PARAMS['calibration']['target_loo_auc_max']
+    )
+    assert (
+        PARAMS['calibration']['target_loo_bss_min']
+        <= loo['loo_brier_skill']
+        <= PARAMS['calibration']['target_loo_bss_max']
+    )
+    assert 0.65 <= loo['arr_fan_80_coverage'] <= 0.95
+
+    fc = payload['forecasts']
+    assert fc['sb_kora_clinical']['signal'] == 'FOLLOW-ON'
+    assert fc['sb_fernhub_ops']['signal'] == 'FOLLOW-ON'
+    assert fc['sb_takahe_ledger']['signal'] == 'HOLD'
+    assert any(r['code'] == 'R4' for r in fc['sb_takahe_ledger']['reason_codes'])
+    assert fc['sb_wai_sensors']['signal'] == 'HOLD'
+    assert fc['sb_wai_sensors']['extrapolation_warning']['active'] is True
+    assert any(r['code'] == 'R6' for r in fc['sb_wai_sensors']['reason_codes'])
+    assert fc['sb_paua_cart']['signal'] == 'WATCHLIST'
+    assert fc['sb_paua_cart']['prior_only_states'] == ['series_a']
+    assert fc['sb_kora_clinical']['quarterly_drift']['delta_outcome'] > 0.0
+    assert fc['sb_paua_cart']['quarterly_drift']['delta_outcome'] < 0.0
+
+    opt_sim = payload['fund_benchmarks']['optimal_crn']['simulation']
+    pro_sim = payload['fund_benchmarks']['equal_pro_rata']['simulation']
+    naive_sim = payload['fund_benchmarks']['naive_top_odds']['simulation']
+    assert 0.15 <= opt_sim['prob_lt_1x'] <= 0.25
+    assert 1.50 <= opt_sim['p50_tvpi'] <= 1.90
+    assert opt_sim['prob_gte_3x'] >= 0.18
+    assert opt_sim['p90_tvpi'] > 3.0
+    assert opt_sim['prob_lt_1x'] <= float(PARAMS['fund_monte_carlo']['max_downside_prob_guardrail']) + 1e-12
+    assert opt_sim['prob_gte_3x'] > pro_sim['prob_gte_3x']
+    assert opt_sim['prob_gte_3x'] >= naive_sim['prob_gte_3x']
