@@ -171,7 +171,7 @@ def test_genuinely_supplied_mapping_excludes_same_subject(db, client, tmp_path):
         ],
     }
     path = tmp_path / 'decision.json'
-    path.write_text(json.dumps(document))
+    path.write_text(json.dumps(document), encoding='utf-8')
     import_research(db, EXAMPLE, as_of='2026-11-18', mapping_decisions_path=path)
     result = client.post(url, json={}).json()
     assert result['excluded_venture_ids'] == ['v_rosterlab']

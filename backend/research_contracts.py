@@ -17,7 +17,7 @@ class ResearchContract(BaseModel):
 
 
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / 'research/framework-v0.2.1/Research_Interchange_v0.2.1.schema.json'
-_SCHEMA = json.loads(SCHEMA_PATH.read_text())
+_SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding='utf-8'))
 _MODELS = {}
 _NAMES = {
     'unknown_string': 'ResearchUnknownString',

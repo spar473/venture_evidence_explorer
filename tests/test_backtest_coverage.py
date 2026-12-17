@@ -88,7 +88,7 @@ def evidence():
 
 def write_packet(tmp_path, packet):
     path = tmp_path / 'packet.json'
-    path.write_text(json.dumps(packet))
+    path.write_text(json.dumps(packet), encoding='utf-8')
     return path
 
 

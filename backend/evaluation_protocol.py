@@ -122,7 +122,7 @@ def freeze(db, output, tasks=ROOT / 'evaluation/protocol-v1/tasks.json', policy=
         if latest_review and latest_review > as_of:
             raise ValueError('Frozen evidence cutoff predates review state')
         migrations = [list(r) for r in conn.execute('SELECT * FROM schema_migrations ORDER BY version')]
-    (output / 'corpus.json').write_text(canonical(documents) + '\n')
+    (output / 'corpus.json').write_text(canonical(documents) + '\n', encoding='utf-8', newline='\n')
     shutil.copy2(tasks, output / 'tasks.json')
     for name in ('reviewers.json', 'judgments.csv', 'task_observations.csv', 'factual_audit.csv'):
         shutil.copy2(ROOT / 'evaluation/protocol-v1' / name, output / name)
@@ -151,7 +151,7 @@ def freeze(db, output, tasks=ROOT / 'evaluation/protocol-v1/tasks.json', policy=
         ],
     }
     manifest['manifest_id'] = digest(manifest)
-    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8', newline='\n')
     return manifest
 
 
@@ -191,7 +191,7 @@ def review_materials(bundle, output):
     if output.exists() and any(output.iterdir()):
         raise ValueError('Review output must be new/empty; never overwrite human work')
     output.mkdir(parents=True, exist_ok=True)
-    with (output / 'review_sheet.csv').open('w', newline='') as f:
+    with (output / 'review_sheet.csv').open('w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(
             [
@@ -220,13 +220,17 @@ def review_materials(bundle, output):
             },
             indent=2,
         )
-        + '\n'
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
     )
     for name in ('reviewers.json', 'task_observations.csv', 'factual_audit.csv'):
         # Blank files are never populated with synthetic people or observations.
         shutil.copy2(ROOT / 'evaluation/protocol-v1' / name, output / name)
     (output / 'adjudication_sheet.csv').write_text(
-        'query_id,venture_id,adjudicator_id,grade,rationale,reviewed_on,prior_reviewer_ids\n'
+        'query_id,venture_id,adjudicator_id,grade,rationale,reviewed_on,prior_reviewer_ids\n',
+        encoding='utf-8',
+        newline='\n',
     )
     return {
         'manifest_id': manifest['manifest_id'],
@@ -254,7 +258,7 @@ def read_labels(path, reviewers_path, bank, corpus, as_of):
         'supporting_observation_ids',
         'reviewed_on',
     }
-    with Path(path).open(newline='') as f:
+    with Path(path).open(newline='', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         if set(reader.fieldnames or []) != columns:
             raise ValueError('Judgment CSV columns do not match evaluation-workbench:1')
@@ -309,7 +313,7 @@ def read_factual_audit(path, bank, corpus, reviewers, as_of):
         'rationale',
         'reviewed_on',
     }
-    with Path(path).open(newline='') as f:
+    with Path(path).open(newline='', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         if set(reader.fieldnames or []) != columns:
             raise ValueError('Factual audit columns mismatch')

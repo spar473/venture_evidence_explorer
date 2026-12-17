@@ -21,7 +21,7 @@ if __name__ == '__main__':
         model = ProviderScenarios.model_validate(decode_packet(args.assumptions.read_bytes()))
         report = scenario_report(model)
         if args.venture_frame:
-            with args.venture_frame.open('x') as file:
+            with args.venture_frame.open('x', encoding='utf-8') as file:
                 json.dump(venture_frame_project(report), file, indent=2)
                 file.write('\n')
     except (OSError, ValueError) as error:

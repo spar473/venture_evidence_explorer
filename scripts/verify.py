@@ -38,7 +38,7 @@ def main():
         conflict["sources"].append(dict(conflict["sources"][0], source_id="src_new_before_conflict"))
         conflict["ventures"][0]["display_name"] = "Conflicting replacement"
         conflict_path = Path(temp) / "conflict.json"
-        conflict_path.write_text(json.dumps(conflict))
+        conflict_path.write_text(json.dumps(conflict), encoding='utf-8', newline='\n')
         try:
             load_seed(db, conflict_path)
         except ValueError as error:
@@ -50,7 +50,7 @@ def main():
         invalid = copy.deepcopy(original)
         invalid["connections"][0]["observation_id"] = "v_rosterlab_connection"
         invalid_path = Path(temp) / "invalid.json"
-        invalid_path.write_text(json.dumps(invalid))
+        invalid_path.write_text(json.dumps(invalid), encoding='utf-8', newline='\n')
         try:
             load_seed(db, invalid_path)
         except ValueError as error:

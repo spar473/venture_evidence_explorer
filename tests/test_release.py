@@ -37,7 +37,7 @@ def snapshot(db):
 
 def import_variant(db, data, tmp_path):
     p = tmp_path / 'variant.json'
-    p.write_text(json.dumps(data))
+    p.write_text(json.dumps(data), encoding='utf-8')
     return load_seed(db, p)
 
 
@@ -266,6 +266,9 @@ def test_csvs_analytics_and_denominators(client):
 
 
 def test_unreviewed_evaluation_templates_untouched():
-    assert all(q['relevance_labels'] is None for q in json.loads((ROOT / 'evaluation/queries.json').read_text()))
-    rows = list(csv.DictReader((ROOT / 'evaluation/judgments.csv').open()))
+    assert all(
+        q['relevance_labels'] is None
+        for q in json.loads((ROOT / 'evaluation/queries.json').read_text(encoding='utf-8'))
+    )
+    rows = list(csv.DictReader((ROOT / 'evaluation/judgments.csv').open(encoding='utf-8')))
     assert all(not r.get('relevance_grade') for r in rows)

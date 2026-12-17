@@ -78,7 +78,7 @@ def test_queries_remain_bounded_on_large_temporary_corpus(database):
     from pathlib import Path
     from scripts.bootstrap import ROOT
 
-    original = json.loads((ROOT / 'data/seed.json').read_text())
+    original = json.loads((ROOT / 'data/seed.json').read_text(encoding='utf-8'))
     payload = copy.deepcopy(original)
     prototype = original['ventures'][0]
     observation = next(o for o in original['observations'] if o['field'] == 'product_description')
@@ -96,7 +96,7 @@ def test_queries_remain_bounded_on_large_temporary_corpus(database):
             )
         )
     source = Path(database).with_suffix('.json')
-    source.write_text(json.dumps(payload))
+    source.write_text(json.dumps(payload), encoding='utf-8')
     with connect(database) as conn:
         statements = []
         conn.set_trace_callback(statements.append)

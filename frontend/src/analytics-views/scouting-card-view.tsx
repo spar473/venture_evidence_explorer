@@ -12,7 +12,6 @@ import { MetricGaugeGrid } from "./metric-gauge";
 import {
   SANDBOX_PARAMS,
   forecastSandboxSnapshot,
-  formatProbRounded5,
   formatProbWhole,
   formatSignedPp,
   optimizeReserves,
@@ -128,8 +127,9 @@ function buildFindingHeadline(
   nextPostMoney: number,
   extrapActive: boolean,
 ): string {
-  const odds = formatProbRounded5(pSeriesA);
-  const clo = formatProbRounded5(pClosure);
+  // Whole percentages match the figures shown elsewhere on the card (for example 47%).
+  const odds = formatProbWhole(pSeriesA);
+  const clo = formatProbWhole(pClosure);
   if (signal === "FOLLOW-ON") {
     return `Follow-on candidate: ~${odds} Series A odds over the next ${36 - company.current_month_on_clock}m with ${meanMoic.toFixed(1)}x conditional MOIC.`;
   }
@@ -643,7 +643,7 @@ export function ScoutingCardView({
               </h2>
               <p className="vee-sb-subtext">
                 Next-dollar return <em>given</em> Series A closes at ${currentPostMoney}M post
-                (separate from ~{formatProbRounded5(pOutcome)} Series A odds).
+                (separate from ~{formatProbWhole(pOutcome)} Series A odds).
               </p>
             </div>
           </div>
@@ -1028,7 +1028,7 @@ export function ScoutingCardView({
                 );
               })}
               <text x="15" y="112" fontSize="10" fill="#465976">
-                0x · P(&lt;1x) {formatProbWhole(fundContextSim.sim.prob_lt_1x)}
+                P(&lt;1x) {formatProbWhole(fundContextSim.sim.prob_lt_1x)}
               </text>
               <text
                 x="210"
@@ -1048,22 +1048,24 @@ export function ScoutingCardView({
           </div>
         </section>
 
-        <section className="vee-sb-card vee-sb-trust-card" aria-label="How far to trust this">
+        <section className="vee-sb-card vee-sb-trust-card" aria-label="Engine self-check">
           <div className="vee-sb-card-head">
             <div>
-              <h2>How far to trust this</h2>
+              <h2>Engine self-check (synthetic data)</h2>
               <p className="vee-sb-subtext">
-                Leave-one-out backtest &amp; runtime support diagnostics ({payload.params_version}).
+                The invented comps were tuned to land near these scores, so they confirm the code is
+                self-consistent. They are not evidence of predictive skill on real companies (
+                {payload.params_version}).
               </p>
             </div>
           </div>
           <div className="vee-sb-diag-grid">
             <div>
-              <span>LOO ROC-AUC ({loo.evaluated_n} comps)</span>
+              <span>Self-check ROC-AUC ({loo.evaluated_n} comps)</span>
               <strong>{loo.loo_roc_auc.toFixed(2)}</strong>
             </div>
             <div>
-              <span>LOO Brier Skill Score</span>
+              <span>Self-check Brier skill</span>
               <strong>{formatSignedPp(loo.loo_brier_skill)}</strong>
             </div>
             <div>

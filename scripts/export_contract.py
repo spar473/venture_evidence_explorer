@@ -63,11 +63,11 @@ def main():
     changed = []
     for path, content in generated().items():
         if args.check:
-            if not path.exists() or path.read_text() != content:
+            if not path.exists() or path.read_text(encoding='utf-8') != content:
                 changed.append(str(path.relative_to(ROOT)))
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content)
+            path.write_text(content, encoding='utf-8', newline='\n')
     if changed:
         raise SystemExit('Contract drift: regenerate with python scripts/export_contract.py: ' + ', '.join(changed))
     print(

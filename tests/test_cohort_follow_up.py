@@ -228,7 +228,7 @@ def test_secondary_requires_distinct_new_priced_capital_and_keeps_its_own_gate(t
         events=[new_seed],
         reviews=[],
     )
-    path.write_text(dumps(data))
+    path.write_text(dumps(data), encoding='utf-8')
     assert outcome_audit([entry()], [], path)['secondary']['statuses']['unknown'] == 1
     data['next_round_proofs'] = [
         dict(
@@ -238,7 +238,7 @@ def test_secondary_requires_distinct_new_priced_capital_and_keeps_its_own_gate(t
             distinct_from_entry='Separate closing',
         )
     ]
-    path.write_text(dumps(data))
+    path.write_text(dumps(data), encoding='utf-8')
     result = outcome_audit([entry()], [], path)
     assert result['statuses']['reached_outcome'] == 0
     assert result['secondary']['statuses']['reached_outcome'] == 1
@@ -252,7 +252,7 @@ def test_secondary_requires_distinct_new_priced_capital_and_keeps_its_own_gate(t
     series_a['event_id'] = 'series_a_event'
     data['sources'][0]['published_on'] = '2021-04-30'
     data['events'].append(series_a)
-    path.write_text(dumps(data))
+    path.write_text(dumps(data), encoding='utf-8')
     direct = outcome_audit([entry()], [], path)['decisions']['public_case']['secondary']
     assert direct['outcome_event_id'] == 'test_event'
     assert direct['event_time_basis'] == 'direct'

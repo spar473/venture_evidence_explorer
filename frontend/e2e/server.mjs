@@ -1,13 +1,24 @@
 /** Disposable browser-test database: never migrate or replace the user's evidence. */
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const temp = mkdtempSync(join(tmpdir(), "vee-browser-"));
-const python = process.env.VEE_PYTHON || "python3";
+/** VEE_PYTHON, then the project venv (Windows or POSIX layout), then python3, then python. */
+function resolvePython() {
+  if (process.env.VEE_PYTHON) return process.env.VEE_PYTHON;
+  for (const rel of [".venv/Scripts/python.exe", ".venv/bin/python"]) {
+    const candidate = join(root, rel);
+    if (existsSync(candidate)) return candidate;
+  }
+  return spawnSync("python3", ["--version"], { encoding: "utf-8" }).status === 0
+    ? "python3"
+    : "python";
+}
+const python = resolvePython();
 const db = join(temp, "browser.sqlite");
 const bootstrap = spawnSync(python, ["scripts/bootstrap.py", "--db", db, "--output-dir", temp], {
   cwd: root,

@@ -34,7 +34,7 @@ def decision(path, evidence, when='2020-01-01', mid='synthetic-chronology'):
             )
         ],
     }
-    path.write_text(json.dumps(doc))
+    path.write_text(json.dumps(doc), encoding='utf-8')
     return path
 
 
@@ -126,9 +126,9 @@ def test_rejected_batch_does_not_write_an_earlier_valid_decision(tmp_path):
     import_research(db, EXAMPLE, as_of='2026-11-18')
     before = snapshot(db)
     path = decision(tmp_path / 'batch.json', 'obs_rl_solution', '2026-11-18')
-    doc = json.loads(path.read_text())
+    doc = json.loads(path.read_text(encoding='utf-8'))
     doc['decisions'].append(dict(doc['decisions'][0], mapping_id='synthetic-backdated-second', decided_on='2020-01-01'))
-    path.write_text(json.dumps(doc))
+    path.write_text(json.dumps(doc), encoding='utf-8')
     with pytest.raises(ValueError, match='predates'):
         import_research(db, EXAMPLE, as_of='2026-11-18', mapping_decisions_path=path)
     assert snapshot(db) == before

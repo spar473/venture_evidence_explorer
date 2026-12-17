@@ -287,9 +287,9 @@ def test_disposable_demo_and_existing_evaluation_workflow_keep_human_fields_blan
     assert snapshot(Path(summary['database'])) == before
     result = demo.export_evaluation(Path(summary['database']), output / 'evaluation')
     assert result['status'] == 'not_evaluated' and result['tasks'] == 6
-    research = json.loads((output / 'evaluation/research-results.json').read_text())
+    research = json.loads((output / 'evaluation/research-results.json').read_text(encoding='utf-8'))
     assert research['human_judgments'] == research['manual_research_observations'] == []
-    rows = list(csv.DictReader((output / 'evaluation/research-review.csv').open()))
+    rows = list(csv.DictReader((output / 'evaluation/research-review.csv').open(encoding='utf-8')))
     assert len(rows) == 10
     human_fields = [
         'reviewer_id',
@@ -302,14 +302,14 @@ def test_disposable_demo_and_existing_evaluation_workflow_keep_human_fields_blan
         'useful_result_minutes',
     ]
     assert all(not row[field] for row in rows for field in human_fields)
-    baseline = json.loads((output / 'evaluation/lexical-results.json').read_text())
+    baseline = json.loads((output / 'evaluation/lexical-results.json').read_text(encoding='utf-8'))
     assert baseline['status'] == 'not_evaluated' and baseline['reason'] == 'judgments_missing'
     assert baseline['coverage']['tasks_run'] == 6
-    runs = list(csv.DictReader((output / 'evaluation/task-runs.csv').open()))
+    runs = list(csv.DictReader((output / 'evaluation/task-runs.csv').open(encoding='utf-8')))
     assert len(runs) == 18
     assert {row['method'] for row in runs} == {'manual', 'lexical_b0', 'curated_dossiers'}
     assert all(not row['analyst_id'] and not row['elapsed_seconds'] and not row['usefulness_grade'] for row in runs)
-    review_inputs = json.loads((output / 'evaluation/task-review-inputs.json').read_text())
+    review_inputs = json.loads((output / 'evaluation/task-review-inputs.json').read_text(encoding='utf-8'))
     assert review_inputs['held_out_pending'] == ['ht_held_out_pending']
     assert all(q['aggregate_metrics']['ndcg_at_3'] is None for q in baseline['queries'])
     sparse = next(r for r in research['results'] if r['query_id'] == 'ht_pulsemap')
@@ -409,7 +409,7 @@ def test_coverage_counts_openable_pairs_across_imports_and_reviews(tmp_path):
         )
     )
     review_packet = tmp_path / 'review.json'
-    review_packet.write_text(json.dumps(packet))
+    review_packet.write_text(json.dumps(packet), encoding='utf-8')
     import_research(db, review_packet, as_of=AS_OF)
     # One shared disputed result withholds both Wellumio pairs.
     check_counts((5, 4, 4, 6))
@@ -460,7 +460,7 @@ def test_three_method_review_summary_requires_submitted_human_records(tmp_path):
     from backend.healthtech_review import COLUMNS, METHODS, report_task_review
 
     for name in ('task-cards.json', 'lexical-evidence.json', 'research-results.json'):
-        (tmp_path / name).write_text('{}\n')
+        (tmp_path / name).write_text('{}\n', encoding='utf-8')
     manifest = dict(
         format_version='healthtech-task-review:1',
         research_cutoff=AS_OF,
@@ -473,7 +473,7 @@ def test_three_method_review_summary_requires_submitted_human_records(tmp_path):
             for name in ('task-cards.json', 'lexical-evidence.json', 'research-results.json')
         },
     )
-    (tmp_path / 'task-review-inputs.json').write_text(json.dumps(manifest))
+    (tmp_path / 'task-review-inputs.json').write_text(json.dumps(manifest), encoding='utf-8')
     reviewers = tmp_path / 'reviewers.json'
     reviewers.write_text(
         json.dumps(
@@ -481,12 +481,13 @@ def test_three_method_review_summary_requires_submitted_human_records(tmp_path):
                 dict(reviewer_id=name, role='independent_reviewer', independent_of_author=True, is_human=True)
                 for name in ('a', 'b', 'c', 'r')
             ]
-        )
+        ),
+        encoding='utf-8',
     )
     runs = tmp_path / 'task-runs.csv'
 
     def write(rows):
-        with runs.open('w', newline='') as stream:
+        with runs.open('w', newline='', encoding='utf-8') as stream:
             writer = csv.writer(stream)
             writer.writerow(COLUMNS)
             writer.writerows(rows)
@@ -532,7 +533,7 @@ def test_three_method_review_summary_requires_submitted_human_records(tmp_path):
 def test_scenarios_model_cash_receipts_and_export_measurements():
     from backend.healthtech_scenarios import ProviderScenarios, scenario_report, venture_frame_project
 
-    raw = json.loads((ROOT / 'docs/healthtech-pilot/scenario-example.json').read_text())
+    raw = json.loads((ROOT / 'docs/healthtech-pilot/scenario-example.json').read_text(encoding='utf-8'))
     model = ProviderScenarios.model_validate(raw)
     report = scenario_report(model)
     assert scenario_report(model) == report

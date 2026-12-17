@@ -42,27 +42,27 @@ def test_freeze_reproduce_blank_metrics_and_review_export(bundle, tmp_path):
     )
     materials = review_materials(bundle, tmp_path / 'materials')
     assert materials['review_rows'] == 60
-    rows = list(csv.DictReader((tmp_path / 'materials/review_sheet.csv').open()))
+    rows = list(csv.DictReader((tmp_path / 'materials/review_sheet.csv').open(encoding='utf-8')))
     assert all(not r['relevance_grade'] and not r['reviewer_id'] for r in rows)
-    assert json.loads((tmp_path / 'materials/reviewers.json').read_text()) == []
+    assert json.loads((tmp_path / 'materials/reviewers.json').read_text(encoding='utf-8')) == []
     comparison = compare_reports(first, second)
     assert comparison['mean_difference'] is None and comparison['uncertainty']['interval'] is None
 
 
 def test_manifest_drift_and_leakage_refused(bundle, tmp_path):
-    with (bundle / 'corpus.json').open('a') as f:
+    with (bundle / 'corpus.json').open('a', encoding='utf-8') as f:
         f.write(' ')
     with pytest.raises(ValueError, match='drift'):
         load_bundle(bundle)
-    tasks = json.loads((ROOT / 'evaluation/protocol-v1/tasks.json').read_text())
+    tasks = json.loads((ROOT / 'evaluation/protocol-v1/tasks.json').read_text(encoding='utf-8'))
     ids = {i for t in tasks['tasks'] for i in t['identity_group_ids']}
     tasks['tasks'][1]['split'] = 'held_out'
     p = tmp_path / 'leak.json'
-    p.write_text(json.dumps(tasks))
+    p.write_text(json.dumps(tasks), encoding='utf-8')
     with pytest.raises(ValueError, match='leaks'):
         task_bank(p, ids)
     tasks['tasks'][1]['group_id'] = 'renamed_group'
-    p.write_text(json.dumps(tasks))
+    p.write_text(json.dumps(tasks), encoding='utf-8')
     with pytest.raises(ValueError, match='identity leaks'):
         task_bank(p, ids)
 
@@ -80,10 +80,11 @@ def synthetic_materials(bundle, tmp_path):
                     'is_human': True,
                 }
             ]
-        )
+        ),
+        encoding='utf-8',
     )
     labels = tmp_path / 'labels.csv'
-    with labels.open('w', newline='') as f:
+    with labels.open('w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(
             [
@@ -121,9 +122,9 @@ def test_real_label_shape_gate_and_no_silent_missing_grades(bundle, tmp_path):
     assert all(
         q['metrics'][0]['reason'] == 'abstention_no_relevance_score' for q in report['queries'] if not q['ranked_ids']
     )
-    rows = list(csv.DictReader(labels.open()))
+    rows = list(csv.DictReader(labels.open(encoding='utf-8')))
     rows[0]['relevance_grade'] = '4'
-    with labels.open('w', newline='') as f:
+    with labels.open('w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=rows[0].keys())
         w.writeheader()
         w.writerows(rows)
@@ -141,9 +142,9 @@ def test_real_label_shape_gate_and_no_silent_missing_grades(bundle, tmp_path):
 )
 def test_malformed_human_input_refused(bundle, tmp_path, field, value, reason):
     labels, registry = synthetic_materials(bundle, tmp_path)
-    rows = list(csv.DictReader(labels.open()))
+    rows = list(csv.DictReader(labels.open(encoding='utf-8')))
     rows[0][field] = value
-    with labels.open('w', newline='') as f:
+    with labels.open('w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=rows[0])
         w.writeheader()
         w.writerows(rows)
@@ -173,15 +174,15 @@ def test_metric_edge_cases_and_paired_refusal(bundle):
 
 def test_disagreements_audit_and_unsupported_metric_refusal(bundle, tmp_path):
     labels, registry = synthetic_materials(bundle, tmp_path)
-    people = json.loads(registry.read_text())
+    people = json.loads(registry.read_text(encoding='utf-8'))
     second = dict(
         people[0], reviewer_id='synthetic_second_fixture', role='independent_reviewer', independent_of_author=True
     )
     people.append(second)
-    registry.write_text(json.dumps(people))
-    rows = list(csv.DictReader(labels.open()))
+    registry.write_text(json.dumps(people), encoding='utf-8')
+    rows = list(csv.DictReader(labels.open(encoding='utf-8')))
     extra = dict(rows[0], reviewer_id=second['reviewer_id'], relevance_grade='0')
-    with labels.open('a', newline='') as f:
+    with labels.open('a', newline='', encoding='utf-8') as f:
         csv.DictWriter(f, fieldnames=rows[0]).writerow(extra)
     report = run(bundle, labels, registry, repeats=1)
     assert report['disagreements'] and report['disagreements'][0]['adjudication'] == 'not_supplied'
@@ -193,7 +194,7 @@ def test_disagreements_audit_and_unsupported_metric_refusal(bundle, tmp_path):
     with pytest.raises(ValueError, match='Unsupported reported'):
         compare_reports(blank, tampered)
     audit = tmp_path / 'audit.csv'
-    with audit.open('w', newline='') as f:
+    with audit.open('w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(
             ['query_id', 'venture_id', 'observation_id', 'reviewer_id', 'entailment_status', 'rationale', 'reviewed_on']

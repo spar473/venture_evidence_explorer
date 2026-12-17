@@ -62,7 +62,9 @@ def prepare_demo(output):
         if snapshot(db) != after:
             raise RuntimeError('Repeated import changed stored rows')
         for name, report in [('dry-run', dry), ('import', applied)]:
-            (output / (packet.stem + '-' + name + '.json')).write_text(json.dumps(report, indent=2) + '\n')
+            (output / (packet.stem + '-' + name + '.json')).write_text(
+                json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n'
+            )
         summaries.append(
             {
                 'packet': str(packet.relative_to(ROOT)),
@@ -99,7 +101,7 @@ def prepare_demo(output):
         'ui_path': 'Research dossiers → Automated Breast MRI Reporting → Provider evaluation comparison',
         'limits': 'Source-checked pathway evidence; same-stage and historical comparisons abstain. Human judgments remain pending.',
     }
-    (output / 'demo-summary.json').write_text(json.dumps(result, indent=2) + '\n')
+    (output / 'demo-summary.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n')
     return result
 
 
@@ -114,7 +116,7 @@ def export_evaluation(db, output):
     freeze(db, output / 'lexical-bundle', ROOT / 'evaluation/healthtech-pilot/tasks.json', as_of=AS_OF)
     review_materials(output / 'lexical-bundle', output / 'lexical-review')
     baseline = run(output / 'lexical-bundle', as_of=AS_OF, repeats=1)
-    (output / 'lexical-results.json').write_text(json.dumps(baseline, indent=2) + '\n')
+    (output / 'lexical-results.json').write_text(json.dumps(baseline, indent=2) + '\n', encoding='utf-8', newline='\n')
     results = []
     with closing(connect(db)) as conn:
         conn.execute('BEGIN')
@@ -150,8 +152,8 @@ def export_evaluation(db, output):
             'The frozen B0 bundle includes the same SQLite research records, but B0 eligibility and scoring remain unchanged.',
         ],
     }
-    (output / 'research-results.json').write_text(json.dumps(report, indent=2) + '\n')
-    with (output / 'research-review.csv').open('w', newline='') as f:
+    (output / 'research-results.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
+    with (output / 'research-review.csv').open('w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(
             [

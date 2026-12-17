@@ -34,7 +34,7 @@ def test_migration_rollback_no_orphans_and_retry(tmp_path, monkeypatch, connecti
 CREATE VIEW probe_view AS SELECT * FROM migration_probe;
 CREATE TRIGGER probe_trigger AFTER INSERT ON migration_probe BEGIN SELECT 1; END;
 '''
-    migration.write_text(setup + 'INSERT INTO missing_table VALUES (1);\n')
+    migration.write_text(setup + 'INSERT INTO missing_table VALUES (1);\n', encoding='utf-8')
     monkeypatch.setattr(database, 'ROOT', tmp_path)
     conn = sqlite3.connect(tmp_path / 'probe.sqlite', **connection_options)
     with pytest.raises(sqlite3.OperationalError, match='missing_table'):
@@ -44,11 +44,11 @@ CREATE TRIGGER probe_trigger AFTER INSERT ON migration_probe BEGIN SELECT 1; END
         "SELECT name FROM sqlite_master WHERE name IN ('migration_probe','probe_view','probe_trigger')"
     ).fetchall()
     assert conn.execute('SELECT COUNT(*) FROM schema_migrations').fetchone()[0] == 0
-    migration.write_text(setup + 'INSERT INTO migration_probe VALUES (1);\n')
+    migration.write_text(setup + 'INSERT INTO migration_probe VALUES (1);\n', encoding='utf-8')
     migrate(conn)
     assert conn.execute('SELECT * FROM migration_probe').fetchall() == [(1,)]
     assert conn.execute('SELECT COUNT(*) FROM schema_migrations').fetchone()[0] == 1
-    migration.write_text(setup + 'INSERT INTO migration_probe VALUES (2);\n')
+    migration.write_text(setup + 'INSERT INTO migration_probe VALUES (2);\n', encoding='utf-8')
     with pytest.raises(ValueError, match='Applied migration changed'):
         migrate(conn)
     conn.close()
@@ -87,7 +87,7 @@ def data():
 def test_nested_type_refusal_before_database_creation(tmp_path, data, table, key, value, location):
     data[table][0][key] = value
     input_path = tmp_path / 'invalid.json'
-    input_path.write_text(json.dumps(data))
+    input_path.write_text(json.dumps(data), encoding='utf-8')
     db = tmp_path / 'must-not-exist.sqlite'
     with pytest.raises(ValueError, match=location.replace('.', r'\.')):
         load_seed(db, input_path)
@@ -191,7 +191,7 @@ def test_review_supersession_and_cutoff_policy(tmp_path, data):
     source['available_at'] = '2025-10-17'
     source['availability_evidence'] = 'Synthetic archived fixture witness, not a real archive'
     input_path = tmp_path / 'policy.json'
-    input_path.write_text(json.dumps(data))
+    input_path.write_text(json.dumps(data), encoding='utf-8')
     db = tmp_path / 'policy.sqlite'
     load_seed(db, input_path)
     with sqlite3.connect(db) as conn:
@@ -245,7 +245,7 @@ def test_review_supersession_and_cutoff_policy(tmp_path, data):
 def test_extension_conflict_rolls_back_entire_import(tmp_path, data):
     data = version2(data)
     input_path = tmp_path / 'v2.json'
-    input_path.write_text(json.dumps(data))
+    input_path.write_text(json.dumps(data), encoding='utf-8')
     db = tmp_path / 'v2.sqlite'
     load_seed(db, input_path)
     data['sources'].append(dict(data['sources'][0], source_id='new_source_before_refusal'))
@@ -254,7 +254,7 @@ def test_extension_conflict_rolls_back_entire_import(tmp_path, data):
         'lower_bound': '2025-12-31',
         'upper_bound': '2025-12-31',
     }
-    input_path.write_text(json.dumps(data))
+    input_path.write_text(json.dumps(data), encoding='utf-8')
     with pytest.raises(ValueError, match='Conflicting immutable record: evidence_dates'):
         load_seed(db, input_path)
     with connect(db) as conn:
@@ -267,7 +267,7 @@ def test_extension_conflict_rolls_back_entire_import(tmp_path, data):
 def test_accepted_label_without_review_is_not_accepted_matching(tmp_path, data):
     data['observations'][0]['review_status'] = 'accepted'
     path = tmp_path / 'label.json'
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding='utf-8')
     db = tmp_path / 'test.sqlite'
     load_seed(db, path)
     with connect(db) as conn:
@@ -303,7 +303,7 @@ def test_partial_chronology_retains_compatible_uncertainty(data):
 def test_schema_version_refuses_noninteger_before_writes(tmp_path, data, value):
     data['metadata']['schema_version'] = value
     source = tmp_path / 'invalid-version.json'
-    source.write_text(json.dumps(data))
+    source.write_text(json.dumps(data), encoding='utf-8')
     db = tmp_path / 'must-not-exist.sqlite'
     with pytest.raises(ValueError, match=r'metadata.schema_version'):
         load_seed(db, source)

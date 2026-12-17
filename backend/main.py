@@ -252,7 +252,7 @@ def create_app(db_path=None):
         if not (dist / 'index.html').exists():
             raise HTTPException(503, 'Frontend not built. Run npm ci and npm run build in frontend/.')
         if os.environ.get('VEE_LEGACY_ROUTES') == '1':
-            index_html = (dist / 'index.html').read_text()
+            index_html = (dist / 'index.html').read_text(encoding='utf-8')
             return HTMLResponse(index_html.replace('</head>', '<meta name="vee-legacy-routes"></head>'))
         return FileResponse(dist / 'index.html')
 

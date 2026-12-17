@@ -56,7 +56,7 @@ def main():
     raw = json.dumps(result, indent=2) + '\n'
     if a.report:
         a.report.parent.mkdir(parents=True, exist_ok=True)
-        a.report.write_text(raw)
+        a.report.write_text(raw, encoding='utf-8', newline='\n')
     print(raw)
 
 

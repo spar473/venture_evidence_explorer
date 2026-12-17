@@ -36,7 +36,7 @@ def main():
             from backend.ingestion import load_seed
 
             temp = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='vee-synthetic-benchmark-')))
-            payload = json.loads((ROOT / 'data/seed.json').read_text())
+            payload = json.loads((ROOT / 'data/seed.json').read_text(encoding='utf-8'))
             prototype = payload['ventures'][0]
             observation = next(o for o in payload['observations'] if o['field'] == 'product_description')
             for i in range(args.synthetic_ventures):
@@ -53,7 +53,7 @@ def main():
                     )
                 )
             seed = temp / 'synthetic.json'
-            seed.write_text(json.dumps(payload))
+            seed.write_text(json.dumps(payload), encoding='utf-8', newline='\n')
             measured_db = temp / 'synthetic.sqlite'
             load_seed(measured_db, seed)
         measurements = []
@@ -92,7 +92,7 @@ def main():
     }
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + '\n')
+        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(report, indent=2))
 
 

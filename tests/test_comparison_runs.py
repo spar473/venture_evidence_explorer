@@ -22,7 +22,7 @@ def database(tmp_path):
 
 
 def test_historical_b0_golden_signatures(database):
-    cases = json.loads((Path(__file__).parent / 'fixtures/b0_historical.json').read_text())
+    cases = json.loads((Path(__file__).parent / 'fixtures/b0_historical.json').read_text(encoding='utf-8'))
     with connect(database) as conn:
         for case in cases:
             result = compare(conn, **case['request'])

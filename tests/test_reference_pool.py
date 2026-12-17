@@ -229,7 +229,7 @@ def test_public_fixture_has_quiet_cases_and_preserves_open_entries():
 
 def test_fixture_dry_run_idempotent_and_no_rates(tmp_path):
     data = tmp_path / 'fixture.json'
-    data.write_text(json.dumps(sample()))
+    data.write_text(json.dumps(sample()), encoding='utf-8')
     db = tmp_path / 'pool.sqlite'
     assert import_pool(data, db)['writes'] == 0 and not db.exists()
     load_seed(db)

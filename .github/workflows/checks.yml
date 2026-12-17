@@ -69,6 +69,26 @@ jobs:
       - run: python scripts/evaluation_workbench.py run --bundle outputs/frozen-evaluation --split held_out --output outputs/held-out-status.json
       - run: python scripts/academic_demo.py
 
+  portability:
+    # Guards against locale and path assumptions (for example, files written without an explicit encoding).
+    name: portability (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - run: python -m pip install -r requirements.lock.txt
+      - run: python scripts/bootstrap.py
+      - run: python -m pytest -q
+
   browser:
     # Pinned to 24.04: Playwright 1.58.2 does not support newer Ubuntu images. Revisit after the post-demo Playwright upgrade.
     runs-on: ubuntu-24.04
