@@ -64,6 +64,7 @@ export function CohortExplorer({ cohort, filters }: { cohort: Cohort; filters: F
   return (
     <>
       <KPI
+        tier="ai_checked"
         values={[
           {
             name: "Candidates reviewed",

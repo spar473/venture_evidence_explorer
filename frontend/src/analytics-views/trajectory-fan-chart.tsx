@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TierBadge } from "./tier";
 import type { SandboxArrFan, SandboxHistoricalComp, SandboxSelectedComp } from "./data";
 import { useDetail } from "./details";
 
@@ -200,7 +201,7 @@ export function TrajectoryFanChart({
         <div>
           <h2>
             Subject ARR Fan (+{currentMonth}m → +36m)
-            <span className="vee-synthetic-micro">synthetic</span>
+            <TierBadge tier="simulated" compact />
           </h2>
           <p className="vee-sb-subtext">
             PECOTA/CARMELO kernel-weighted P10–P90 &amp; P25–P75 fan anchored at{" "}

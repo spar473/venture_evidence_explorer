@@ -1,5 +1,10 @@
 # Changelog
 
+## 18 December 2026 · Front door and data tiers
+
+- Collapsed navigation to three primary views: Companies, Cohort and Portfolio. Method lab and Scenario lab sit under a secondary Method link; Scouting card and Fund reserve rollup are tabs under Portfolio. Existing `?view=` URLs still work. The default landing view is now Companies, not the synthetic Sandbox.
+- Added a data-tier badge (`REAL · reviewed`, `REAL · AI-checked`, `SIMULATED`, `YOUR DATA`) on every KPI tile and figure and in both banners. Nothing is `REAL · reviewed` yet, and a test asserts that. Replaced the old "synthetic" micro-labels and the header pill with the same badge.
+
 ## 18 December 2026 · Honesty and portability pass
 
 - Read and wrote every text file as UTF-8 with LF newlines. The Python suite now passes on a default Windows locale. Added a Windows CI job and let the browser-test server find the project venv.

@@ -13,6 +13,7 @@ import {
   type Robustness,
 } from "./data";
 import { CompanyProfile, ProfileChartSlots } from "./profile-view";
+import { TierBadge, type Tier } from "./tier";
 import "./views.css";
 
 const ScoutingCardView = lazy(() =>
@@ -39,9 +40,22 @@ const views = {
   scenario: "Scenario lab",
   method: "Method lab",
 } as const;
-const auditViews: readonly (keyof typeof views)[] = ["profile", "cohort", "scenario", "method"];
-const sandboxViews: readonly (keyof typeof views)[] = ["sandbox", "rollup", "method"];
 type View = keyof typeof views;
+
+/** Three front-door views plus a secondary Method area (roadmap 1.2). URLs are unchanged. */
+const sections = {
+  companies: { label: "Companies", home: "profile", views: ["profile"] },
+  cohort: { label: "Cohort", home: "cohort", views: ["cohort"] },
+  portfolio: { label: "Portfolio", home: "sandbox", views: ["sandbox", "rollup"] },
+  method: { label: "Method", home: "method", views: ["method", "scenario"] },
+} as const satisfies Record<string, { label: string; home: View; views: readonly View[] }>;
+type Section = keyof typeof sections;
+const primarySections: readonly Section[] = ["companies", "cohort", "portfolio"];
+const sectionOf = (view: View): Section =>
+  (Object.keys(sections) as Section[]).find((key) =>
+    (sections[key].views as readonly View[]).includes(view),
+  )!;
+const isPortfolioView = (view: View) => view === "sandbox" || view === "rollup";
 const legacy = new URLSearchParams(location.search);
 const updated = new URLSearchParams(legacy);
 if (!updated.has("view") && updated.has("page")) {
@@ -102,15 +116,21 @@ export function matchesFilter(company: Company, filters: Filters) {
 
 export function KPI({
   values,
+  tier,
 }: {
   values: { name: string; value: string | number; hint?: string }[];
+  /** Data tier shown on every tile (roadmap 1.3). Required so no number goes unlabelled. */
+  tier: Tier;
 }) {
   return (
     <dl className="vee-kpis">
       {values.map(({ name, value, hint }) => (
         <div key={name}>
           <dt>{name}</dt>
-          <dd>{value}</dd>
+          <dd className="vee-kpi-value">
+            <span>{value}</span>
+            <TierBadge tier={tier} compact />
+          </dd>
           {hint && <dd className="vee-kpi-hint">{hint}</dd>}
         </div>
       ))}
@@ -137,8 +157,9 @@ export function AnalyticsViews() {
     setParams(next);
   };
   const requested = params.get("view") as View | null;
-  const view = requested && Object.hasOwn(views, requested) ? requested : "sandbox";
-  const inSandboxMode = view === "sandbox" || view === "rollup";
+  const view = requested && Object.hasOwn(views, requested) ? requested : "profile";
+  const inSandboxMode = isPortfolioView(view);
+  const section = sectionOf(view);
   const withSubject = view === "profile" || view === "scenario";
   const sandboxResource = useAnalytics<PortfolioSandboxPayload>(
     inSandboxMode ? "/views/sandbox" : null,
@@ -189,12 +210,38 @@ export function AnalyticsViews() {
   };
 
   function viewHref(next: View) {
+    if (isPortfolioView(next)) return `?view=${next}`;
     const target = new URLSearchParams(params);
     target.set("view", next);
     target.set("asof", asof);
     if (inSandboxMode) target.delete("company");
     return `?${target}`;
   }
+  function go(next: View) {
+    // A company id from one side (invented portfolio vs real cohort) means nothing on the other.
+    const crossing = isPortfolioView(next) !== inSandboxMode;
+    set({
+      view: next,
+      ...(isPortfolioView(next) ? {} : { asof }),
+      ...(crossing ? { company: "" } : {}),
+    });
+    window.scrollTo(0, 0);
+  }
+  const navLink = (next: View, text: string, current: boolean, className?: string) => (
+    <a
+      key={next}
+      className={className}
+      href={viewHref(next)}
+      aria-current={current ? "page" : undefined}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        go(next);
+      }}
+    >
+      {text}
+    </a>
+  );
   function switchSector(sector: string) {
     set({
       sector: filters.sectors.includes(sector)
@@ -203,7 +250,8 @@ export function AnalyticsViews() {
     });
   }
 
-  const navViews = inSandboxMode ? sandboxViews : auditViews;
+  const subViews: readonly View[] =
+    section === "portfolio" || section === "method" ? sections[section].views : [];
 
   return (
     <div className={`vee-app ${inSandboxMode ? "vee-app-sandbox" : ""}`}>
@@ -212,7 +260,7 @@ export function AnalyticsViews() {
       </a>
       <header className="vee-header">
         <div className="vee-header-inner">
-          <a className="vee-brand" href="?view=sandbox" aria-label="Venture Evidence Explorer home">
+          <a className="vee-brand" href="?view=profile" aria-label="Venture Evidence Explorer home">
             <span className="vee-brand-icon" aria-hidden="true">
               <i />
               <i />
@@ -222,65 +270,33 @@ export function AnalyticsViews() {
               Venture Evidence <strong>Explorer</strong>
             </span>
           </a>
-          <div className="vee-mode-switcher" role="group" aria-label="Workspace mode">
-            <a
-              href="?view=sandbox"
-              aria-current={inSandboxMode ? "true" : undefined}
-              className={inSandboxMode ? "active" : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                set({ view: "sandbox", company: "" });
-                window.scrollTo(0, 0);
-              }}
-            >
-              Portfolio Sandbox
-            </a>
-            <a
-              href={viewHref("profile")}
-              aria-current={!inSandboxMode ? "true" : undefined}
-              className={!inSandboxMode ? "active" : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                set({ view: "profile", asof, ...(inSandboxMode ? { company: "" } : {}) });
-                window.scrollTo(0, 0);
-              }}
-            >
-              NZ Strict Audit
+          <nav aria-label="Main">
+            {primarySections.map((key) =>
+              navLink(sections[key].home, sections[key].label, section === key),
+            )}
+          </nav>
+          <div className="vee-header-utility">
+            {navLink("method", "Method", section === "method", "vee-utility-link")}
+            <a className="vee-utility-link vee-research-link" href="?mode=research">
+              Research workspace
             </a>
           </div>
-          <nav aria-label="Analytics views">
-            {navViews.map((next) => {
-              const sandboxTab = next === "sandbox" || next === "rollup";
-              return (
-                <a
-                  key={next}
-                  href={sandboxTab ? `?view=${next}` : viewHref(next)}
-                  aria-current={view === next ? "page" : undefined}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    event.preventDefault();
-                    set(sandboxTab ? { view: next } : { view: next, asof });
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  {views[next]}
-                </a>
-              );
-            })}
-          </nav>
-          <a className="vee-research-link" href="?mode=research">
-            Research workspace
-          </a>
-          {inSandboxMode && <span className="vee-synthetic-pill">Synthetic sandbox</span>}
         </div>
       </header>
       <main id="vee-main" className="vee-main" data-view={view} tabIndex={-1}>
+        {subViews.length > 0 && (
+          <nav
+            className="vee-subnav"
+            aria-label={section === "portfolio" ? "Portfolio views" : "Method views"}
+          >
+            {subViews.map((next) => navLink(next, views[next], view === next))}
+          </nav>
+        )}
         {inSandboxMode ? (
           <div className="vee-sandbox-banner">
             <span className="vee-sandbox-banner-dot" aria-hidden="true" />
             <strong>Portfolio Sandbox</strong>
+            <TierBadge tier="simulated" />
             <span>
               Calibrated synthetic ANZ seed cohort · Landmarked operating-KPI comps & reserve
               simulator
@@ -290,8 +306,9 @@ export function AnalyticsViews() {
           <div className="vee-banner">
             <span className="vee-banner-dot" aria-hidden="true" />
             <strong>Provisional preview</strong>
+            <TierBadge tier="ai_checked" />
             <span>
-              AI-checked evidence · human review pending ·{" "}
+              human review pending ·{" "}
               {cohort?.strict_gate_passed
                 ? "Strict evidence gate met"
                 : `strict evidence gate unmet${cohort ? ` (${cohort.preview_peers} of 15 earlier Partly peers AI-checked)` : ""}`}

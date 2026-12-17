@@ -70,7 +70,7 @@ These change the scope. My recommendation is first in each.
 
 | When | Focus | Done when |
 |---|---|---|
-| Fri 18 – Sat 19 Dec | Phase 0 code: 0.1 encoding, 0.2 OS matrix, 0.3 relabel synthetic metrics, 0.9 copy bugs. You decide D3 (the one sentence) and confirm the showcase list | CI green on three OSes; no synthetic metric presented as validation |
+| Fri 18 – Sat 19 Dec | Phase 0 code: 0.1 encoding, 0.2 OS matrix, 0.3 relabel synthetic metrics, 0.9 copy bugs. You decide D3 (the one sentence) and confirm the showcase list | CI green on Ubuntu and Windows; no synthetic metric presented as validation |
 | Sun 20 – Mon 21 Dec | 0.4 parameter register, 0.5 prior horizon, 0.6 decision record, 0.7 doc refresh, 0.8 branch hygiene. Design tokens and tabular numerals (2.1, 2.2). Collapse navigation (1.2, 1.3). You submit the Companies Office request (3.1) | Docs current; tokens applied to the front door |
 | Tue 22 – Thu 24 Dec | Company page redesign for the showcase set (2.4), plain-language pass (2.7), loading and empty states (2.11) | Every showcase company renders from sourced data on desktop and mobile |
 | Fri 25 – Sun 27 Dec | Fact audit of every showcase fact (you re-open sources; I prepare the table and links). Archive cited URLs (3.4). Method page (4.8) | Audit table fully ticked; Method page live |
@@ -112,8 +112,8 @@ Nothing here adds features. It removes the things a sceptical reviewer would fin
 ## 3. Phase 1 · Product definition (about 2 days)
 
 - [ ] **1.1** Write the D3 sentence and three user stories: (a) analyst preparing a meeting, (b) partner deciding reserves, (c) engineer evaluating rigor.
-- [ ] **1.2** Collapse navigation to a single front door with **three** top-level views: **Companies** (evidence), **Cohort** (outcomes and coverage), **Portfolio** (bring-your-own simulator). Move Scenario lab and Method lab under "Method" as secondary pages.
-- [ ] **1.3** Define one **data-tier badge** used on every number and chart: `REAL · reviewed`, `REAL · AI-checked`, `SIMULATED`, `YOUR DATA`. Done when: a screenshot of any view makes the tier obvious without reading text.
+- [x] **1.2** *(Done 18 Dec: `shell.tsx`; default landing is now Companies.)* Collapse navigation to a single front door with **three** top-level views: **Companies** (evidence), **Cohort** (outcomes and coverage), **Portfolio** (bring-your-own simulator). Move Scenario lab and Method lab under "Method" as secondary pages.
+- [x] **1.3** *(Done 18 Dec: `tier.tsx`. Applied to every KPI tile and Figure and both banners; the Sandbox views are badged per card, not per number. Method lab mixes real counts and simulated charts under one real banner, with each chart badged separately.)* Define one **data-tier badge** used on every number and chart: `REAL · reviewed`, `REAL · AI-checked`, `SIMULATED`, `YOUR DATA`. Done when: a screenshot of any view makes the tier obvious without reading text.
 - [ ] **1.4** Wireframe the three views at 1440 and 390 px before touching code (Figma plugin is available, or HTML sketches).
 
 ## 4. Phase 2 · UI and design system (about 2–3 weeks)

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TierBadge } from "./tier";
 import type { PortfolioSandboxPayload, SandboxReasonCode } from "./data";
 import {
   FUND_ALLOC_STEP_M,
@@ -330,7 +331,7 @@ export function FundRollupView({
         <div className="vee-sb-fund-kpis">
           <div className="vee-sb-fund-kpi">
             <span>
-              Expected TVPI <span className="vee-synthetic-micro">synthetic</span>
+              Expected TVPI <TierBadge tier="simulated" compact />
             </span>
             <strong>{sim.expected_tvpi.toFixed(2)}x</strong>
             <small className={liftExpected >= 0 ? "pos" : "neg"}>
@@ -339,7 +340,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi">
             <span>
-              P(TVPI &lt; 1.0x) <span className="vee-synthetic-micro">synthetic</span>
+              P(TVPI &lt; 1.0x) <TierBadge tier="simulated" compact />
             </span>
             <strong>{formatProbWhole(sim.prob_lt_1x)}</strong>
             <small className={liftDownside <= 0 ? "pos" : "neg"}>
@@ -348,7 +349,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi">
             <span>
-              P50 Median <span className="vee-synthetic-micro">synthetic</span>
+              P50 Median <TierBadge tier="simulated" compact />
             </span>
             <strong>{sim.p50_tvpi.toFixed(2)}x</strong>
             <small className={liftP50 >= 0 ? "pos" : "neg"}>
@@ -357,7 +358,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi">
             <span>
-              P90 Power-Law <span className="vee-synthetic-micro">synthetic</span>
+              P90 Power-Law <TierBadge tier="simulated" compact />
             </span>
             <strong>{sim.p90_tvpi.toFixed(2)}x</strong>
             <small className={sim.p90_tvpi - proRataSim.p90_tvpi >= 0 ? "pos" : "neg"}>
@@ -366,7 +367,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi highlight">
             <span>
-              P(TVPI &ge; 3.0x) <span className="vee-synthetic-micro">synthetic</span>
+              P(TVPI &ge; 3.0x) <TierBadge tier="simulated" compact />
             </span>
             <strong>{formatProbWhole(sim.prob_gte_3x)}</strong>
             <small className={liftHurdle >= 0 ? "pos" : "neg"}>
@@ -412,7 +413,7 @@ export function FundRollupView({
             <div>
               <h2>
                 TVPI Distribution (2,000 Correlated Pareto Trials)
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
                 Orange &lt; 1.0x loss · Cobalt 1.0–3.0x · Navy &ge; 3.0x hurdle. Dashed marker shows

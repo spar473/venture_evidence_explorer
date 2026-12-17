@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TierBadge } from "./tier";
 import {
   formatFieldName,
   vocabularyLabel,
@@ -512,7 +513,7 @@ export function ScoutingCardView({
               </span>
               <div className="vee-sb-moic-block">
                 <span className="vee-sb-moic-label">
-                  Conditional Series A MOIC <span className="vee-synthetic-micro">synthetic</span>
+                  Conditional Series A MOIC <TierBadge tier="simulated" compact />
                 </span>
                 <strong className="vee-sb-moic-value">{condMoic.mean.toFixed(2)}x</strong>
               </div>
@@ -571,7 +572,7 @@ export function ScoutingCardView({
             <div>
               <h2>
                 Next {Math.round(activeForecast.remaining_horizon_months)} months, from today
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
                 Landmarked Aalen–Johansen survival over (+{activeForecast.landmark_month}m, +36m]
@@ -639,7 +640,7 @@ export function ScoutingCardView({
             <div>
               <h2>
                 Conditional Series A MOIC
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
                 Next-dollar return <em>given</em> Series A closes at ${currentPostMoney}M post
@@ -989,7 +990,7 @@ export function ScoutingCardView({
             <div>
               <h2>
                 Fat-Tailed Fund Context (2,000 Trials)
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
                 Correlated Gaussian copula (ρ = 0.35) + truncated Pareto (α = 1.45). CRN optimal
@@ -1081,8 +1082,8 @@ export function ScoutingCardView({
             </div>
           </div>
           <p className="vee-sb-trust-note">
-            Cohort prior: {SANDBOX_PARAMS.survival.source}. Synthetic data only — NZ Strict Audit
-            remains separate and gate-locked.
+            Cohort prior: {SANDBOX_PARAMS.survival.source}. Synthetic data only — the Companies and
+            Cohort views remain separate and gate-locked.
           </p>
         </section>
       </div>
