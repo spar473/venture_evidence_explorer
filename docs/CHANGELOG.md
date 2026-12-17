@@ -2,7 +2,7 @@
 
 ## 18 December 2026 · Honesty and portability pass
 
-- Read and wrote every text file as UTF-8 with LF newlines. The Python suite now passes on a default Windows locale. Added a Windows and macOS CI job and let the browser-test server find the project venv.
+- Read and wrote every text file as UTF-8 with LF newlines. The Python suite now passes on a default Windows locale. Added a Windows CI job and let the browser-test server find the project venv.
 - Renamed the Sandbox "How far to trust this" panels to "Engine self-check (synthetic data)". The tuned leave-one-out scores are not evidence of predictive skill.
 - Added `data/sandbox_params.sources.json` and a test that every parameter group has a provenance status.
 - Added [FLAGSHIP_ROADMAP.md](FLAGSHIP_ROADMAP.md), [SANDBOX.md](SANDBOX.md) and decisions 11–15.

@@ -10,7 +10,7 @@ A visiting VC, analyst or engineer should, within 90 seconds and without reading
 2. **See real companies**, each with dated, clickable sources.
 3. **Tell real from simulated** at a glance, everywhere.
 4. **Trust the numbers**: every number has a denominator, an as-of date, and an uncertainty.
-5. **Clone and run it** on Windows, macOS and Linux.
+5. **Clone and run it** on Windows and Linux.
 
 Scorecard (target for v1.0):
 
@@ -21,7 +21,7 @@ Scorecard (target for v1.0):
 | Validation honesty | Synthetic AUC is a tuning target | Synthetic = parameter recovery only. Predictive claims only on real held-out data |
 | Parameter provenance | 0 URLs in `sandbox_params.json` | Every parameter has source URL, retrieval date, locator or an "assumption" flag |
 | UI | Dense, jargon-heavy, two products mixed | One front door, design system, WCAG 2.2 AA, visual-regression tests |
-| Portability | 10 tests fail on Windows default locale | Green on Ubuntu, macOS, Windows in CI |
+| Portability | 10 tests fail on Windows default locale | Green on Ubuntu and Windows in CI |
 | Release hygiene | No tags, `main` unprotected, 5 stale branches | Tagged v1.0, protected `main`, changelog current |
 
 ## 1. Decisions needed from you before building
@@ -100,7 +100,7 @@ These change the scope. My recommendation is first in each.
 Nothing here adds features. It removes the things a sceptical reviewer would find in ten minutes.
 
 - [x] **0.1 Fix Windows encoding (S).** *(Done 18 Dec on branch `flagship/phase-0`: 119 calls fixed; 280 of 280 pass on a default Windows locale.)* Add `encoding='utf-8'` to the 34 `read_text`/`write_text` calls and the ~8 `open()` calls in `backend/` and `scripts/` (`grep -rnE "\.(write_text|read_text)\(" backend scripts | grep -v encoding`). Done when: `pytest -q` passes with no `PYTHONUTF8` set on the Windows machine (currently 2 failed, 8 errors).
-- [x] **0.2 Add OS matrix to CI (S).** *(Added `portability` job; unverified until pushed.)* Add `windows-latest` and `macos-latest` to the backend job (pytest only). Done when: all three green.
+- [x] **0.2 Add OS matrix to CI (S).** *(Added `portability` job; unverified until pushed.)* Add `windows-latest` to the backend job (pytest only). macOS is out of scope. Done when: both green.
 - [x] **0.3 Reframe the synthetic metrics (S).** *(Done: UI panels, README and test docstring.)* In the Sandbox "How far to trust this" panel, README and `ANALYTICS_EVALUATION.md`: rename "LOO ROC-AUC 0.75 / BSS +15 pp" to **"Calibration targets (synthetic): the generator was tuned to land here. This is a self-consistency check, not validation."** Remove the test asserting the metrics fall in the tuned envelope or rename it as a regression guard. Done when: no page presents a synthetic metric as evidence of predictive skill.
 - [x] **0.4 Parameter provenance register (M).** *(Done 18 Dec: `data/sandbox_params.sources.json` plus `tests/test_sandbox_param_provenance.py`. No parameter is yet fully sourced.)* Create `data/sandbox_params.sources.json`. For each parameter group (prior rates 24/36/40, Dirichlet strength, tilt multipliers 0.78/1.22, exit tree 36/44/20, Pareto α 1.45, copula ρ 0.35) record: source URL, retrieval date, exact locator, and `status: sourced | derived | assumption`. Anything not traceable is labelled `assumption` in the UI. Done when: a test fails if a parameter lacks a status.
 - [x] **0.5 Fix the prior horizon mismatch (S).** *(Documented in the register as an unverified citation with a horizon warning. Still to do: a human opens the Carta page and confirms cohort and date.)* Carta describes seed cohorts reaching Series A at roughly 50% over about four years and a median of about 2.1 years to Series A (SaaStr summary of Carta data). A 24% prior for a 36-month window needs an explicit source and cohort year. Document which Carta cohort and as-of date produced each of 24/36/40 and whether the 36% / 40% split is published at all (I could not verify it; the Carta page returned 403).
