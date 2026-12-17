@@ -400,6 +400,7 @@ export function TrajectoryFanChart({
           })}
 
           <g
+            role="img"
             aria-label={`${subjectName} today at +${currentMonth}m, $${currentArrM.toFixed(2)}M ARR`}
           >
             <circle

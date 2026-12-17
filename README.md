@@ -2,9 +2,9 @@
 
 # Venture Evidence Explorer
 
-**VC portfolio scouting, competing-risks survival forecasting, and strict retrospective evidence auditing.**
+**VC portfolio scouting, landmarked competing-risks forecasting, and strict retrospective evidence auditing.**
 
-Compare seed-stage startups against historical peers using Ceiling / Typical / Floor scouting comps, kernel-weighted Aalen–Johansen competing-risks survival curves, marginal follow-on MOIC reserve signals, and a 2,000-trial power-law fund Monte Carlo simulator—alongside a locked, zero-leakage New Zealand cohort evidence audit.
+Compare seed-stage startups against age-matched synthetic peers using Ceiling / Typical / Floor scouting comps, landmarked Aalen–Johansen competing-risks survival curves, subject-centered ARR trajectory fans, conditional follow-on MOIC distributions, and a 2,000-trial correlated Pareto fund Monte Carlo simulator—alongside a locked, zero-leakage New Zealand cohort evidence audit.
 
 [![Engineering checks](https://github.com/spar473/venture_evidence_explorer/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/spar473/venture_evidence_explorer/actions/workflows/checks.yml) [![GitHub Pages](https://github.com/spar473/venture_evidence_explorer/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/spar473/venture_evidence_explorer/actions/workflows/pages.yml)
 
@@ -14,12 +14,12 @@ Compare seed-stage startups against historical peers using Ceiling / Typical / F
 
 ## Explore the demo (3-minute walkthrough)
 
-### Track A — Portfolio Sandbox (Live Rates)
+### Track A — Portfolio Sandbox (Synthetic Sandbox)
 
 | View | What to try |
 | --- | --- |
-| [Venture scouting card](https://spar473.github.io/venture_evidence_explorer/?view=sandbox) | Tap the 5 startup pills to contrast **FOLLOW-ON** (`Kora Clinical`, `FernHub Ops`), **HOLD** (`Takahe Ledger` valuation squeeze, `Wai Sensors`), and **WATCHLIST** (`Paua Cart` negative drift). Click a **Ceiling / Typical / Floor** card to spotlight its curve, press **Replay +0m→+36m** on the Trajectory Fan, and try **Cut Burn 25%** or **Tight 2026 Market** in the live What-If playground. |
-| [Fund reserve rollup](https://spar473.github.io/venture_evidence_explorer/?view=rollup) | Toggle **Equal Pro-Rata ($1M each)** vs. **Auto-Optimize Reserves** ($5.0M pool, $2.0M/company cap) to see the lift in Expected TVPI and `P(TVPI >= 3.0x)` across 2,000 power-law Monte Carlo trials. Switch to **Tight 2026** for a sticky portfolio stress test, then click any bubble on the Risk / Return scatter plot to drill into its Scouting Card. |
+| [Venture scouting card](https://spar473.github.io/venture_evidence_explorer/?view=sandbox) | Tap the 5 startup pills to contrast **FOLLOW-ON** (`Kora Clinical`, `FernHub Ops`), **HOLD** (`Takahe Ledger` priced out at `$29.5M` post, `Wai Sensors` out-of-support guardrail), and **WATCHLIST** (`Paua Cart` negative drift and `prior_only_states` notice). Inspect the **Subject ARR Fan**, **Landmarked Odds** alongside **Conditional Series A MOIC**, numeric KPI chips + **Gower attribution drawer**, and expand the collapsible **What-If** drawer for live **Scenario Tilt** testing. |
+| [Fund reserve rollup](https://spar473.github.io/venture_evidence_explorer/?view=rollup) | Compare **Auto-Optimize (CRN)** against **Equal Pro-Rata ($1M each)** and **Naive Top-Odds** ($5.0M pool, $2.0M/company cap) across 2,000 correlated Gaussian-copula ($\rho = 0.35$) right-truncated Pareto ($\alpha = 1.45$) trials. Switch to **Tight Market Tilt** for a sticky portfolio stress test, inspect the priced-out annotation on the Risk / Return Map, and click any bubble to drill into its Scouting Card. |
 
 ### Track B — NZ Strict Audit (Gate Locked)
 
@@ -36,7 +36,7 @@ Compare seed-stage startups against historical peers using Ceiling / Typical / F
 
 ## Read the evidence
 
-**Dual-track transparency.** **Portfolio Sandbox** uses an illustrative 5-company ANZ seed portfolio and 24 historical comps scored under `general-gower-b2:1` (Burn Multiple, YoY ARR Growth, NDR, 2Q Trajectory Momentum, log-scaled age, Kish $n_{\text{eff}}$ shrinkage, and macro-regime hazard multipliers) so forecasting and reserve optimization run live with zero API keys. **NZ Strict Audit** keeps the preregistered `witnessed-gower-b0:3` and `general-gower-b1:1` contracts completely untouched and gate-locked.
+**Dual-track transparency.** **Portfolio Sandbox** uses an illustrative 5-company ANZ seed portfolio and 32 calibrated synthetic historical comps (25% Series A rate, `$17.5M–$42.0M` ANZ Series A post-money range, LOO ROC-AUC `0.75`, LOO Brier Skill `+15 pp`) scored under `general-gower-b2:2` (parameterized in `data/sandbox_params.json`, with landmarked Aalen–Johansen risk sets $\mathcal{R}(t_0)$, external Carta 2022 Dirichlet prior, conditional post-Series-A exit tree, PitchBook/Carta-calibrated Scenario Tilts, and correlated right-truncated Pareto fund Monte Carlo) so forecasting and reserve optimization run live with zero API keys. **NZ Strict Audit** keeps the preregistered `witnessed-gower-b0:3`, `general-gower-b1:1`, and $\Sigma w$ shrinkage estimator (`backend/precedent_outlook.py` matching `COMPS_METHOD.md`) completely untouched and gate-locked.
 
 **Provisional research preview.** Entry facts used for the NZ Strict Audit comparison preview have been AI-checked and are pending human review. The strict evidence gate remains locked. Supie has zero qualifying peers on its recorded facts, and Partly and Halter lack enough dated entry evidence to score. The 21 November 2026 cohort audit records **55 confirmed entries**, **2 verified Series A or later rounds within 36 months**, **33 unknown outcomes**, and **10 companies lost to follow-up**.
 

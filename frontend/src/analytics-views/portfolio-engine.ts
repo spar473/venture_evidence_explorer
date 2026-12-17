@@ -1211,8 +1211,6 @@ export type ForecastOptions = {
   dirichletConcentration?: number;
   bootstrapSamples?: number;
   seed?: number;
-  baseRate?: number;
-  closureBaseRate?: number;
 };
 
 export function forecastSandboxSnapshot(

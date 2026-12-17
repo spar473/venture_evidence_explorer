@@ -324,56 +324,72 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=sandbox");
 
+  await expect(page.locator(".vee-synthetic-pill")).toContainText("Synthetic sandbox");
   await expect(page.getByRole("heading", { name: "Kora Clinical" })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(5);
   await expect(page.locator(".vee-sb-decision-box")).toContainText("FOLLOW-ON");
+  await expect(page.locator(".vee-sb-reason-chips")).toContainText("R1");
   await expect(page.locator(".vee-sb-comp-card")).toHaveCount(3);
+  await expect(page.locator(".vee-sb-chip-row").first()).not.toContainText(/full-time|prototype/i);
+  await expect(page.locator(".vee-sb-cond-card")).toContainText("Conditional Series A MOIC");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("How far to trust this");
   await expect(page.getByRole("slider", { name: "Trajectory clock month" })).toHaveValue("36");
   if (process.env.VEE_SCREENSHOTS) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "sandbox-1440.png") });
   }
 
-  // Switch across HOLD and WATCHLIST pills.
+  // Switch across HOLD (priced-out + extrapolation) and WATCHLIST (prior-only) pills.
   await page.getByRole("tab", { name: /Takahe Ledger/ }).click();
   await expect(page.getByRole("heading", { name: "Takahe Ledger" })).toBeVisible();
   await expect(page.locator(".vee-sb-decision-box")).toContainText("HOLD");
+  await expect(page.locator(".vee-sb-reason-chips")).toContainText("R4");
+
+  await page.getByRole("tab", { name: /Wai Sensors/ }).click();
+  await expect(page.getByRole("heading", { name: "Wai Sensors" })).toBeVisible();
+  await expect(page.locator(".vee-sb-warning-banner")).toBeVisible();
 
   await page.getByRole("tab", { name: /Paua Cart/ }).click();
   await expect(page.getByRole("heading", { name: "Paua Cart" })).toBeVisible();
   await expect(page.locator(".vee-sb-decision-box")).toContainText("WATCHLIST");
+  await expect(page.locator(".vee-sb-prior-notice")).toBeVisible();
 
-  // Switch back to Kora Clinical, test Comp Card spotlight and Fan Chart playback.
+  // Switch back to Kora Clinical, test Comp Card spotlight, Gower drawer, and Fan Chart playback.
   await page.getByRole("tab", { name: /Kora Clinical/ }).click();
   await page.locator(".vee-sb-comp-card.ceiling").click();
   await expect(page.locator(".vee-sb-comp-card.ceiling")).toHaveClass(/highlighted/);
   await page.getByRole("button", { name: "Clear spotlight" }).click();
 
-  await page.getByRole("button", { name: "Replay +0m→+36m" }).click();
+  await page
+    .getByRole("button", { name: "Inspect Gower attribution & milestones" })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("5-Dimension Gower Attribution")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /Replay \+16m→\+36m/ }).click();
   await expect
     .poll(async () =>
       Number(await page.getByRole("slider", { name: "Trajectory clock month" }).inputValue()),
     )
-    .toBeGreaterThan(0);
+    .toBeGreaterThan(16);
   await page.getByRole("button", { name: "Full +36m" }).click();
   await expect(page.getByRole("slider", { name: "Trajectory clock month" })).toHaveValue("36");
 
-  // Test What-If preset chips and delta banner.
+  // Expand collapsible What-If drawer and test presets + Scenario Tilt.
+  await page.locator(".vee-sb-whatif-summary").click();
   await page.getByRole("button", { name: "Rich Valuation ($35M Post)" }).click();
   await expect(page.locator(".vee-sb-delta-banner")).toBeVisible();
   await expect(page.locator(".vee-sb-delta-banner")).toContainText(/FOLLOW-ON → (HOLD|WATCHLIST)/);
-  await page.getByRole("button", { name: "Tight 2026 Market" }).click();
-  await expect(page.locator(".vee-sb-prob-card")).toContainText("Tight market");
+  await page.getByRole("button", { name: "Tight Scenario Tilt" }).click();
+  await expect(page.locator(".vee-sb-prob-card")).toContainText("Tight Market Tilt");
   await page.getByRole("button", { name: "Reset to Q4 baseline" }).click();
   await expect(page.locator(".vee-sb-delta-banner")).toHaveCount(0);
-
-  // Expand collapsed diagnostics drawer.
-  await page.getByText("Inspect Math & Top-12 Peers").click();
-  await expect(page.locator(".vee-sb-diagnostics table tbody tr")).toHaveCount(12);
+  await page.locator(".vee-sb-whatif-summary").click();
 
   // Accessibility & mobile layout check.
   expect(await seriousViolations(page)).toEqual([]);
-  await page.getByText("Inspect Math & Top-12 Peers").click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -402,20 +418,21 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
 
   await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
   await expect(page.locator(".vee-sb-fund-kpi")).toHaveCount(5);
+  await expect(page.locator(".vee-sb-fund-kpis")).toContainText("P(TVPI < 1.0x)");
   await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
-  await expect(
-    page
-      .getByRole("group", { name: "Portfolio risk versus return scatter plot" })
-      .locator('circle[role="button"]'),
-  ).toHaveCount(5);
+  const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
+  await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
+  await expect(scatter).toContainText("priced out at $29.5M post");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("How far to trust this");
   if (process.env.VEE_SCREENSHOTS) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-1440.png") });
   }
 
-  // Switch between Equal Pro-Rata and Auto-Optimize Reserves.
+  // Switch between CRN Optimal, Equal Pro-Rata, and Naive Top-Odds.
   const koraSlider = page.getByRole("slider", { name: "Reserve allocation for Kora Clinical" });
   const pauaSlider = page.getByRole("slider", { name: "Reserve allocation for Paua Cart" });
+  const takaheSlider = page.getByRole("slider", { name: "Reserve allocation for Takahe Ledger" });
   await expect(koraSlider).toHaveValue("2");
   await expect(pauaSlider).toHaveValue("0");
 
@@ -423,17 +440,19 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(koraSlider).toHaveValue("1");
   await expect(pauaSlider).toHaveValue("1");
 
-  await page.getByRole("button", { name: "Auto-Optimize Reserves" }).click();
-  await expect(koraSlider).toHaveValue("2");
-  await expect(pauaSlider).toHaveValue("0");
+  await page.getByRole("button", { name: "Naive Top-Odds" }).click();
+  await expect(takaheSlider).toHaveValue("1");
 
-  // Sticky stress test: Tight 2026 preserves current allocations until Auto-Optimize is clicked.
-  const waiSlider = page.getByRole("slider", { name: "Reserve allocation for Wai Sensors" });
-  const waiBeforeTight = await waiSlider.inputValue();
-  await page.getByRole("button", { name: "Tight 2026" }).click();
-  await expect(waiSlider).toHaveValue(waiBeforeTight);
-  await page.getByRole("button", { name: "Auto-Optimize Reserves" }).click();
-  await expect(waiSlider).toHaveValue("0");
+  await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+  await expect(koraSlider).toHaveValue("2");
+  await expect(takaheSlider).toHaveValue("0");
+
+  // Sticky stress test: Tight Market Tilt preserves current allocations until Auto-Optimize (CRN) is clicked.
+  const fernSlider = page.getByRole("slider", { name: "Reserve allocation for FernHub Ops" });
+  const fernBeforeTight = await fernSlider.inputValue();
+  await page.getByRole("button", { name: "Tight Market Tilt" }).click();
+  await expect(fernSlider).toHaveValue(fernBeforeTight);
+  await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
 
   // Accessibility & mobile layout check.
   expect(await seriousViolations(page)).toEqual([]);
@@ -442,8 +461,8 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect(await seriousViolations(page)).toEqual([]);
   if (process.env.VEE_SCREENSHOTS) {
-    await page.getByRole("button", { name: "Normal (1.0x)" }).click();
-    await page.getByRole("button", { name: "Auto-Optimize Reserves" }).click();
+    await page.getByRole("button", { name: "Baseline (1.0x)" }).click();
+    await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-390.png") });
   }

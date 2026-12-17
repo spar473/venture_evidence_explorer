@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
-import type { PortfolioSandboxPayload } from "./data";
+import type { PortfolioSandboxPayload, SandboxReasonCode } from "./data";
 import {
   FUND_ALLOC_STEP_M,
   FUND_HURDLE_TVPI,
   FUND_MAX_PER_COMPANY_M,
   FUND_RESERVE_POOL_M,
+  SANDBOX_PARAMS,
   equalProRataAllocations,
   forecastSandboxSnapshot,
+  formatProbWhole,
+  formatSignedPp,
+  naiveTopOddsAllocations,
   optimizeReserves,
   simulateFundTvpi,
   type FundPortfolioEntry,
@@ -21,9 +25,9 @@ function signalClass(signal: ReserveSignal): string {
 }
 
 function signalColor(signal: ReserveSignal): string {
-  if (signal === "FOLLOW-ON") return "#0f766e";
-  if (signal === "WATCHLIST") return "#c2410c";
-  return "#b45309";
+  if (signal === "FOLLOW-ON") return "#1240e0";
+  if (signal === "WATCHLIST") return "#e8590c";
+  return "#0f1b2d";
 }
 
 function formatSignedDelta(value: number, suffix: string, digits = 2): string {
@@ -40,20 +44,20 @@ export function FundRollupView({
 }) {
   const [macroRegime, setMacroRegime] = useState<MacroRegime>("normal");
 
-  const entries: FundPortfolioEntry[] = useMemo(() => {
+  const entries: (FundPortfolioEntry & { reasonCodes: SandboxReasonCode[] })[] = useMemo(() => {
     return payload.portfolio.map((company) => {
-      const latestSnap = company.quarters[company.quarters.length - 1].snapshot;
+      const latest = company.quarters[company.quarters.length - 1];
       const forecast =
         macroRegime === "normal"
           ? payload.forecasts[company.company_id]
           : forecastSandboxSnapshot(
-              latestSnap,
+              latest.snapshot,
               payload.historical_comps as unknown as Parameters<typeof forecastSandboxSnapshot>[1],
               company.deal_terms,
               {
+                landmarkMonth: company.current_month_on_clock,
+                subjectArrM: latest.arr_m,
                 macroRegime,
-                baseRate: payload.base_rates.outcome,
-                closureBaseRate: payload.base_rates.closure,
               },
             );
       return {
@@ -67,17 +71,32 @@ export function FundRollupView({
           marginal_moic: forecast.marginal_moic,
           signal: forecast.signal as ReserveSignal,
         },
+        reasonCodes: forecast.reason_codes,
       };
     });
   }, [macroRegime, payload]);
 
   const optimalAllocations = useMemo(
-    () => optimizeReserves(entries, FUND_RESERVE_POOL_M, FUND_MAX_PER_COMPANY_M, FUND_ALLOC_STEP_M),
-    [entries],
+    () =>
+      macroRegime === "normal"
+        ? payload.fund_benchmarks.optimal_crn.allocations
+        : optimizeReserves(entries, FUND_RESERVE_POOL_M, FUND_MAX_PER_COMPANY_M, FUND_ALLOC_STEP_M),
+    [entries, macroRegime, payload],
   );
 
   const proRataAllocations = useMemo(
     () => equalProRataAllocations(entries, FUND_RESERVE_POOL_M, FUND_MAX_PER_COMPANY_M),
+    [entries],
+  );
+
+  const naiveAllocations = useMemo(
+    () =>
+      naiveTopOddsAllocations(
+        entries,
+        FUND_RESERVE_POOL_M,
+        FUND_MAX_PER_COMPANY_M,
+        FUND_ALLOC_STEP_M,
+      ),
     [entries],
   );
 
@@ -87,6 +106,14 @@ export function FundRollupView({
   const proRataSim = useMemo(
     () => simulateFundTvpi(entries, proRataAllocations),
     [entries, proRataAllocations],
+  );
+  const naiveSim = useMemo(
+    () => simulateFundTvpi(entries, naiveAllocations),
+    [entries, naiveAllocations],
+  );
+  const optimalSim = useMemo(
+    () => simulateFundTvpi(entries, optimalAllocations),
+    [entries, optimalAllocations],
   );
 
   const totalAllocated = useMemo(
@@ -137,10 +164,11 @@ export function FundRollupView({
   const liftExpected = sim.expected_tvpi - proRataSim.expected_tvpi;
   const liftP50 = sim.p50_tvpi - proRataSim.p50_tvpi;
   const liftHurdle = sim.prob_gte_3x - proRataSim.prob_gte_3x;
+  const liftDownside = sim.prob_lt_1x - proRataSim.prob_lt_1x;
 
   // Histogram SVG geometry
   const histW = 640;
-  const histH = 270;
+  const histH = 275;
   const hMargin = { top: 24, right: 20, bottom: 38, left: 46 };
   const hPlotW = histW - hMargin.left - hMargin.right;
   const hPlotH = histH - hMargin.top - hMargin.bottom;
@@ -153,12 +181,12 @@ export function FundRollupView({
 
   // Scatter Plot SVG geometry
   const scatW = 600;
-  const scatH = 290;
-  const sMargin = { top: 22, right: 26, bottom: 42, left: 56 };
+  const scatH = 300;
+  const sMargin = { top: 24, right: 28, bottom: 44, left: 56 };
   const sPlotW = scatW - sMargin.left - sMargin.right;
   const sPlotH = scatH - sMargin.top - sMargin.bottom;
   const maxClosure = 0.7;
-  const maxOutcome = 0.9;
+  const maxOutcome = 0.8;
   const sx = (clo: number) =>
     sMargin.left + (Math.max(0, Math.min(maxClosure, clo)) / maxClosure) * sPlotW;
   const sy = (out: number) =>
@@ -166,16 +194,16 @@ export function FundRollupView({
 
   const bubbleNodes = useMemo(() => {
     const raw = entries
-      .map(({ company, forecast }) => {
+      .map(({ company, forecast, reasonCodes }) => {
         const alloc = allocations[company.company_id] ?? 0;
         const cx = sx(forecast.state_estimates.closure);
         const cy = sy(forecast.state_estimates.outcome);
         const r = alloc <= 0 ? 9 : 11 + (alloc / FUND_MAX_PER_COMPANY_M) * 12;
-        return { company, forecast, alloc, cx, cy, r };
+        const pricedOut = reasonCodes.some((rc) => rc.code === "R4");
+        return { company, forecast, alloc, cx, cy, r, pricedOut };
       })
       .sort((a, b) => a.cy - b.cy || a.cx - b.cx);
 
-    // Deterministic collision separation so clustered startups stay individually visible and clickable.
     for (let pass = 0; pass < 6; pass += 1) {
       for (let i = 0; i < raw.length; i += 1) {
         for (let j = i + 1; j < raw.length; j += 1) {
@@ -184,7 +212,7 @@ export function FundRollupView({
           const dx = b.cx - a.cx;
           const dy = b.cy - a.cy;
           const dist = Math.hypot(dx, dy);
-          const minSep = Math.max(a.r, b.r) + 12;
+          const minSep = Math.max(a.r, b.r) + 14;
           if (dist < minSep) {
             const angle = dist > 0.5 ? Math.atan2(dy, dx) : (j - i) * 0.9;
             const push = (minSep - dist) / 2;
@@ -216,29 +244,36 @@ export function FundRollupView({
       cx: number;
       cy: number;
       r: number;
+      pricedOut: boolean;
       lx: number;
       ly: number;
       anchor: "start" | "end";
     }[] = [];
 
     for (const node of raw) {
-      const preferLeft = node.cx > scatW - 150;
+      const preferLeft = node.cx > scatW - 180;
       let lx = preferLeft ? node.cx - node.r - 8 : node.cx + node.r + 8;
       let ly = node.cy + 4;
       const anchor: "start" | "end" = preferLeft ? "end" : "start";
+      const minGap = node.pricedOut ? 28 : 20;
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const collides = placed.some(
-          (other) => Math.abs(other.ly - ly) < 18 && Math.abs(other.lx - lx) < 120,
+          (other) => Math.abs(other.ly - ly) < minGap && Math.abs(other.lx - lx) < 130,
         );
         if (!collides) break;
-        const offset = (attempt % 2 === 0 ? -1 : 1) * (Math.floor(attempt / 2) + 1) * 18;
-        ly = Math.max(sMargin.top + 12, Math.min(scatH - sMargin.bottom - 6, node.cy + 4 + offset));
+        const offset = (attempt % 2 === 0 ? -1 : 1) * (Math.floor(attempt / 2) + 1) * 20;
+        ly = Math.max(
+          sMargin.top + 14,
+          Math.min(scatH - sMargin.bottom - 14, node.cy + 4 + offset),
+        );
       }
       lx = Math.max(sMargin.left + 4, Math.min(scatW - 8, lx));
       placed.push({ ...node, lx, ly, anchor });
     }
     return placed.sort((a, b) => b.r - a.r || a.cy - b.cy);
   }, [allocations, entries]);
+
+  const loo = payload.backtest_metrics;
 
   return (
     <div className="vee-sandbox-surface">
@@ -254,28 +289,28 @@ export function FundRollupView({
               </span>
               <span className="vee-sb-clock-badge">
                 ${sim.total_committed_m.toFixed(1)}M Total Committed ·{" "}
-                {sim.trials.toLocaleString("en-NZ")} Trials
+                {sim.trials.toLocaleString("en-NZ")} Trials (ρ = 0.35, Pareto α = 1.45)
               </span>
             </div>
             <h1>Fund Reserve Rollup</h1>
             <p className="vee-sb-tagline">
-              Power-law Monte Carlo simulation over competing-risk survival odds and follow-on
-              valuation dispersion.
+              Correlated Gaussian copula &amp; right-truncated Pareto Monte Carlo over landmarked
+              survival odds and conditional Series A valuations.
             </p>
           </div>
 
           <div
             className="vee-sb-regime-toggle"
             role="group"
-            aria-label="Fund macro regime stress test"
+            aria-label="Fund scenario tilt stress test"
           >
-            <span className="vee-sb-regime-label">Market stress test</span>
+            <span className="vee-sb-regime-label">Scenario Tilt (PitchBook/Carta calibration)</span>
             <div className="vee-sb-regime-buttons">
               {(
                 [
-                  ["normal", "Normal (1.0x)"],
-                  ["tight", "Tight 2026"],
-                  ["frothy", "Frothy 2021"],
+                  ["normal", "Baseline (1.0x)"],
+                  ["tight", "Tight Market Tilt"],
+                  ["frothy", "Frothy Market Tilt"],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -294,46 +329,80 @@ export function FundRollupView({
 
         <div className="vee-sb-fund-kpis">
           <div className="vee-sb-fund-kpi">
-            <span>Expected TVPI</span>
+            <span>
+              Expected TVPI <span className="vee-synthetic-micro">synthetic</span>
+            </span>
             <strong>{sim.expected_tvpi.toFixed(2)}x</strong>
             <small className={liftExpected >= 0 ? "pos" : "neg"}>
               {formatSignedDelta(liftExpected, "x")} vs. pro-rata
             </small>
           </div>
           <div className="vee-sb-fund-kpi">
-            <span>P10 Downside</span>
-            <strong>{sim.p10_tvpi.toFixed(2)}x</strong>
-            <small className={sim.p10_tvpi - proRataSim.p10_tvpi >= 0 ? "pos" : "neg"}>
-              {formatSignedDelta(sim.p10_tvpi - proRataSim.p10_tvpi, "x")} vs. pro-rata
+            <span>
+              P(TVPI &lt; 1.0x) <span className="vee-synthetic-micro">synthetic</span>
+            </span>
+            <strong>{formatProbWhole(sim.prob_lt_1x)}</strong>
+            <small className={liftDownside <= 0 ? "pos" : "neg"}>
+              {formatSignedPp(liftDownside)} vs. pro-rata
             </small>
           </div>
           <div className="vee-sb-fund-kpi">
-            <span>P50 Median</span>
+            <span>
+              P50 Median <span className="vee-synthetic-micro">synthetic</span>
+            </span>
             <strong>{sim.p50_tvpi.toFixed(2)}x</strong>
             <small className={liftP50 >= 0 ? "pos" : "neg"}>
               {formatSignedDelta(liftP50, "x")} vs. pro-rata
             </small>
           </div>
           <div className="vee-sb-fund-kpi">
-            <span>P90 Power-Law</span>
+            <span>
+              P90 Power-Law <span className="vee-synthetic-micro">synthetic</span>
+            </span>
             <strong>{sim.p90_tvpi.toFixed(2)}x</strong>
             <small className={sim.p90_tvpi - proRataSim.p90_tvpi >= 0 ? "pos" : "neg"}>
               {formatSignedDelta(sim.p90_tvpi - proRataSim.p90_tvpi, "x")} vs. pro-rata
             </small>
           </div>
           <div className="vee-sb-fund-kpi highlight">
-            <span>P(TVPI &gt;= 3.0x)</span>
-            <strong>{Math.round(sim.prob_gte_3x * 100)}%</strong>
+            <span>
+              P(TVPI &ge; 3.0x) <span className="vee-synthetic-micro">synthetic</span>
+            </span>
+            <strong>{formatProbWhole(sim.prob_gte_3x)}</strong>
             <small className={liftHurdle >= 0 ? "pos" : "neg"}>
-              {formatSignedDelta(liftHurdle * 100, "%", 1)} vs. pro-rata
+              {formatSignedPp(liftHurdle)} vs. pro-rata
             </small>
+          </div>
+        </div>
+
+        <div className="vee-sb-bench-strip" aria-label="Reserve strategy benchmark comparison">
+          <div className="vee-sb-bench-card">
+            <strong>CRN Optimal (Guardrail &le;24% &lt;1x)</strong>
+            <span>
+              P(&ge;3x): {formatProbWhole(optimalSim.prob_gte_3x)} · P(&lt;1x):{" "}
+              {formatProbWhole(optimalSim.prob_lt_1x)} · P50: {optimalSim.p50_tvpi.toFixed(2)}x
+            </span>
+          </div>
+          <div className="vee-sb-bench-card">
+            <strong>Equal Pro-Rata ($1.0M each)</strong>
+            <span>
+              P(&ge;3x): {formatProbWhole(proRataSim.prob_gte_3x)} · P(&lt;1x):{" "}
+              {formatProbWhole(proRataSim.prob_lt_1x)} · P50: {proRataSim.p50_tvpi.toFixed(2)}x
+            </span>
+          </div>
+          <div className="vee-sb-bench-card">
+            <strong>Naive Top-Odds (Ignores Valuation)</strong>
+            <span>
+              P(&ge;3x): {formatProbWhole(naiveSim.prob_gte_3x)} · P(&lt;1x):{" "}
+              {formatProbWhole(naiveSim.prob_lt_1x)} · P50: {naiveSim.p50_tvpi.toFixed(2)}x
+            </span>
           </div>
         </div>
 
         <p className="vee-sb-fund-takeaway">
           {liftExpected >= 0.01
-            ? `Concentrating reserves into top-MOIC startups lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedDelta(liftHurdle * 100, "%", 1)} odds of clearing 3.0x vs. equal pro-rata.`
-            : "Adjust the $5.0M reserve pool below or click Auto-Optimize Reserves to compare concentrated follow-ons against equal pro-rata."}
+            ? `Non-circular CRN reserve allocation lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedPp(liftHurdle)} odds of clearing 3.0x vs. equal pro-rata while keeping P(<1x) at ${formatProbWhole(sim.prob_lt_1x)}.`
+            : "Adjust the $5.0M reserve pool below or click Auto-Optimize (CRN) to compare concentrated follow-ons against Equal Pro-Rata and Naive Top-Odds."}
         </p>
       </section>
 
@@ -341,10 +410,13 @@ export function FundRollupView({
         <section className="vee-sb-card" aria-label="Fund TVPI distribution histogram">
           <div className="vee-sb-card-head">
             <div>
-              <h2>TVPI Distribution (2,000 Power-Law Trials)</h2>
+              <h2>
+                TVPI Distribution (2,000 Correlated Pareto Trials)
+                <span className="vee-synthetic-micro">synthetic</span>
+              </h2>
               <p className="vee-sb-subtext">
-                Bars &gt;= 3.0x hurdle shaded teal. Dashed markers show 3.0x target and Equal
-                Pro-Rata P50.
+                Orange &lt; 1.0x loss · Cobalt 1.0–3.0x · Navy &ge; 3.0x hurdle. Dashed marker shows
+                Equal Pro-Rata P50.
               </p>
             </div>
           </div>
@@ -360,10 +432,10 @@ export function FundRollupView({
                 y={hMargin.top}
                 width={Math.max(2, hx(sim.p90_tvpi) - hx(sim.p10_tvpi))}
                 height={hPlotH}
-                fill="#1d4ed8"
+                fill="#1240e0"
                 fillOpacity="0.06"
               />
-              {[0, 0.05, 0.1, 0.15]
+              {[0, 0.05, 0.1, 0.15, 0.2]
                 .filter((v) => v <= maxBinPct)
                 .map((tick) => (
                   <g key={tick}>
@@ -372,14 +444,14 @@ export function FundRollupView({
                       x2={histW - hMargin.right}
                       y1={hy(tick)}
                       y2={hy(tick)}
-                      stroke="#e8e2d9"
+                      stroke="#dbe3ef"
                     />
                     <text
                       x={hMargin.left - 8}
                       y={hy(tick) + 4}
                       textAnchor="end"
                       fontSize="11"
-                      fill="#4e5663"
+                      fill="#465976"
                     >
                       {Math.round(tick * 100)}%
                     </text>
@@ -389,7 +461,12 @@ export function FundRollupView({
                 const x1 = hx(bin.start) + 1.5;
                 const x2 = hx(Math.min(maxTvpiAxis, bin.end)) - 1.5;
                 const barH = Math.max(0, hMargin.top + hPlotH - hy(bin.pct));
-                const aboveHurdle = bin.start >= FUND_HURDLE_TVPI;
+                const fill =
+                  bin.end <= 1.0
+                    ? "#e8590c"
+                    : bin.start >= FUND_HURDLE_TVPI
+                      ? "#0f1b2d"
+                      : "#1240e0";
                 return (
                   <rect
                     key={bin.label}
@@ -398,11 +475,11 @@ export function FundRollupView({
                     width={Math.max(2, x2 - x1)}
                     height={barH}
                     rx="2"
-                    fill={aboveHurdle ? "#0f766e" : "#1d4ed8"}
-                    fillOpacity={aboveHurdle ? 0.85 : 0.65}
+                    fill={fill}
+                    fillOpacity={bin.start >= FUND_HURDLE_TVPI ? 0.9 : 0.78}
                   >
                     <title>
-                      {bin.label}: {(bin.pct * 100).toFixed(1)}% ({bin.count} trials)
+                      {bin.label}: {formatProbWhole(bin.pct)} ({bin.count} trials)
                     </title>
                   </rect>
                 );
@@ -414,7 +491,7 @@ export function FundRollupView({
                   y={histH - 12}
                   textAnchor="middle"
                   fontSize="11"
-                  fill="#4e5663"
+                  fill="#465976"
                 >
                   {tick}x
                 </text>
@@ -436,17 +513,21 @@ export function FundRollupView({
                 x2={hx(FUND_HURDLE_TVPI)}
                 y1={hMargin.top}
                 y2={hMargin.top + hPlotH}
-                stroke="#0b5c56"
+                stroke="#0f1b2d"
                 strokeWidth="2"
                 strokeDasharray="5 3"
               />
               <text
-                x={hx(FUND_HURDLE_TVPI) - 4}
+                x={
+                  sim.p50_tvpi < FUND_HURDLE_TVPI
+                    ? hx(FUND_HURDLE_TVPI) + 4
+                    : hx(FUND_HURDLE_TVPI) - 4
+                }
                 y={hMargin.top + 11}
-                textAnchor="end"
+                textAnchor={sim.p50_tvpi < FUND_HURDLE_TVPI ? "start" : "end"}
                 fontSize="11"
                 fontWeight="700"
-                fill="#0b5c56"
+                fill="#0f1b2d"
               >
                 3.0x Hurdle
               </text>
@@ -464,21 +545,15 @@ export function FundRollupView({
                 {
                   label: `P50 ${sim.p50_tvpi.toFixed(1)}x`,
                   val: sim.p50_tvpi,
-                  color: "#141923",
-                  y:
-                    Math.abs(sim.p50_tvpi - FUND_HURDLE_TVPI) < 0.7
-                      ? hMargin.top + 11
-                      : hMargin.top + 11,
-                  anchor:
-                    sim.p50_tvpi >= FUND_HURDLE_TVPI - 0.1
-                      ? ("start" as const)
-                      : ("middle" as const),
-                  dx: sim.p50_tvpi >= FUND_HURDLE_TVPI - 0.1 ? 4 : 0,
+                  color: "#0f1b2d",
+                  y: hMargin.top + 11,
+                  anchor: sim.p50_tvpi < FUND_HURDLE_TVPI ? ("end" as const) : ("start" as const),
+                  dx: sim.p50_tvpi < FUND_HURDLE_TVPI ? -4 : 4,
                 },
                 {
                   label: `P90 ${sim.p90_tvpi.toFixed(1)}x`,
                   val: sim.p90_tvpi,
-                  color: "#1d4ed8",
+                  color: "#1240e0",
                   y: hMargin.top + 25,
                   anchor: "middle" as const,
                   dx: 0,
@@ -514,7 +589,7 @@ export function FundRollupView({
             <div>
               <h2>Portfolio Risk / Return Map</h2>
               <p className="vee-sb-subtext">
-                Bubble size = follow-on reserve. Click any startup to open its Scouting Card.
+                Bubble size = follow-on reserve. Priced-out startups (R4) are annotated explicitly.
               </p>
             </div>
           </div>
@@ -532,14 +607,14 @@ export function FundRollupView({
                     x2={scatW - sMargin.right}
                     y1={sy(tick)}
                     y2={sy(tick)}
-                    stroke="#e8e2d9"
+                    stroke="#dbe3ef"
                   />
                   <text
                     x={sMargin.left - 8}
                     y={sy(tick) + 4}
                     textAnchor="end"
                     fontSize="11"
-                    fill="#4e5663"
+                    fill="#465976"
                   >
                     {Math.round(tick * 100)}%
                   </text>
@@ -552,108 +627,122 @@ export function FundRollupView({
                     x2={sx(tick)}
                     y1={sMargin.top}
                     y2={scatH - sMargin.bottom}
-                    stroke="#e8e2d9"
+                    stroke="#dbe3ef"
                   />
                   <text
                     x={sx(tick)}
                     y={scatH - 14}
                     textAnchor="middle"
                     fontSize="11"
-                    fill="#4e5663"
+                    fill="#465976"
                   >
                     {Math.round(tick * 100)}%
                   </text>
                 </g>
               ))}
-              {/* Threshold guides */}
               <line
-                x1={sx(0.3)}
-                x2={sx(0.3)}
+                x1={sx(0.42)}
+                x2={sx(0.42)}
                 y1={sMargin.top}
                 y2={scatH - sMargin.bottom}
-                stroke="#c2410c"
+                stroke="#e8590c"
                 strokeDasharray="4 4"
-                strokeOpacity="0.55"
+                strokeOpacity="0.6"
               />
               <line
                 x1={sMargin.left}
                 x2={scatW - sMargin.right}
-                y1={sy(0.45)}
-                y2={sy(0.45)}
-                stroke="#0f766e"
+                y1={sy(0.3)}
+                y2={sy(0.3)}
+                stroke="#1240e0"
                 strokeDasharray="4 4"
-                strokeOpacity="0.55"
+                strokeOpacity="0.6"
               />
               <text
                 x={sMargin.left + sPlotW / 2}
                 y={scatH - 2}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#4e5663"
+                fill="#465976"
               >
-                Closure Risk P(Closure) →
+                Landmarked Closure Risk P(Closure) →
               </text>
               <text
                 x={14}
                 y={sMargin.top + sPlotH / 2}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#4e5663"
+                fill="#465976"
                 transform={`rotate(-90 14 ${sMargin.top + sPlotH / 2})`}
               >
-                Series A+ Odds ↑
+                Remaining Series A Odds ↑
               </text>
 
-              {bubbleNodes.map(({ company, forecast, alloc, cx, cy, r, lx, ly, anchor }) => {
-                const color = signalColor(forecast.signal);
-                const hollow = alloc <= 0;
-                return (
-                  <g key={company.company_id}>
-                    <line
-                      x1={cx}
-                      y1={cy}
-                      x2={lx}
-                      y2={ly - 3}
-                      stroke="#94a3b8"
-                      strokeWidth="1"
-                      strokeOpacity="0.65"
-                      style={{ pointerEvents: "none" }}
-                    />
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={r}
-                      fill={hollow ? "#ffffff" : color}
-                      fillOpacity={hollow ? 0.9 : 0.24}
-                      stroke={color}
-                      strokeWidth={hollow ? 2 : 2.5}
-                      strokeDasharray={hollow ? "3 2" : undefined}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Open ${company.display_name} Scouting Card (${forecast.signal}, $${alloc.toFixed(1)}M reserve, ${Math.round(forecast.state_estimates.outcome * 100)}% Series A+ odds)`}
-                      onClick={() => onSelectCompany(company.company_id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onSelectCompany(company.company_id);
-                        }
-                      }}
-                      style={{ cursor: "pointer" }}
-                    />
-                    <text
-                      x={lx}
-                      y={ly}
-                      textAnchor={anchor}
-                      fontSize="11.5"
-                      fontWeight="700"
-                      fill="#141923"
-                      style={{ pointerEvents: "none" }}
-                    >
-                      {company.display_name} ({alloc > 0 ? `$${alloc.toFixed(1)}M` : "$0M"})
-                    </text>
-                  </g>
-                );
-              })}
+              {bubbleNodes.map(
+                ({ company, forecast, alloc, cx, cy, r, pricedOut, lx, ly, anchor }) => {
+                  const color = signalColor(forecast.signal);
+                  const hollow = alloc <= 0;
+                  return (
+                    <g key={company.company_id}>
+                      <line
+                        x1={cx}
+                        y1={cy}
+                        x2={lx}
+                        y2={ly - 3}
+                        stroke="#94a3b8"
+                        strokeWidth="1"
+                        strokeOpacity="0.65"
+                        style={{ pointerEvents: "none" }}
+                      />
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={r}
+                        fill={hollow ? "#ffffff" : color}
+                        fillOpacity={hollow ? 0.92 : 0.24}
+                        stroke={color}
+                        strokeWidth={hollow ? 2 : 2.5}
+                        strokeDasharray={hollow ? "3 2" : undefined}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Open ${company.display_name} Scouting Card (${forecast.signal}, $${alloc.toFixed(1)}M reserve, ${formatProbWhole(forecast.state_estimates.outcome)} Series A odds${pricedOut ? `, priced out at $${company.deal_terms.next_post_money_m}M post` : ""})`}
+                        onClick={() => onSelectCompany(company.company_id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onSelectCompany(company.company_id);
+                          }
+                        }}
+                        style={{ cursor: "pointer" }}
+                      />
+                      <text
+                        x={lx}
+                        y={ly}
+                        textAnchor={anchor}
+                        fontSize="11.5"
+                        fontWeight="700"
+                        fill="#0f1b2d"
+                        style={{ pointerEvents: "none" }}
+                      >
+                        {company.display_name} ({alloc > 0 ? `$${alloc.toFixed(1)}M` : "$0M"})
+                      </text>
+                      {pricedOut && (
+                        <text
+                          x={lx}
+                          y={ly + 12.5}
+                          textAnchor={anchor}
+                          fontSize="10.2"
+                          fontWeight="650"
+                          fill="#9a3412"
+                          style={{ pointerEvents: "none" }}
+                        >
+                          priced out at ${company.deal_terms.next_post_money_m}M post
+                        </text>
+                      )}
+                    </g>
+                  );
+                },
+              )}
             </svg>
           </div>
         </section>
@@ -666,7 +755,7 @@ export function FundRollupView({
             <p className="vee-sb-subtext">
               Allocated: <strong>${totalAllocated.toFixed(1)}M</strong> · Unallocated cash (1.0x):{" "}
               <strong>${remainingBudget.toFixed(1)}M</strong>
-              {!isOptimal && " · Tip: Auto-Optimize rebalances for this market regime."}
+              {!isOptimal && " · Tip: Auto-Optimize (CRN) rebalances for this Scenario Tilt."}
             </p>
           </div>
           <div className="vee-sb-fan-controls">
@@ -675,7 +764,7 @@ export function FundRollupView({
               className="vee-sb-btn-primary"
               onClick={() => setAllocations(optimalAllocations)}
             >
-              Auto-Optimize Reserves
+              Auto-Optimize (CRN)
             </button>
             <button
               type="button"
@@ -684,16 +773,24 @@ export function FundRollupView({
             >
               Equal Pro-Rata ($1M each)
             </button>
+            <button
+              type="button"
+              className="vee-sb-btn-ghost"
+              onClick={() => setAllocations(naiveAllocations)}
+            >
+              Naive Top-Odds
+            </button>
           </div>
         </div>
 
         <div className="vee-sb-alloc-list">
-          {sortedEntries.map(({ company, forecast }) => {
+          {sortedEntries.map(({ company, forecast, reasonCodes }) => {
             const alloc = allocations[company.company_id] ?? 0;
             const canDec = alloc >= FUND_ALLOC_STEP_M;
             const canInc =
               alloc + FUND_ALLOC_STEP_M <= FUND_MAX_PER_COMPANY_M + 1e-9 &&
               remainingBudget >= FUND_ALLOC_STEP_M - 1e-9;
+            const pricedOut = reasonCodes.some((rc) => rc.code === "R4");
             return (
               <div className="vee-sb-alloc-row" key={company.company_id}>
                 <div className="vee-sb-alloc-info">
@@ -708,9 +805,10 @@ export function FundRollupView({
                     {forecast.signal}
                   </span>
                   <span className="vee-sb-alloc-metrics">
-                    MOIC <strong>{forecast.marginal_moic.toFixed(2)}x</strong> ·{" "}
-                    {Math.round(forecast.state_estimates.outcome * 100)}% A+ ·{" "}
-                    {Math.round(forecast.state_estimates.closure * 100)}% Closed
+                    Cond. MOIC <strong>{forecast.marginal_moic.toFixed(2)}x</strong> ·{" "}
+                    {formatProbWhole(forecast.state_estimates.outcome)} A+ ·{" "}
+                    {formatProbWhole(forecast.state_estimates.closure)} Closed
+                    {pricedOut ? ` · $${company.deal_terms.next_post_money_m}M post` : ""}
                   </span>
                 </div>
 
@@ -751,6 +849,37 @@ export function FundRollupView({
             );
           })}
         </div>
+      </section>
+
+      <section className="vee-sb-card vee-sb-trust-card" aria-label="How far to trust this">
+        <div className="vee-sb-card-head">
+          <div>
+            <h2>How far to trust this</h2>
+            <p className="vee-sb-subtext">
+              Synthetic Fund Monte Carlo governance &amp; leave-one-out comp calibration (
+              {payload.params_version}).
+            </p>
+          </div>
+        </div>
+        <div className="vee-sb-diag-grid">
+          <div>
+            <span>LOO ROC-AUC ({loo.evaluated_n} comps)</span>
+            <strong>{loo.loo_roc_auc.toFixed(2)}</strong>
+          </div>
+          <div>
+            <span>LOO Brier Skill Score</span>
+            <strong>{formatSignedPp(loo.loo_brier_skill)}</strong>
+          </div>
+          <div>
+            <span>80% ARR Fan Coverage</span>
+            <strong>{formatProbWhole(loo.arr_fan_80_coverage)}</strong>
+          </div>
+          <div>
+            <span>Simulation Kernel</span>
+            <strong>Gaussian Copula ρ=0.35 · Pareto α=1.45</strong>
+          </div>
+        </div>
+        <p className="vee-sb-trust-note">{SANDBOX_PARAMS.fund_monte_carlo.source}.</p>
       </section>
     </div>
   );

@@ -963,6 +963,10 @@
 .vee-sandbox-surface {
   display: grid;
   gap: 18px;
+  min-width: 0;
+}
+.vee-sandbox-surface > * {
+  min-width: 0;
 }
 .vee-sb-company-pills {
   display: flex;
@@ -1481,15 +1485,21 @@
 }
 .vee-sb-card-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
   gap: 10px;
   margin-bottom: 10px;
 }
+.vee-sb-card-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
 .vee-sb-fan-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  flex-shrink: 0;
+  max-width: 100%;
 }
 .vee-sb-btn-primary,
 .vee-sb-btn-primary:hover {
@@ -1939,6 +1949,10 @@
   gap: 14px;
   margin-bottom: 16px;
 }
+.vee-sb-rollup-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
 .vee-sb-rollup-head h1 {
   margin: 4px 0;
   font-size: clamp(1.8rem, 3vw, 2.4rem);
@@ -1949,6 +1963,8 @@
 .vee-sb-regime-toggle {
   display: grid;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 .vee-sb-regime-label {
   font-size: 12px;
@@ -1963,6 +1979,7 @@
   border: 1px solid var(--sb-border);
   border-radius: 10px;
   padding: 4px;
+  max-width: 100%;
 }
 .vee-sb-regime-buttons button {
   background: transparent;
