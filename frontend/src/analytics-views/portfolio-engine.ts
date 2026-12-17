@@ -1,22 +1,51 @@
-export const B2_VERSION = "general-gower-b2:1";
+import rawParams from "../../../data/sandbox_params.json" with { type: "json" };
 
-export const SANDBOX_TOP_K = 12;
-export const SANDBOX_MIN_N_EFF = 7.5;
-export const SANDBOX_MIN_MAX_SIMILARITY = 0.6;
-export const SANDBOX_HORIZON = 36.0;
-export const SANDBOX_GAMMA = 2.0;
-export const SANDBOX_PRIOR_STRENGTH = 4.0;
-export const SANDBOX_BOOTSTRAP_SAMPLES = 300;
-export const SANDBOX_SEED = 42;
+export const SANDBOX_PARAMS = rawParams;
+export const B2_VERSION: string = rawParams.version;
+
+const _SIM = rawParams.similarity;
+const _SURV = rawParams.survival;
+const _EXTRAP = rawParams.extrapolation;
+const _TILTS = rawParams.scenario_tilts.tilts;
+const _ECON = rawParams.follow_on_economics;
+const _SIG = rawParams.reserve_signal;
+const _MC = rawParams.fund_monte_carlo;
+const _FAN = rawParams.arr_fan;
+
+export const SANDBOX_TOP_K: number = _SIM.top_k;
+export const SANDBOX_GAMMA: number = _SIM.kernel_gamma;
+export const SANDBOX_NAMED_COMP_MIN_SIMILARITY: number = _SIM.named_comp_min_similarity;
+export const SANDBOX_NAMED_COMP_MIN_COUNT: number = _SIM.named_comp_min_count;
+export const SANDBOX_MIN_N_EFF: number = _EXTRAP.min_effective_sample_size;
+export const SANDBOX_MIN_MAX_SIMILARITY: number = _EXTRAP.min_max_similarity;
+export const SANDBOX_MIN_RISK_SET: number = _EXTRAP.min_risk_set_size;
+export const SANDBOX_HORIZON: number = _SURV.horizon_months;
+export const SANDBOX_PRIOR_STRENGTH: number = _SURV.prior_strength;
+export const SANDBOX_DIRICHLET_CONC: number = _SURV.dirichlet_concentration;
+export const SANDBOX_BOOTSTRAP_SAMPLES: number = _SURV.bootstrap_samples;
+export const SANDBOX_SEED: number = _SURV.seed;
+export const SANDBOX_PRIOR_RATES = {
+  outcome: _SURV.prior_rates.outcome,
+  operating: _SURV.prior_rates.operating,
+  closure: _SURV.prior_rates.closure,
+} as const;
+
+export const FUND_RESERVE_POOL_M: number = _MC.reserve_pool_m;
+export const FUND_MAX_PER_COMPANY_M: number = _MC.max_per_company_m;
+export const FUND_ALLOC_STEP_M: number = _MC.alloc_step_m;
+export const FUND_MONTE_CARLO_TRIALS: number = _MC.trials;
+export const FUND_MONTE_CARLO_SEED: number = _MC.seed;
+export const FUND_HURDLE_TVPI: number = _MC.hurdle_tvpi;
+export const FUND_DOWNSIDE_TVPI: number = _MC.downside_tvpi;
 
 export type MacroRegime = "tight" | "normal" | "frothy";
 export type ReserveSignal = "FOLLOW-ON" | "HOLD" | "WATCHLIST";
 export type CompRole = "ceiling" | "typical" | "floor" | "representative";
 
 export const MACRO_REGIME_MULTIPLIERS: Record<MacroRegime, readonly [number, number]> = {
-  normal: [1.0, 1.0],
-  tight: [0.78, 1.2],
-  frothy: [1.25, 0.85],
+  normal: [_TILTS.normal.outcome_multiplier, _TILTS.normal.closure_multiplier],
+  tight: [_TILTS.tight.outcome_multiplier, _TILTS.tight.closure_multiplier],
+  frothy: [_TILTS.frothy.outcome_multiplier, _TILTS.frothy.closure_multiplier],
 };
 
 export const ROUND_BANDS_B2 = [
@@ -29,37 +58,17 @@ export const ROUND_BANDS_B2 = [
   "gte50m",
 ] as const;
 
-export const MARKET_REGIMES = ["tight", "normal", "frothy"] as const;
-
 export type B2DimensionSpec = {
   name: string;
   weight: number;
   fields: readonly string[];
 };
 
-export const DIMENSIONS_B2: readonly B2DimensionSpec[] = [
-  {
-    name: "Product and customer",
-    weight: 0.25,
-    fields: ["product_type", "buyer", "business_model"],
-  },
-  {
-    name: "Traction and efficiency",
-    weight: 0.3,
-    fields: ["burn_multiple", "yoy_growth", "ndr_pct"],
-  },
-  { name: "Trajectory momentum", weight: 0.15, fields: ["delta_burn_2q", "growth_accel_2q"] },
-  {
-    name: "Stage and team signal",
-    weight: 0.15,
-    fields: ["prototype", "paid_pilot", "full_time_team", "founder_prior_signal"],
-  },
-  {
-    name: "Funding context and market",
-    weight: 0.15,
-    fields: ["months_since_founding", "round_size_band", "sector", "market_regime"],
-  },
-];
+export const DIMENSIONS_B2: readonly B2DimensionSpec[] = _SIM.dimensions.map((d) => ({
+  name: d.name,
+  weight: d.weight,
+  fields: d.fields,
+}));
 
 type FamilySpec = {
   nodes: Record<string, string | null>;
@@ -134,6 +143,7 @@ const NONNEGATIVE_NUMERIC_FIELDS = new Set([
   "months_since_founding",
 ]);
 const SIGNED_NUMERIC_FIELDS = new Set(["delta_burn_2q", "growth_accel_2q"]);
+const KPI_DISPLAY_FIELDS: readonly string[] = _SIM.kpi_display_fields;
 
 export type B2Value = string | number;
 export type B2Snapshot = Record<string, unknown>;
@@ -152,6 +162,7 @@ export type PairScoreB2 = {
   adjusted_similarity: number;
   dimensions: B2DimensionScore[];
   fields: Record<string, number>;
+  top_kpi_matches: string[];
 };
 
 export type TrajectoryPoint = {
@@ -159,6 +170,26 @@ export type TrajectoryPoint = {
   arr_m: number;
   label: string;
   kind: string;
+};
+
+export type ProjectedPoint = {
+  month: number;
+  arr_m: number;
+};
+
+export type ArrFanPoint = {
+  month: number;
+  p10: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p90: number;
+};
+
+export type ArrFan = {
+  landmark_month: number;
+  subject_arr_t0: number;
+  points: ArrFanPoint[];
 };
 
 export type HistoricalComp = {
@@ -178,7 +209,7 @@ export type HistoricalComp = {
 
 export type DealTerms = {
   initial_check_m: number;
-  initial_post_money_m?: number;
+  entry_post_money_m: number;
   follow_on_check_m: number;
   next_post_money_m: number;
   future_dilution: number;
@@ -219,6 +250,29 @@ export type ExtrapolationWarning = {
   effective_sample_size: number;
   min_max_similarity: number;
   min_effective_sample_size: number;
+  relaxed_named_comps: boolean;
+};
+
+export type ReasonCode = {
+  code: string;
+  category: string;
+  polarity: string;
+  label: string;
+  detail: string;
+};
+
+export type ConditionalMoic = {
+  p10: number;
+  p50: number;
+  p90: number;
+  mean: number;
+  dilution: number;
+  expected_years_to_exit: number;
+  post_series_a_probs: {
+    breakout: number;
+    modest_exit: number;
+    write_off: number;
+  };
 };
 
 export type SelectedSandboxComp = {
@@ -230,6 +284,7 @@ export type SelectedSandboxComp = {
   outcome_cause: string;
   outcome_rank: number;
   outcome_label: string;
+  honest_role_label: string;
   event_month: number;
   valuation_m: number;
   similarity: number;
@@ -237,8 +292,11 @@ export type SelectedSandboxComp = {
   adjusted_similarity: number;
   matched_fields: string[];
   different_fields: string[];
+  top_kpi_matches: string[];
+  dimensions: B2DimensionScore[];
   summary: string;
   trajectory: TrajectoryPoint[];
+  projected_trajectory: ProjectedPoint[];
 };
 
 export type QuarterlyDrift = {
@@ -253,17 +311,25 @@ export type QuarterlyDrift = {
 export type SandboxForecast = {
   similarity_version: string;
   macro_regime: MacroRegime;
+  landmark_month: number;
+  remaining_horizon_months: number;
   horizon_months: number;
-  base_rates: { outcome: number; closure: number };
+  risk_set_count: number;
+  base_rates: { outcome: number; operating: number; closure: number };
   effective_sample_size: number;
   max_similarity: number;
   peer_count: number;
+  prior_only_states: string[];
   state_estimates: StateProbabilities;
   state_intervals_90: Record<keyof StateProbabilities, [number, number]>;
+  p_series_a_from_today: number;
+  conditional_follow_on_moic: ConditionalMoic;
   extrapolation_warning: ExtrapolationWarning;
   marginal_moic: number;
   signal: ReserveSignal;
   signal_rationale: string;
+  reason_codes: ReasonCode[];
+  arr_fan: ArrFan;
   comps: SelectedSandboxComp[];
   top_peers: {
     company_id: string;
@@ -274,6 +340,7 @@ export type SandboxForecast = {
     outcome_cause: string;
     outcome_label: string;
     event_month: number;
+    top_kpi_matches: string[];
   }[];
 };
 
@@ -281,10 +348,167 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+export function roundHalfUp(x: number): number {
+  const rounded = Math.floor(Math.abs(x) + 0.5);
+  return x < 0 ? -rounded : rounded;
+}
+
+export function formatProbRounded5(p: number): string {
+  return `${Math.round((p * 100) / 5) * 5}%`;
+}
+
+export function formatProbWhole(p: number): string {
+  return `${roundHalfUp(p * 100)}%`;
+}
+
+export function formatSignedPp(delta: number): string {
+  const pp = roundHalfUp(delta * 100);
+  return `${pp >= 0 ? "+" : ""}${pp} pp`;
+}
+
+export function effectiveSampleSize(weights: readonly number[]): number {
+  let total = 0;
+  for (const w of weights) total += w;
+  if (total <= 0) return 0;
+  let denom = 0;
+  for (const w of weights) {
+    const p = w / total;
+    denom += p * p;
+  }
+  return denom > 0 ? 1 / denom : 0;
+}
+
+function percentile(ordered: readonly number[], probability: number): number {
+  const index = probability * (ordered.length - 1);
+  const lower = Math.floor(index);
+  const upper = Math.min(ordered.length - 1, lower + 1);
+  return ordered[lower] + (index - lower) * (ordered[upper] - ordered[lower]);
+}
+
+export function mulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), (1 | state) >>> 0) >>> 0;
+    t = ((t + (Math.imul(t ^ (t >>> 7), (61 | t) >>> 0) >>> 0)) ^ t) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function sampleStandardNormal(rng: () => number): number {
+  const u1 = Math.max(1e-12, rng());
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+export function normalCdf(x: number): number {
+  const sign = x < 0 ? -1 : 1;
+  const z = Math.abs(x) / Math.sqrt(2);
+  const t = 1 / (1 + 0.3275911 * z);
+  const poly =
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+  const erfApprox = 1 - poly * Math.exp(-(z * z));
+  return 0.5 * (1 + sign * erfApprox);
+}
+
+export function sampleGamma(alpha: number, rng: () => number): number {
+  if (alpha <= 0) throw new Error("Gamma shape alpha must be positive");
+  if (alpha < 1) {
+    const u = Math.max(1e-12, rng());
+    return sampleGamma(alpha + 1, rng) * u ** (1 / alpha);
+  }
+  const d = alpha - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  for (;;) {
+    const x = sampleStandardNormal(rng);
+    const vBase = 1 + c * x;
+    if (vBase <= 0) continue;
+    const v = vBase * vBase * vBase;
+    const u = rng();
+    if (u < 1 - 0.0331 * (x * x) * (x * x)) return d * v;
+    if (Math.log(Math.max(1e-12, u)) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+
+export function sampleDirichlet(alphas: readonly number[], rng: () => number): number[] {
+  const draws = alphas.map((a) => sampleGamma(a, rng));
+  let total = 0;
+  for (const d of draws) total += d;
+  if (total <= 0) return alphas.map(() => 1 / alphas.length);
+  return draws.map((d) => d / total);
+}
+
+export function sampleTruncatedPareto(
+  u: number,
+  alpha: number,
+  xMin: number,
+  xMax: number,
+): number {
+  const lo = Math.max(1e-6, xMin);
+  const hi = Math.max(lo * 1.0001, xMax);
+  const uClamped = Math.min(1 - 1e-12, Math.max(0, u));
+  const ratioPow = (lo / hi) ** alpha;
+  return lo * (1 - uClamped * (1 - ratioPow)) ** (-1 / alpha);
+}
+
+export function weightedQuantile(
+  values: readonly number[],
+  weights: readonly number[],
+  q: number,
+): number {
+  const pairs: [number, number, number][] = [];
+  for (let i = 0; i < values.length; i += 1) {
+    const w = weights[i];
+    if (w > 0) pairs.push([values[i], i, w]);
+  }
+  if (!pairs.length) return 0;
+  pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let total = 0;
+  for (const item of pairs) total += item[2];
+  if (total <= 0) return pairs[0][0];
+  const cums: number[] = [];
+  let running = 0;
+  for (const item of pairs) {
+    cums.push((running + 0.5 * item[2]) / total);
+    running += item[2];
+  }
+  if (q <= cums[0]) return pairs[0][0];
+  if (q >= cums[cums.length - 1]) return pairs[pairs.length - 1][0];
+  for (let idx = 0; idx < pairs.length - 1; idx += 1) {
+    if (cums[idx] <= q && q <= cums[idx + 1]) {
+      const span = cums[idx + 1] - cums[idx];
+      if (span <= 0) return pairs[idx][0];
+      const frac = (q - cums[idx]) / span;
+      return pairs[idx][0] + frac * (pairs[idx + 1][0] - pairs[idx][0]);
+    }
+  }
+  return pairs[pairs.length - 1][0];
+}
+
+export function interpolateArr(
+  points: readonly { month: number; arr_m: number }[],
+  month: number,
+): number {
+  if (!points.length) return 0;
+  if (month <= points[0].month) return points[0].arr_m;
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    if (month <= curr.month) {
+      const span = curr.month - prev.month;
+      if (span <= 0) return curr.arr_m;
+      const ratio = (month - prev.month) / span;
+      return prev.arr_m + ratio * (curr.arr_m - prev.arr_m);
+    }
+  }
+  return points[points.length - 1].arr_m;
+}
+
 export function logAgeSimilarity(left: number, right: number): number {
+  const maxMonths = _SIM.ranges.months_since_founding_max;
   const a = Math.max(0, left);
   const b = Math.max(0, right);
-  return Math.max(0, 1 - Math.abs(Math.log1p(a) - Math.log1p(b)) / Math.log1p(120));
+  return Math.max(0, 1 - Math.abs(Math.log1p(a) - Math.log1p(b)) / Math.log1p(maxMonths));
 }
 
 export function confidenceAdjustedSimilarity(similarity: number, coverage: number): number {
@@ -332,10 +556,6 @@ export function normaliseB2(snapshot: B2Snapshot): {
       const band = String(raw).trim().toLowerCase();
       if (!(ROUND_BANDS_B2 as readonly string[]).includes(band)) unknown[name] = raw;
       else known[name] = band;
-    } else if (name === "market_regime") {
-      const regime = String(raw).trim().toLowerCase();
-      if (!(MARKET_REGIMES as readonly string[]).includes(regime)) unknown[name] = raw;
-      else known[name] = regime;
     } else if (NONNEGATIVE_NUMERIC_FIELDS.has(name)) {
       const num = normaliseNumber(raw);
       if (num === null || num < 0) unknown[name] = raw;
@@ -368,22 +588,28 @@ function categoricalScoreB2(field: string, left: string, right: string): number 
 }
 
 export function fieldScoreB2(name: string, left: B2Value, right: B2Value): number | undefined {
+  const ranges = _SIM.ranges;
   if (Object.hasOwn(B2_VOCABULARY, name))
     return categoricalScoreB2(name, String(left), String(right));
   if (name === "burn_multiple")
-    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / 3.5);
+    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / ranges.burn_multiple);
   if (name === "yoy_growth") {
     const a = Math.max(0, Number(left));
     const b = Math.max(0, Number(right));
-    return Math.max(0, 1 - Math.abs(Math.log1p(a) - Math.log1p(b)) / Math.log(6));
+    return Math.max(
+      0,
+      1 - Math.abs(Math.log1p(a) - Math.log1p(b)) / Math.log(ranges.yoy_growth_max_ratio),
+    );
   }
-  if (name === "ndr_pct") return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / 70);
-  if (name === "delta_burn_2q") return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / 2);
+  if (name === "ndr_pct")
+    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / ranges.ndr_pct);
+  if (name === "delta_burn_2q")
+    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / ranges.delta_burn_2q);
   if (name === "growth_accel_2q")
-    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / 1);
+    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / ranges.growth_accel_2q);
   if (BINARY_FIELDS.has(name)) return Number(String(left) === String(right));
   if (name === "founder_prior_signal")
-    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / 2);
+    return Math.max(0, 1 - Math.abs(Number(left) - Number(right)) / ranges.founder_prior_signal);
   if (name === "months_since_founding") return logAgeSimilarity(Number(left), Number(right));
   if (name === "round_size_band") {
     return (
@@ -392,20 +618,38 @@ export function fieldScoreB2(name: string, left: B2Value, right: B2Value): numbe
         (ROUND_BANDS_B2 as readonly string[]).indexOf(String(left)) -
           (ROUND_BANDS_B2 as readonly string[]).indexOf(String(right)),
       ) /
-        6
-    );
-  }
-  if (name === "market_regime") {
-    return (
-      1 -
-      Math.abs(
-        (MARKET_REGIMES as readonly string[]).indexOf(String(left)) -
-          (MARKET_REGIMES as readonly string[]).indexOf(String(right)),
-      ) /
-        2
+        ranges.round_size_band_steps
     );
   }
   return undefined;
+}
+
+function formatKpiChip(name: string, leftVal: number, rightVal: number): string {
+  if (name === "burn_multiple") {
+    const lR = roundHalfUp(leftVal * 10) / 10;
+    const rR = roundHalfUp(rightVal * 10) / 10;
+    return `Burn ${lR.toFixed(1)}x vs ${rR.toFixed(1)}x`;
+  }
+  if (name === "yoy_growth")
+    return `YoY ${roundHalfUp(leftVal * 100)}% vs ${roundHalfUp(rightVal * 100)}%`;
+  if (name === "ndr_pct") return `NDR ${roundHalfUp(leftVal)}% vs ${roundHalfUp(rightVal)}%`;
+  if (name === "delta_burn_2q") {
+    const fmt = (v: number) => {
+      const r = roundHalfUp(v * 10) / 10;
+      return `${r >= 0 && !Object.is(r, -0) ? "+" : "-"}${Math.abs(r).toFixed(1)}x`;
+    };
+    return `Burn Δ ${fmt(leftVal)} vs ${fmt(rightVal)}`;
+  }
+  if (name === "growth_accel_2q") {
+    const fmt = (v: number) => {
+      const n = roundHalfUp(v * 100);
+      return `${n >= 0 ? "+" : ""}${n}%`;
+    };
+    return `Accel ${fmt(leftVal)} vs ${fmt(rightVal)}`;
+  }
+  if (name === "months_since_founding")
+    return `Age ${roundHalfUp(leftVal)}m vs ${roundHalfUp(rightVal)}m`;
+  return `${name} ${leftVal.toFixed(2)} vs ${rightVal.toFixed(2)}`;
 }
 
 export function scoreB2(leftRaw: B2Snapshot, rightRaw: B2Snapshot): PairScoreB2 {
@@ -443,51 +687,35 @@ export function scoreB2(leftRaw: B2Snapshot, rightRaw: B2Snapshot): PairScoreB2 
     };
   });
   const similarity = availableWeight ? weightedSum / availableWeight : 0;
+  const kpiCandidates = KPI_DISPLAY_FIELDS.filter(
+    (f) => Object.hasOwn(fieldScores, f) && Object.hasOwn(left, f) && Object.hasOwn(right, f),
+  ).sort((a, b) => fieldScores[b] - fieldScores[a] || compareIds(a, b));
+  const topKpiMatches = kpiCandidates
+    .slice(0, _SIM.top_kpi_matches_count)
+    .map((f) => formatKpiChip(f, Number(left[f]), Number(right[f])));
   return {
     similarity,
     coverage,
     adjusted_similarity: confidenceAdjustedSimilarity(similarity, coverage),
     dimensions,
     fields: fieldScores,
+    top_kpi_matches: topKpiMatches,
   };
-}
-
-export function mulberry32(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), (1 | state) >>> 0) >>> 0;
-    t = ((t + (Math.imul(t ^ (t >>> 7), (61 | t) >>> 0) >>> 0)) ^ t) >>> 0;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function effectiveSampleSize(weights: readonly number[]): number {
-  let total = 0;
-  for (const w of weights) total += w;
-  if (total <= 0) return 0;
-  let denom = 0;
-  for (const w of weights) {
-    const p = w / total;
-    denom += p * p;
-  }
-  return denom > 0 ? 1 / denom : 0;
-}
-
-function percentile(ordered: readonly number[], probability: number): number {
-  const index = probability * (ordered.length - 1);
-  const lower = Math.floor(index);
-  const upper = Math.min(ordered.length - 1, lower + 1);
-  return ordered[lower] + (index - lower) * (ordered[upper] - ordered[lower]);
 }
 
 export function weightedCif3State(
   comps: readonly HistoricalComp[],
   weights: readonly number[],
   horizon = SANDBOX_HORIZON,
-): { outcome: number; closure: number } {
+  landmarkMonth = 0.0,
+): StateProbabilities {
   let atRisk = 0;
-  for (const w of weights) atRisk += w;
+  for (let i = 0; i < comps.length; i += 1) {
+    if (Number(comps[i].event_month) > landmarkMonth && weights[i] > 0) {
+      atRisk += weights[i];
+    }
+  }
+  if (atRisk <= 0) return { outcome: 0, closure: 0, operating: 1 };
   let survival = 1.0;
   let incOutcome = 0.0;
   let incClosure = 0.0;
@@ -496,7 +724,7 @@ export function weightedCif3State(
     const comp = comps[i];
     const weight = weights[i];
     const duration = Number(comp.event_month);
-    if (duration <= horizon && weight > 0) {
+    if (duration > landmarkMonth && duration <= horizon && weight > 0) {
       let bucket = groups.get(duration);
       if (!bucket) {
         bucket = { outcome: 0, closure: 0, total: 0 };
@@ -518,10 +746,12 @@ export function weightedCif3State(
     survival *= Math.max(0, 1 - stepOut - stepClo);
     atRisk -= group.total;
   }
-  return { outcome: Math.min(1, incOutcome), closure: Math.min(1, incClosure) };
+  const out = Math.min(1, incOutcome);
+  const clo = Math.min(1, incClosure);
+  return { outcome: out, closure: clo, operating: Math.max(0, 1 - out - clo) };
 }
 
-export function applyMacroRegime(
+export function applyScenarioTilt(
   states: StateProbabilities,
   macroRegime: MacroRegime,
 ): StateProbabilities {
@@ -534,72 +764,239 @@ export function applyMacroRegime(
   return { outcome: out / total, closure: clo / total, operating: op / total };
 }
 
-export function computeCohortBaseRates(
-  comps: readonly HistoricalComp[],
-  horizon = SANDBOX_HORIZON,
-): { outcome: number; closure: number } {
-  if (!comps.length) return { outcome: 0, closure: 0 };
-  return weightedCif3State(
-    comps,
-    comps.map(() => 1.0),
-    horizon,
-  );
+export function applyMacroRegime(
+  states: StateProbabilities,
+  macroRegime: MacroRegime,
+): StateProbabilities {
+  return applyScenarioTilt(states, macroRegime);
 }
 
-export function computeMarginalMoic(states: StateProbabilities, dealTerms: DealTerms): number {
+export function computeMarginalMoic(dealTerms: DealTerms, seed = SANDBOX_SEED): ConditionalMoic {
   const nextPost = Math.max(0.1, Number(dealTerms.next_post_money_m));
-  const dilution = Math.min(0.95, Math.max(0, Number(dealTerms.future_dilution)));
+  const dilution = minMaxDilution(Number(dealTerms.future_dilution));
   const vHigh = Number(dealTerms.v_high_m);
   const vMid = Number(dealTerms.v_mid_m);
-  const numerator =
-    states.outcome * vHigh * (1 - dilution) + states.operating * vMid * (1 - 0.5 * dilution);
-  return numerator / nextPost;
+
+  const qBreak = _ECON.post_series_a_probs.breakout;
+  const qModest = _ECON.post_series_a_probs.modest_exit;
+  const qWriteoff = _ECON.post_series_a_probs.write_off;
+  const alpha = _ECON.breakout_pareto_alpha;
+  const floorRatio = _ECON.breakout_floor_ratio_of_v_high;
+  const maxExitVal = _ECON.breakout_max_exit_val_m;
+  const maxMult = _ECON.breakout_max_multiple_on_a_post;
+  const modestSd = _ECON.modest_exit_dispersion_log_sd;
+  const modestDilFactor = _ECON.modest_exit_dilution_factor;
+  const trials = _ECON.conditional_moic_trials;
+  const rng = mulberry32(seed + _ECON.conditional_moic_seed_offset);
+
+  const vMin = Math.max(nextPost * 1.25, vHigh * floorRatio);
+  const vMax = Math.max(vMin * 1.05, Math.min(maxExitVal, nextPost * maxMult));
+
+  const moics: number[] = [];
+  let totalMoic = 0;
+  for (let i = 0; i < trials; i += 1) {
+    const uState = rng();
+    const uTail = rng();
+    const zMod = sampleStandardNormal(rng);
+    let moic: number;
+    if (uState < qBreak) {
+      const exitVal = sampleTruncatedPareto(uTail, alpha, vMin, vMax);
+      moic = (exitVal * (1 - dilution)) / nextPost;
+    } else if (uState < qBreak + qModest) {
+      const exitVal = vMid * Math.exp(modestSd * zMod - 0.5 * modestSd * modestSd);
+      moic = (exitVal * (1 - dilution * modestDilFactor)) / nextPost;
+    } else {
+      moic = 0;
+    }
+    moics.push(moic);
+    totalMoic += moic;
+  }
+  moics.sort((a, b) => a - b);
+
+  const nonZeroWeight = qBreak + qModest;
+  const expectedYears =
+    nonZeroWeight > 0
+      ? (qBreak * _ECON.expected_years_to_exit_breakout +
+          qModest * _ECON.expected_years_to_exit_modest) /
+        nonZeroWeight
+      : _ECON.expected_years_to_exit_breakout;
+
+  return {
+    p10: percentile(moics, 0.1),
+    p50: percentile(moics, 0.5),
+    p90: percentile(moics, 0.9),
+    mean: trials > 0 ? totalMoic / trials : 0,
+    dilution,
+    expected_years_to_exit: expectedYears,
+    post_series_a_probs: {
+      breakout: qBreak,
+      modest_exit: qModest,
+      write_off: qWriteoff,
+    },
+  };
+}
+
+function minMaxDilution(val: number): number {
+  return Math.min(0.95, Math.max(0, val));
 }
 
 export function reserveSignal(
   states: StateProbabilities,
-  expectedMoic: number,
+  conditionalMoic: ConditionalMoic | number,
   dealTerms: DealTerms,
-  extrapolationWarning: ExtrapolationWarning,
-): { signal: ReserveSignal; rationale: string } {
+  extrapolationWarning: Pick<ExtrapolationWarning, "active" | "reasons">,
+  priorOnlyStates: readonly string[] = [],
+): { signal: ReserveSignal; rationale: string; reason_codes: ReasonCode[] } {
   const pOut = states.outcome;
   const pClo = states.closure;
+  const meanMoic = typeof conditionalMoic === "number" ? conditionalMoic : conditionalMoic.mean;
   const nextPost = Number(dealTerms.next_post_money_m);
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  if (pClo >= 0.3 || expectedMoic < 1.6) {
-    let rationale: string;
-    if (pClo >= 0.3 && expectedMoic < 1.6) {
-      rationale = `Elevated closure risk (${pct(pClo)}) and ${expectedMoic.toFixed(2)}x follow-on MOIC breach reserve floor.`;
-    } else if (pClo >= 0.3) {
-      rationale = `Elevated closure risk (${pct(pClo)} >= 30%) overrides upside; preserve reserves.`;
-    } else {
-      rationale = `Next-dollar MOIC (${expectedMoic.toFixed(2)}x) sits below the 1.60x follow-on hurdle.`;
-    }
-    return { signal: "WATCHLIST", rationale };
+  const followCheck = Number(dealTerms.follow_on_check_m ?? 0);
+  const dilution = Number(dealTerms.future_dilution ?? 0);
+  const followOwn = followCheck / Math.max(0.1, nextPost);
+
+  const minPA = _SIG.follow_on_min_p_series_a;
+  const minMeanMoic = _SIG.follow_on_min_conditional_mean_moic;
+  const maxPClo = _SIG.watchlist_max_p_closure;
+  const floorMoic = _SIG.watchlist_min_conditional_mean_moic;
+  const floorPA = _SIG.watchlist_min_p_series_a;
+  const maxDil = _SIG.max_acceptable_dilution;
+  const minOwn = _SIG.min_follow_on_ownership_pct;
+  const stretchPost = _SIG.valuation_stretch_post_money_m;
+
+  const reasonCodes: ReasonCode[] = [];
+  if (pOut >= minPA) {
+    reasonCodes.push({
+      code: "R1",
+      category: "odds",
+      polarity: "positive",
+      label: "Strong landmarked Series A odds",
+      detail: `${roundHalfUp(pOut * 100)}% remaining-horizon Series A probability clears ${roundHalfUp(minPA * 100)}% bar.`,
+    });
+  } else if (pOut < floorPA) {
+    reasonCodes.push({
+      code: "R1",
+      category: "odds",
+      polarity: "negative",
+      label: "Low remaining Series A odds",
+      detail: `${roundHalfUp(pOut * 100)}% Series A probability sits below ${roundHalfUp(floorPA * 100)}% floor.`,
+    });
   }
-  if (expectedMoic >= 2.5 && pOut >= 0.45 && !extrapolationWarning.active) {
-    return {
-      signal: "FOLLOW-ON",
-      rationale: `${pct(pOut)} Series A+ odds and ${expectedMoic.toFixed(2)}x next-dollar MOIC at $${nextPost}M post-money.`,
-    };
+  if (pClo >= maxPClo) {
+    reasonCodes.push({
+      code: "R2",
+      category: "odds",
+      polarity: "negative",
+      label: "Elevated landmarked closure risk",
+      detail: `${roundHalfUp(pClo * 100)}% remaining-horizon closure risk breaches ${roundHalfUp(maxPClo * 100)}% ceiling.`,
+    });
+  }
+  if (meanMoic >= minMeanMoic) {
+    reasonCodes.push({
+      code: "R3",
+      category: "valuation",
+      polarity: "positive",
+      label: "Attractive conditional follow-on MOIC",
+      detail: `${meanMoic.toFixed(2)}x conditional Series A MOIC clears ${minMeanMoic.toFixed(2)}x hurdle.`,
+    });
+  } else if (meanMoic < floorMoic) {
+    reasonCodes.push({
+      code: "R3",
+      category: "valuation",
+      polarity: "negative",
+      label: "Sub-hurdle conditional MOIC",
+      detail: `${meanMoic.toFixed(2)}x conditional MOIC sits below ${floorMoic.toFixed(2)}x reserve floor.`,
+    });
+  }
+  if (nextPost >= stretchPost) {
+    reasonCodes.push({
+      code: "R4",
+      category: "valuation",
+      polarity: "negative",
+      label: `Priced out at $${nextPost}M post`,
+      detail: `$${nextPost}M Series A post-money exceeds $${stretchPost}M ANZ discipline cap and compresses upside.`,
+    });
+  }
+  if (dilution > maxDil || followOwn < minOwn) {
+    reasonCodes.push({
+      code: "R5",
+      category: "dilution",
+      polarity: "negative",
+      label: "Thin follow-on ownership or heavy dilution",
+      detail: `Post-A dilution ${roundHalfUp(dilution * 100)}% / follow-on stake ${(followOwn * 100).toFixed(1)}%.`,
+    });
+  }
+  if (extrapolationWarning.active) {
+    reasonCodes.push({
+      code: "R6",
+      category: "support",
+      polarity: "negative",
+      label: "Thin historical peer support",
+      detail: extrapolationWarning.reasons.join(" "),
+    });
+  }
+  if (priorOnlyStates.length) {
+    reasonCodes.push({
+      code: "R7",
+      category: "support",
+      polarity: "warning",
+      label: "Prior-only outcome state",
+      detail: `Zero close peer events in (${priorOnlyStates.join(", ")}); anchored to Carta 2022 prior.`,
+    });
+  }
+
+  if (pClo >= maxPClo || meanMoic < floorMoic || pOut < floorPA) {
+    let rationale: string;
+    if (pClo >= maxPClo) {
+      rationale = `Elevated closure risk (${roundHalfUp(pClo * 100)}%) overrides upside; preserve reserves.`;
+    } else if (pOut < floorPA) {
+      rationale = `Remaining Series A odds (${roundHalfUp(pOut * 100)}%) fall below reserve floor.`;
+    } else {
+      rationale = `Conditional Series A MOIC (${meanMoic.toFixed(2)}x) sits below the ${floorMoic.toFixed(2)}x hurdle.`;
+    }
+    return { signal: "WATCHLIST", rationale, reason_codes: reasonCodes };
   }
   if (extrapolationWarning.active) {
     return {
       signal: "HOLD",
       rationale:
-        "Profile sits outside historical peer support; cap reserve posture at HOLD until verified.",
+        "Profile sits outside close historical support; hold follow-on decision until peer evidence thickens.",
+      reason_codes: reasonCodes,
     };
   }
-  if (pOut >= 0.45 && expectedMoic < 2.5) {
+  if (nextPost >= stretchPost) {
     return {
       signal: "HOLD",
-      rationale: `Strong comps (${pct(pOut)} Series A+ odds), but $${nextPost}M post-money compresses next-dollar upside to ${expectedMoic.toFixed(2)}x.`,
+      rationale: `Strong Series A odds (${roundHalfUp(pOut * 100)}%), but priced out at $${nextPost}M post-money (${meanMoic.toFixed(2)}x conditional MOIC).`,
+      reason_codes: reasonCodes,
+    };
+  }
+  if (pOut >= minPA && meanMoic >= minMeanMoic) {
+    return {
+      signal: "FOLLOW-ON",
+      rationale: `${roundHalfUp(pOut * 100)}% landmarked Series A odds and ${meanMoic.toFixed(2)}x conditional MOIC at $${nextPost}M post-money.`,
+      reason_codes: reasonCodes,
     };
   }
   return {
     signal: "HOLD",
-    rationale: `Selective pro-rata: ${pct(pOut)} Series A+ odds and ${expectedMoic.toFixed(2)}x follow-on MOIC.`,
+    rationale: `Selective pro-rata: ${roundHalfUp(pOut * 100)}% landmarked Series A odds and ${meanMoic.toFixed(2)}x conditional MOIC.`,
+    reason_codes: reasonCodes,
   };
+}
+
+function fanMonthGrid(landmarkMonth: number, horizon: number): number[] {
+  const step = _FAN.step_months;
+  const months = [landmarkMonth];
+  let m = landmarkMonth + step;
+  while (m < horizon - 1e-9) {
+    months.push(m);
+    m += step;
+  }
+  if (months[months.length - 1] < horizon - 1e-9) {
+    months.push(horizon);
+  }
+  return months;
 }
 
 type RankedCompItem = {
@@ -610,19 +1007,118 @@ type RankedCompItem = {
   adjusted_similarity: number;
 };
 
-function selectPrimaryComps(rankedPool: readonly RankedCompItem[]): SelectedSandboxComp[] {
-  if (!rankedPool.length) return [];
-  const ranks = rankedPool.map((item) => item.comp.outcome_rank).sort((a, b) => a - b);
+export function projectSubjectArrFan(
+  subjectArrT0: number,
+  landmarkMonth: number,
+  topPool: readonly Pick<RankedCompItem, "comp" | "adjusted_similarity">[],
+  horizon = SANDBOX_HORIZON,
+  gamma = SANDBOX_GAMMA,
+): ArrFan {
+  const months = fanMonthGrid(landmarkMonth, horizon);
+  const minFloor = _FAN.min_arr_floor_m;
+  const subjArr = Math.max(minFloor, subjectArrT0);
+  const weightedPeers = topPool
+    .filter((item) => item.adjusted_similarity > 0)
+    .map((item) => ({
+      comp: item.comp,
+      weight: item.adjusted_similarity ** gamma,
+    }));
+
+  if (!weightedPeers.length) {
+    return {
+      landmark_month: landmarkMonth,
+      subject_arr_t0: subjArr,
+      points: months.map((m) => ({
+        month: m,
+        p10: subjArr,
+        p25: subjArr,
+        p50: subjArr,
+        p75: subjArr,
+        p90: subjArr,
+      })),
+    };
+  }
+  const weights = weightedPeers.map((p) => p.weight);
+  const peerT0 = weightedPeers.map((p) =>
+    Math.max(minFloor, interpolateArr(p.comp.trajectory, landmarkMonth)),
+  );
+  const points: ArrFanPoint[] = months.map((m) => {
+    const projected = weightedPeers.map(
+      (p, idx) => subjArr * (interpolateArr(p.comp.trajectory, m) / peerT0[idx]),
+    );
+    return {
+      month: m,
+      p10: weightedQuantile(projected, weights, 0.1),
+      p25: weightedQuantile(projected, weights, 0.25),
+      p50: weightedQuantile(projected, weights, 0.5),
+      p75: weightedQuantile(projected, weights, 0.75),
+      p90: weightedQuantile(projected, weights, 0.9),
+    };
+  });
+  return { landmark_month: landmarkMonth, subject_arr_t0: subjArr, points };
+}
+
+function projectCompTrajectory(
+  comp: HistoricalComp,
+  subjectArrT0: number,
+  landmarkMonth: number,
+  months: readonly number[],
+): ProjectedPoint[] {
+  const minFloor = _FAN.min_arr_floor_m;
+  const subjArr = Math.max(minFloor, subjectArrT0);
+  const baseT0 = Math.max(minFloor, interpolateArr(comp.trajectory, landmarkMonth));
+  return months.map((m) => ({
+    month: m,
+    arr_m: subjArr * (interpolateArr(comp.trajectory, m) / baseT0),
+  }));
+}
+
+function honestRoleLabel(
+  role: CompRole,
+  comp: HistoricalComp,
+  landmarkMonth: number,
+  horizon: number,
+): string {
+  const minFloor = _FAN.min_arr_floor_m;
+  const arrT0 = Math.max(minFloor, interpolateArr(comp.trajectory, landmarkMonth));
+  const arr36 = interpolateArr(comp.trajectory, horizon);
+  const ratio = arr36 / arrT0;
+  const eventM = roundHalfUp(Number(comp.event_month));
+  if (comp.outcome_cause === "closure") return `Closed at +${eventM}m`;
+  if (comp.outcome_cause === "censored") {
+    if (ratio <= 1.35) return "Still at seed at m36, flat ARR";
+    return `Still at seed at m36, slow growth (${ratio.toFixed(1)}x ARR)`;
+  }
+  if (role === "floor") return `Slower Series A at +${eventM}m (no closures in close peers)`;
+  return comp.outcome_label;
+}
+
+function selectPrimaryComps(
+  rankedPool: readonly RankedCompItem[],
+  subjectArrT0: number,
+  landmarkMonth: number,
+  horizon: number,
+): { selected: SelectedSandboxComp[]; relaxed: boolean } {
+  if (!rankedPool.length) return { selected: [], relaxed: false };
+  const qualifying = rankedPool.filter(
+    (item) => item.adjusted_similarity >= SANDBOX_NAMED_COMP_MIN_SIMILARITY,
+  );
+  const relaxed = qualifying.length < SANDBOX_NAMED_COMP_MIN_COUNT;
+  const pool = relaxed ? rankedPool : qualifying;
+  const ranks = pool.map((item) => item.comp.outcome_rank).sort((a, b) => a - b);
+  const months = fanMonthGrid(landmarkMonth, horizon);
+  const matchedThresh = _SIM.matched_field_threshold;
+  const diffThresh = _SIM.different_field_threshold;
 
   const summarize = (role: CompRole, item: RankedCompItem): SelectedSandboxComp => {
     const entries = Object.entries(item.pair.fields);
     const matched = [...entries]
-      .filter(([, score]) => score >= 0.75)
+      .filter(([key, score]) => !BINARY_FIELDS.has(key) && score >= matchedThresh)
       .sort((a, b) => b[1] - a[1] || compareIds(a[0], b[0]))
       .slice(0, 3)
       .map(([k]) => k);
     const different = [...entries]
-      .filter(([, score]) => score < 0.5)
+      .filter(([key, score]) => !BINARY_FIELDS.has(key) && score < diffThresh)
       .sort((a, b) => a[1] - b[1] || compareIds(a[0], b[0]))
       .slice(0, 2)
       .map(([k]) => k);
@@ -636,6 +1132,7 @@ function selectPrimaryComps(rankedPool: readonly RankedCompItem[]): SelectedSand
       outcome_cause: comp.outcome_cause,
       outcome_rank: comp.outcome_rank,
       outcome_label: comp.outcome_label,
+      honest_role_label: honestRoleLabel(role, comp, landmarkMonth, horizon),
       event_month: comp.event_month,
       valuation_m: comp.valuation_m,
       similarity: item.similarity,
@@ -643,21 +1140,42 @@ function selectPrimaryComps(rankedPool: readonly RankedCompItem[]): SelectedSand
       adjusted_similarity: item.adjusted_similarity,
       matched_fields: matched,
       different_fields: different,
+      top_kpi_matches: item.pair.top_kpi_matches,
+      dimensions: item.pair.dimensions.map((d) => ({
+        dimension: d.dimension,
+        similarity: d.similarity,
+        coverage: d.coverage,
+        matched_fields: [...d.matched_fields],
+        different_fields: [...d.different_fields],
+      })),
       summary: comp.summary,
       trajectory: comp.trajectory,
+      projected_trajectory: projectCompTrajectory(comp, subjectArrT0, landmarkMonth, months),
     };
   };
 
   if (ranks[0] === ranks[ranks.length - 1]) {
-    return [summarize("representative", rankedPool[0])];
+    return { selected: [summarize("representative", pool[0])], relaxed };
   }
-  let ceiling = rankedPool[0];
-  let floor = rankedPool[0];
-  for (const item of rankedPool) {
-    if (item.comp.outcome_rank > ceiling.comp.outcome_rank) ceiling = item;
-    if (item.comp.outcome_rank < floor.comp.outcome_rank) floor = item;
+  let ceiling = pool[0];
+  let floor = pool[0];
+  for (const item of pool) {
+    if (
+      item.comp.outcome_rank > ceiling.comp.outcome_rank ||
+      (item.comp.outcome_rank === ceiling.comp.outcome_rank &&
+        item.adjusted_similarity > ceiling.adjusted_similarity)
+    ) {
+      ceiling = item;
+    }
+    if (
+      item.comp.outcome_rank < floor.comp.outcome_rank ||
+      (item.comp.outcome_rank === floor.comp.outcome_rank &&
+        item.adjusted_similarity > floor.adjusted_similarity)
+    ) {
+      floor = item;
+    }
   }
-  const remaining = rankedPool.filter(
+  const remaining = pool.filter(
     (item) =>
       item.comp.company_id !== ceiling.comp.company_id &&
       item.comp.company_id !== floor.comp.company_id,
@@ -669,7 +1187,10 @@ function selectPrimaryComps(rankedPool: readonly RankedCompItem[]): SelectedSand
     let bestDist = Math.abs(typical.comp.outcome_rank - median);
     for (const item of remaining) {
       const dist = Math.abs(item.comp.outcome_rank - median);
-      if (dist < bestDist) {
+      if (
+        dist < bestDist ||
+        (dist === bestDist && item.adjusted_similarity > typical.adjusted_similarity)
+      ) {
         typical = item;
         bestDist = dist;
       }
@@ -677,18 +1198,21 @@ function selectPrimaryComps(rankedPool: readonly RankedCompItem[]): SelectedSand
     selected.push(summarize("typical", typical));
   }
   selected.push(summarize("floor", floor));
-  return selected;
+  return { selected, relaxed };
 }
 
 export type ForecastOptions = {
+  landmarkMonth?: number;
+  subjectArrM?: number;
   macroRegime?: MacroRegime;
-  baseRate?: number;
-  closureBaseRate?: number;
   horizon?: number;
   gamma?: number;
   priorStrength?: number;
+  dirichletConcentration?: number;
   bootstrapSamples?: number;
   seed?: number;
+  baseRate?: number;
+  closureBaseRate?: number;
 };
 
 export function forecastSandboxSnapshot(
@@ -697,22 +1221,21 @@ export function forecastSandboxSnapshot(
   dealTerms: DealTerms,
   options: ForecastOptions = {},
 ): SandboxForecast {
+  const landmarkMonth = options.landmarkMonth ?? 0;
   const macroRegime = options.macroRegime ?? "normal";
   const horizon = options.horizon ?? SANDBOX_HORIZON;
   const gamma = options.gamma ?? SANDBOX_GAMMA;
   const priorStrength = options.priorStrength ?? SANDBOX_PRIOR_STRENGTH;
+  const dirichletConc = options.dirichletConcentration ?? SANDBOX_DIRICHLET_CONC;
   const bootstrapSamples = options.bootstrapSamples ?? SANDBOX_BOOTSTRAP_SAMPLES;
   const seed = options.seed ?? SANDBOX_SEED;
 
-  let baseRate = options.baseRate;
-  let closureBaseRate = options.closureBaseRate;
-  if (baseRate == null || closureBaseRate == null) {
-    const coh = computeCohortBaseRates(comps, horizon);
-    if (baseRate == null) baseRate = coh.outcome;
-    if (closureBaseRate == null) closureBaseRate = coh.closure;
-  }
+  const priorOut = SANDBOX_PRIOR_RATES.outcome;
+  const priorOp = SANDBOX_PRIOR_RATES.operating;
+  const priorClo = SANDBOX_PRIOR_RATES.closure;
 
-  const scored: RankedCompItem[] = comps
+  const riskSet = comps.filter((comp) => Number(comp.event_month) > landmarkMonth);
+  const scored: RankedCompItem[] = riskSet
     .map((comp) => {
       const pair = scoreB2(subjectSnapshot, comp.snapshot);
       return {
@@ -732,49 +1255,76 @@ export function forecastSandboxSnapshot(
   const activeComps: HistoricalComp[] = [];
   const weights: number[] = [];
   for (const item of topPool) {
-    if (item.similarity > 0) {
+    if (item.adjusted_similarity > 0) {
       activeComps.push(item.comp);
-      weights.push(item.similarity ** gamma);
+      weights.push(item.adjusted_similarity ** gamma);
     }
   }
 
   const nEff = weights.length ? effectiveSampleSize(weights) : 0;
-  const maxSimilarity = topPool.length ? Math.max(...topPool.map((p) => p.similarity)) : 0;
+  const maxSimilarity = topPool.length ? Math.max(...topPool.map((p) => p.adjusted_similarity)) : 0;
 
-  const shrunkVector = (
-    cif: { outcome: number; closure: number },
+  const shrinkWithPrior = (
+    cif: StateProbabilities,
     effN: number,
+    pO: number,
+    pOp: number,
+    pC: number,
   ): StateProbabilities => {
     const denom = effN + priorStrength;
-    const out = denom > 0 ? (effN * cif.outcome + priorStrength * baseRate!) / denom : cif.outcome;
-    const clo =
-      denom > 0 ? (effN * cif.closure + priorStrength * closureBaseRate!) / denom : cif.closure;
-    const op = Math.max(0, 1 - out - clo);
-    return applyMacroRegime({ outcome: out, closure: clo, operating: op }, macroRegime);
+    const out = denom > 0 ? (effN * cif.outcome + priorStrength * pO) / denom : cif.outcome;
+    const clo = denom > 0 ? (effN * cif.closure + priorStrength * pC) / denom : cif.closure;
+    const op =
+      denom > 0 ? (effN * cif.operating + priorStrength * pOp) / denom : Math.max(0, 1 - out - clo);
+    return applyScenarioTilt(
+      { outcome: out, closure: clo, operating: Math.max(0, op) },
+      macroRegime,
+    );
   };
 
-  let stateEstimates: StateProbabilities;
+  const stateEstimates = activeComps.length
+    ? shrinkWithPrior(
+        weightedCif3State(activeComps, weights, horizon, landmarkMonth),
+        nEff,
+        priorOut,
+        priorOp,
+        priorClo,
+      )
+    : applyScenarioTilt({ outcome: priorOut, closure: priorClo, operating: priorOp }, macroRegime);
+
   let stateIntervals90: Record<keyof StateProbabilities, [number, number]>;
-  if (activeComps.length) {
-    const pointCif = weightedCif3State(activeComps, weights, horizon);
-    stateEstimates = shrunkVector(pointCif, nEff);
+  if (bootstrapSamples > 0 && scored.length) {
     const rng = mulberry32(seed);
     const replicates: Record<keyof StateProbabilities, number[]> = {
       outcome: [],
       closure: [],
       operating: [],
     };
-    const count = activeComps.length;
+    const nRisk = scored.length;
+    const alphas = [dirichletConc * priorOut, dirichletConc * priorOp, dirichletConc * priorClo];
     for (let b = 0; b < bootstrapSamples; b += 1) {
-      const sampleComps: HistoricalComp[] = [];
-      const sampleWeights: number[] = [];
-      for (let j = 0; j < count; j += 1) {
-        const idx = Math.floor(rng() * count);
-        sampleComps.push(activeComps[idx]);
-        sampleWeights.push(weights[idx]);
+      const drawnIds: number[] = [];
+      for (let j = 0; j < nRisk; j += 1) drawnIds.push(Math.floor(rng() * nRisk));
+      drawnIds.sort((a, b2) => a - b2);
+      const drawTop = drawnIds.slice(0, SANDBOX_TOP_K).map((idx) => scored[idx]);
+      const piB = sampleDirichlet(alphas, rng);
+      const drawComps: HistoricalComp[] = [];
+      const drawWeights: number[] = [];
+      for (const item of drawTop) {
+        if (item.adjusted_similarity > 0) {
+          drawComps.push(item.comp);
+          drawWeights.push(item.adjusted_similarity ** gamma);
+        }
       }
-      const sampleCif = weightedCif3State(sampleComps, sampleWeights, horizon);
-      const rep = shrunkVector(sampleCif, effectiveSampleSize(sampleWeights));
+      const rep = drawComps.length
+        ? shrinkWithPrior(
+            weightedCif3State(drawComps, drawWeights, horizon, landmarkMonth),
+            effectiveSampleSize(drawWeights),
+            piB[0],
+            piB[1],
+            piB[2],
+          )
+        : applyScenarioTilt({ outcome: piB[0], closure: piB[2], operating: piB[1] }, macroRegime);
       replicates.outcome.push(rep.outcome);
       replicates.closure.push(rep.closure);
       replicates.operating.push(rep.operating);
@@ -788,14 +1338,6 @@ export function forecastSandboxSnapshot(
       operating: [percentile(replicates.operating, 0.05), percentile(replicates.operating, 0.95)],
     };
   } else {
-    stateEstimates = applyMacroRegime(
-      {
-        outcome: baseRate,
-        closure: closureBaseRate,
-        operating: Math.max(0, 1 - baseRate - closureBaseRate),
-      },
-      macroRegime,
-    );
     stateIntervals90 = {
       outcome: [stateEstimates.outcome, stateEstimates.outcome],
       closure: [stateEstimates.closure, stateEstimates.closure],
@@ -803,17 +1345,52 @@ export function forecastSandboxSnapshot(
     };
   }
 
+  let nOutEvents = 0;
+  let nCloEvents = 0;
+  let nOpEvents = 0;
+  for (const item of topPool) {
+    const evMonth = Number(item.comp.event_month);
+    const cause = item.comp.outcome_cause;
+    if (cause === "outcome" && evMonth > landmarkMonth && evMonth <= horizon) nOutEvents += 1;
+    if (cause === "closure" && evMonth > landmarkMonth && evMonth <= horizon) nCloEvents += 1;
+    if (!((cause === "outcome" || cause === "closure") && evMonth <= horizon)) nOpEvents += 1;
+  }
+  const priorOnlyStates: string[] = [];
+  if (nOutEvents === 0) priorOnlyStates.push("series_a");
+  if (nOpEvents === 0) priorOnlyStates.push("operating");
+  if (nCloEvents === 0) priorOnlyStates.push("closed");
+
+  const subjArrVal = options.subjectArrM ?? _FAN.min_arr_floor_m;
+  const { selected: selectedComps, relaxed: relaxedNamedComps } = selectPrimaryComps(
+    topPool,
+    subjArrVal,
+    landmarkMonth,
+    horizon,
+  );
+  const arrFan = projectSubjectArrFan(subjArrVal, landmarkMonth, topPool, horizon, gamma);
+
   const reasons: string[] = [];
+  if (riskSet.length < SANDBOX_MIN_RISK_SET) {
+    reasons.push(
+      `Fewer than ${SANDBOX_MIN_RISK_SET} historical comps survived past +${roundHalfUp(landmarkMonth)}m.`,
+    );
+  }
   if (maxSimilarity < SANDBOX_MIN_MAX_SIMILARITY) {
     reasons.push(
-      "Closest historical peer similarity is below 60% — profile sits outside historical support.",
+      `Closest landmarked peer similarity is below ${roundHalfUp(SANDBOX_MIN_MAX_SIMILARITY * 100)}% — profile sits outside historical support.`,
     );
   }
   if (nEff < SANDBOX_MIN_N_EFF) {
     reasons.push(
-      "Effective peer sample size (n_eff) is below 7.5 — forecast relies on too few close peers.",
+      `Effective peer sample size (n_eff = ${nEff.toFixed(1)}) is below ${SANDBOX_MIN_N_EFF.toFixed(1)} — forecast relies on too few close peers.`,
     );
   }
+  if (relaxedNamedComps) {
+    reasons.push(
+      `Fewer than ${SANDBOX_NAMED_COMP_MIN_COUNT} landmarked peers clear ${roundHalfUp(SANDBOX_NAMED_COMP_MIN_SIMILARITY * 100)}% similarity.`,
+    );
+  }
+
   const extrapolationWarning: ExtrapolationWarning = {
     active: reasons.length > 0,
     reasons,
@@ -821,30 +1398,44 @@ export function forecastSandboxSnapshot(
     effective_sample_size: nEff,
     min_max_similarity: SANDBOX_MIN_MAX_SIMILARITY,
     min_effective_sample_size: SANDBOX_MIN_N_EFF,
+    relaxed_named_comps: relaxedNamedComps,
   };
-  const expectedMoic = computeMarginalMoic(stateEstimates, dealTerms);
-  const { signal, rationale } = reserveSignal(
+  const conditionalMoic = computeMarginalMoic(dealTerms, seed);
+  const expectedMoic = conditionalMoic.mean;
+  const {
+    signal,
+    rationale,
+    reason_codes: reasonCodes,
+  } = reserveSignal(
     stateEstimates,
-    expectedMoic,
+    conditionalMoic,
     dealTerms,
     extrapolationWarning,
+    priorOnlyStates,
   );
-  const selectedComps = selectPrimaryComps(topPool);
 
   return {
     similarity_version: B2_VERSION,
     macro_regime: macroRegime,
+    landmark_month: landmarkMonth,
+    remaining_horizon_months: Math.max(0, horizon - landmarkMonth),
     horizon_months: horizon,
-    base_rates: { outcome: base_rate_value(baseRate), closure: base_rate_value(closureBaseRate) },
+    risk_set_count: riskSet.length,
+    base_rates: { outcome: priorOut, operating: priorOp, closure: priorClo },
     effective_sample_size: nEff,
     max_similarity: maxSimilarity,
     peer_count: topPool.length,
+    prior_only_states: priorOnlyStates,
     state_estimates: stateEstimates,
     state_intervals_90: stateIntervals90,
+    p_series_a_from_today: stateEstimates.outcome,
+    conditional_follow_on_moic: conditionalMoic,
     extrapolation_warning: extrapolationWarning,
     marginal_moic: expectedMoic,
     signal,
     signal_rationale: rationale,
+    reason_codes: reasonCodes,
+    arr_fan: arrFan,
     comps: selectedComps,
     top_peers: topPool.map((item) => ({
       company_id: item.comp.company_id,
@@ -855,12 +1446,9 @@ export function forecastSandboxSnapshot(
       outcome_cause: item.comp.outcome_cause,
       outcome_label: item.comp.outcome_label,
       event_month: item.comp.event_month,
+      top_kpi_matches: item.pair.top_kpi_matches,
     })),
   };
-}
-
-function base_rate_value(val: number): number {
-  return val;
 }
 
 function driftDriver(prevSnap: B2Snapshot, currSnap: B2Snapshot): string {
@@ -876,14 +1464,14 @@ function driftDriver(prevSnap: B2Snapshot, currSnap: B2Snapshot): string {
     const pGr = Number(prevSnap.yoy_growth);
     const cGr = Number(currSnap.yoy_growth);
     if (Math.abs(cGr - pGr) >= 0.08) {
-      parts.push(`YoY ${Math.round(pGr * 100)}% -> ${Math.round(cGr * 100)}%`);
+      parts.push(`YoY ${roundHalfUp(pGr * 100)}% -> ${roundHalfUp(cGr * 100)}%`);
     }
   }
   if (prevSnap.ndr_pct != null && currSnap.ndr_pct != null) {
     const pNdr = Number(prevSnap.ndr_pct);
     const cNdr = Number(currSnap.ndr_pct);
     if (Math.abs(cNdr - pNdr) >= 3) {
-      parts.push(`NDR ${Math.round(pNdr)}% -> ${Math.round(cNdr)}%`);
+      parts.push(`NDR ${roundHalfUp(pNdr)}% -> ${roundHalfUp(cNdr)}%`);
     }
   }
   return parts.length ? parts.slice(0, 2).join(", ") : "Operating KPIs steady vs. prior quarter";
@@ -898,9 +1486,20 @@ export function computeQuarterlyDrift(
   if (company.quarters.length < 2) return null;
   const prevQ = company.quarters[company.quarters.length - 2];
   const currQ = company.quarters[company.quarters.length - 1];
-  const prevForecast = forecastSandboxSnapshot(prevQ.snapshot, comps, company.deal_terms, options);
+  const currClock = Number(company.current_month_on_clock ?? 0);
+  const prevClock = Math.max(0, currClock - 3);
+  const prevForecast = forecastSandboxSnapshot(prevQ.snapshot, comps, company.deal_terms, {
+    ...options,
+    landmarkMonth: prevClock,
+    subjectArrM: Number(prevQ.arr_m ?? 0.5),
+  });
   const current =
-    currForecast ?? forecastSandboxSnapshot(currQ.snapshot, comps, company.deal_terms, options);
+    currForecast ??
+    forecastSandboxSnapshot(currQ.snapshot, comps, company.deal_terms, {
+      ...options,
+      landmarkMonth: currClock,
+      subjectArrM: Number(currQ.arr_m ?? 0.5),
+    });
   return {
     previous_quarter: prevQ.quarter,
     current_quarter: currQ.quarter,
@@ -910,13 +1509,6 @@ export function computeQuarterlyDrift(
     driver_summary: driftDriver(prevQ.snapshot, currQ.snapshot),
   };
 }
-
-export const FUND_RESERVE_POOL_M = 5.0;
-export const FUND_MAX_PER_COMPANY_M = 2.0;
-export const FUND_ALLOC_STEP_M = 0.5;
-export const FUND_MONTE_CARLO_TRIALS = 2000;
-export const FUND_MONTE_CARLO_SEED = 2026;
-export const FUND_HURDLE_TVPI = 3.0;
 
 export type FundPortfolioEntry = {
   company: PortfolioCompany;
@@ -942,83 +1534,126 @@ export type FundSimulationResult = {
   p10_tvpi: number;
   p50_tvpi: number;
   p90_tvpi: number;
+  prob_lt_1x: number;
   prob_gte_3x: number;
   bins: TvpiBin[];
 };
 
-export function sampleStandardNormal(rng: () => number): number {
-  const u1 = Math.max(1e-12, rng());
-  const u2 = rng();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-export function seedEntryPostMoneyM(dealTerms: DealTerms): number {
-  if (dealTerms.initial_post_money_m != null && dealTerms.initial_post_money_m > 0) {
-    return dealTerms.initial_post_money_m;
+export function requireEntryPostMoneyM(dealTerms: DealTerms): number {
+  const val = dealTerms.entry_post_money_m;
+  if (typeof val !== "number" || !Number.isFinite(val) || val <= 0) {
+    throw new Error("deal_terms.entry_post_money_m is required and must be positive");
   }
-  return Math.max(4.5, Math.min(10.0, dealTerms.next_post_money_m * 0.42));
+  return val;
 }
 
-export function equalProRataAllocations(
+function buildFundTrialMatrix(
   entries: readonly FundPortfolioEntry[],
-  reservePoolM = FUND_RESERVE_POOL_M,
-  maxPerCompanyM = FUND_MAX_PER_COMPANY_M,
-): Record<string, number> {
-  if (!entries.length) return {};
-  const perCompany = Math.min(maxPerCompanyM, reservePoolM / entries.length);
-  const rounded = Math.round(perCompany * 100) / 100;
-  return Object.fromEntries(entries.map(({ company }) => [company.company_id, rounded]));
-}
+  trials: number,
+  seed: number,
+): { seedPayoffs: number[][]; followMults: number[][] } {
+  const rho = _MC.macro_correlation_rho;
+  const sqrtRho = Math.sqrt(rho);
+  const sqrtOneMinusRho = Math.sqrt(1 - rho);
+  const alpha = _MC.pareto_alpha;
+  const exitCapVal = _MC.exit_cap_val_m;
+  const exitCapMult = _MC.exit_cap_multiple;
+  const dSeedToA = _MC.seed_to_series_a_dilution;
+  const dSeedOp = _MC.seed_operating_dilution;
+  const opMult = _MC.operating_exit_multiple_on_entry;
+  const opSd = _MC.operating_exit_log_sd;
+  const preCloLoss = _MC.pre_closure_bridge_loss_fraction;
+  const opBridgeFrac = _MC.operating_bridge_deploy_fraction;
 
-export function optimizeReserves(
-  entries: readonly FundPortfolioEntry[],
-  reservePoolM = FUND_RESERVE_POOL_M,
-  maxPerCompanyM = FUND_MAX_PER_COMPANY_M,
-  stepM = FUND_ALLOC_STEP_M,
-): Record<string, number> {
-  const allocations: Record<string, number> = Object.fromEntries(
-    entries.map(({ company }) => [company.company_id, 0]),
-  );
-  const eligible = [...entries]
-    .filter(({ forecast }) => forecast.signal !== "WATCHLIST" && forecast.marginal_moic > 1.0)
-    .sort((a, b) => {
-      const scoreA = a.forecast.marginal_moic * (a.forecast.signal === "FOLLOW-ON" ? 1.05 : 1.0);
-      const scoreB = b.forecast.marginal_moic * (b.forecast.signal === "FOLLOW-ON" ? 1.05 : 1.0);
-      return (
-        scoreB - scoreA ||
-        b.forecast.marginal_moic - a.forecast.marginal_moic ||
-        compareIds(a.company.company_id, b.company.company_id)
-      );
-    });
-  let remaining = reservePoolM;
-  for (const { company } of eligible) {
-    while (
-      remaining >= stepM - 1e-9 &&
-      allocations[company.company_id] + stepM <= maxPerCompanyM + 1e-9
-    ) {
-      allocations[company.company_id] =
-        Math.round((allocations[company.company_id] + stepM) * 100) / 100;
-      remaining = Math.round((remaining - stepM) * 100) / 100;
+  const qBreak = _ECON.post_series_a_probs.breakout;
+  const qModest = _ECON.post_series_a_probs.modest_exit;
+  const floorRatio = _ECON.breakout_floor_ratio_of_v_high;
+  const modestSd = _ECON.modest_exit_dispersion_log_sd;
+  const modestDilFactor = _ECON.modest_exit_dilution_factor;
+
+  const rng = mulberry32(seed);
+  const nCompanies = entries.length;
+  const seedPayoffs: number[][] = [];
+  const followMults: number[][] = [];
+
+  const precomputed = entries.map((entry) => {
+    const terms = entry.company.deal_terms;
+    const entryPost = requireEntryPostMoneyM(terms);
+    const initialCheck = Number(terms.initial_check_m);
+    const nextPost = Math.max(0.1, Number(terms.next_post_money_m));
+    const dPostA = minMaxDilution(Number(terms.future_dilution));
+    const vHigh = Number(terms.v_high_m);
+    const vMid = Number(terms.v_mid_m);
+    const vMin = Math.max(nextPost * 1.25, vHigh * floorRatio);
+    const vMax = Math.max(vMin * 1.05, Math.min(exitCapVal, nextPost * exitCapMult));
+    const states = entry.forecast.state_estimates;
+    return {
+      entryPost,
+      seedOwn: initialCheck / entryPost,
+      nextPost,
+      dPostA,
+      vMin,
+      vMax,
+      vMid,
+      pOut: Number(states.outcome),
+      pOp: Number(states.operating),
+    };
+  });
+
+  for (let t = 0; t < trials; t += 1) {
+    const zMacro = sampleStandardNormal(rng);
+    const rowSeed = new Array<number>(nCompanies).fill(0);
+    const rowFollow = new Array<number>(nCompanies).fill(0);
+    for (let idx = 0; idx < nCompanies; idx += 1) {
+      const spec = precomputed[idx];
+      const eps = sampleStandardNormal(rng);
+      const uExit = rng();
+      const uTail = rng();
+      const zOp = sampleStandardNormal(rng);
+      const latent = sqrtRho * zMacro + sqrtOneMinusRho * eps;
+      const uCorr = 1 - normalCdf(latent);
+
+      if (uCorr < spec.pOut) {
+        let exitVal: number;
+        let dilEff: number;
+        if (uExit < qBreak) {
+          exitVal = sampleTruncatedPareto(uTail, alpha, spec.vMin, spec.vMax);
+          dilEff = spec.dPostA;
+        } else if (uExit < qBreak + qModest) {
+          exitVal = spec.vMid * Math.exp(modestSd * zOp - 0.5 * modestSd * modestSd);
+          dilEff = spec.dPostA * modestDilFactor;
+        } else {
+          exitVal = 0;
+          dilEff = spec.dPostA;
+        }
+        rowSeed[idx] = spec.seedOwn * (1 - dSeedToA) * (1 - dilEff) * exitVal;
+        rowFollow[idx] = ((1 - dilEff) * exitVal) / spec.nextPost;
+      } else if (uCorr < spec.pOut + spec.pOp) {
+        const opVal = spec.entryPost * opMult * Math.exp(opSd * zOp - 0.5 * opSd * opSd);
+        rowSeed[idx] = spec.seedOwn * (1 - dSeedOp) * opVal;
+        rowFollow[idx] = opBridgeFrac * (opVal / spec.entryPost) + (1 - opBridgeFrac);
+      } else {
+        rowSeed[idx] = 0;
+        rowFollow[idx] = 1 - preCloLoss;
+      }
     }
+    seedPayoffs.push(rowSeed);
+    followMults.push(rowFollow);
   }
-  return allocations;
+  return { seedPayoffs, followMults };
 }
 
-export function simulateFundTvpi(
+function evaluateFundMatrix(
   entries: readonly FundPortfolioEntry[],
   allocations: Readonly<Record<string, number>>,
-  options: {
-    trials?: number;
-    seed?: number;
-    reservePoolM?: number;
-    hurdleTvpi?: number;
-  } = {},
+  seedPayoffs: readonly (readonly number[])[],
+  followMults: readonly (readonly number[])[],
+  reservePoolM: number,
+  hurdleTvpi: number,
+  downsideTvpi: number,
+  includeBins: boolean,
 ): FundSimulationResult {
-  const trials = options.trials ?? FUND_MONTE_CARLO_TRIALS;
-  const seed = options.seed ?? FUND_MONTE_CARLO_SEED;
-  const reservePoolM = options.reservePoolM ?? FUND_RESERVE_POOL_M;
-  const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
-
+  const trials = seedPayoffs.length;
   const totalInitialM = entries.reduce(
     (sum, { company }) => sum + Number(company.deal_terms.initial_check_m),
     0,
@@ -1033,59 +1668,50 @@ export function simulateFundTvpi(
   const unallocatedCashM = Math.max(0, reservePoolM - totalAllocatedM);
   const totalCommittedM = Math.max(0.1, totalInitialM + reservePoolM);
 
-  const rng = mulberry32(seed);
+  const binCount = _MC.histogram_bin_count;
+  const binWidth = _MC.histogram_bin_width;
+  const counts = new Array<number>(binCount).fill(0);
   const tvpis: number[] = [];
   let sumTvpi = 0;
   let hurdleHits = 0;
-
-  const binCount = 20;
-  const binWidth = 0.4;
-  const counts = new Array<number>(binCount).fill(0);
+  let downsideHits = 0;
+  const nCompanies = entries.length;
 
   for (let t = 0; t < trials; t += 1) {
+    const sRow = seedPayoffs[t];
+    const fRow = followMults[t];
     let proceeds = unallocatedCashM;
-    for (let i = 0; i < entries.length; i += 1) {
-      const { company, forecast } = entries[i];
-      const u = rng();
-      const z = sampleStandardNormal(rng);
-      const terms = company.deal_terms;
-      const dilution = Math.min(0.95, Math.max(0, Number(terms.future_dilution)));
-      const seedOwn = Number(terms.initial_check_m) / seedEntryPostMoneyM(terms);
-      const followOwn = normalizedAlloc[i] / Math.max(0.1, Number(terms.next_post_money_m));
-      const pOut = forecast.state_estimates.outcome;
-      const pOp = forecast.state_estimates.operating;
-
-      if (u < pOut) {
-        const mult = Math.min(4.5, Math.max(0.35, Math.exp(0.55 * z - 0.5 * 0.55 * 0.55)));
-        const exitVal = Number(terms.v_high_m) * mult;
-        proceeds += (seedOwn * 0.78 + followOwn) * (1 - dilution) * exitVal;
-      } else if (u < pOut + pOp) {
-        const mult = Math.min(1.8, Math.max(0.55, Math.exp(0.22 * z - 0.5 * 0.22 * 0.22)));
-        const opVal = Number(terms.v_mid_m) * mult;
-        proceeds += (seedOwn * 0.88 + followOwn) * (1 - 0.5 * dilution) * opVal;
-      }
+    for (let idx = 0; idx < nCompanies; idx += 1) {
+      proceeds += sRow[idx] + normalizedAlloc[idx] * fRow[idx];
     }
     const tvpi = proceeds / totalCommittedM;
     tvpis.push(tvpi);
     sumTvpi += tvpi;
     if (tvpi >= hurdleTvpi) hurdleHits += 1;
-    const binIdx = Math.min(binCount - 1, Math.max(0, Math.floor(tvpi / binWidth)));
-    counts[binIdx] += 1;
+    if (tvpi < downsideTvpi) downsideHits += 1;
+    if (includeBins) {
+      const binIdx = Math.min(binCount - 1, Math.max(0, Math.floor(tvpi / binWidth)));
+      counts[binIdx] += 1;
+    }
   }
 
   tvpis.sort((a, b) => a - b);
-  const bins: TvpiBin[] = counts.map((count, idx) => {
-    const start = Number((idx * binWidth).toFixed(1));
-    const end = Number(((idx + 1) * binWidth).toFixed(1));
-    return {
-      start,
-      end,
-      label:
-        idx === binCount - 1 ? `${start.toFixed(1)}x+` : `${start.toFixed(1)}–${end.toFixed(1)}x`,
-      count,
-      pct: trials ? count / trials : 0,
-    };
-  });
+  const bins: TvpiBin[] = includeBins
+    ? counts.map((count, idx) => {
+        const start = Number((idx * binWidth).toFixed(1));
+        const end = Number(((idx + 1) * binWidth).toFixed(1));
+        return {
+          start,
+          end,
+          label:
+            idx === binCount - 1
+              ? `${start.toFixed(1)}x+`
+              : `${start.toFixed(1)}–${end.toFixed(1)}x`,
+          count,
+          pct: trials ? count / trials : 0,
+        };
+      })
+    : [];
 
   return {
     trials,
@@ -1095,10 +1721,183 @@ export function simulateFundTvpi(
     unallocated_cash_m: unallocatedCashM,
     total_committed_m: totalCommittedM,
     expected_tvpi: trials ? sumTvpi / trials : 0,
-    p10_tvpi: percentile(tvpis, 0.1),
-    p50_tvpi: percentile(tvpis, 0.5),
-    p90_tvpi: percentile(tvpis, 0.9),
+    p10_tvpi: tvpis.length ? percentile(tvpis, 0.1) : 0,
+    p50_tvpi: tvpis.length ? percentile(tvpis, 0.5) : 0,
+    p90_tvpi: tvpis.length ? percentile(tvpis, 0.9) : 0,
+    prob_lt_1x: trials ? downsideHits / trials : 0,
     prob_gte_3x: trials ? hurdleHits / trials : 0,
     bins,
   };
+}
+
+export function simulateFundTvpi(
+  entries: readonly FundPortfolioEntry[],
+  allocations: Readonly<Record<string, number>>,
+  options: {
+    trials?: number;
+    seed?: number;
+    reservePoolM?: number;
+    hurdleTvpi?: number;
+    downsideTvpi?: number;
+  } = {},
+): FundSimulationResult {
+  const trials = options.trials ?? FUND_MONTE_CARLO_TRIALS;
+  const seed = options.seed ?? FUND_MONTE_CARLO_SEED;
+  const reservePoolM = options.reservePoolM ?? FUND_RESERVE_POOL_M;
+  const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
+  const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
+  const { seedPayoffs, followMults } = buildFundTrialMatrix(entries, trials, seed);
+  return evaluateFundMatrix(
+    entries,
+    allocations,
+    seedPayoffs,
+    followMults,
+    reservePoolM,
+    hurdleTvpi,
+    downsideTvpi,
+    true,
+  );
+}
+
+export function equalProRataAllocations(
+  entries: readonly FundPortfolioEntry[],
+  reservePoolM = FUND_RESERVE_POOL_M,
+  maxPerCompanyM = FUND_MAX_PER_COMPANY_M,
+): Record<string, number> {
+  if (!entries.length) return {};
+  const perCompany = Math.min(maxPerCompanyM, reservePoolM / entries.length);
+  const rounded = Math.round(perCompany * 100) / 100;
+  return Object.fromEntries(entries.map(({ company }) => [company.company_id, rounded]));
+}
+
+export function naiveTopOddsAllocations(
+  entries: readonly FundPortfolioEntry[],
+  reservePoolM = FUND_RESERVE_POOL_M,
+  maxPerCompanyM = FUND_MAX_PER_COMPANY_M,
+  stepM = FUND_ALLOC_STEP_M,
+): Record<string, number> {
+  const allocations: Record<string, number> = Object.fromEntries(
+    entries.map(({ company }) => [company.company_id, 0]),
+  );
+  const ordered = [...entries].sort(
+    (a, b) =>
+      b.forecast.state_estimates.outcome - a.forecast.state_estimates.outcome ||
+      compareIds(a.company.company_id, b.company.company_id),
+  );
+  let remaining = reservePoolM;
+  for (const { company } of ordered) {
+    while (
+      remaining >= stepM - 1e-9 &&
+      allocations[company.company_id] + stepM <= maxPerCompanyM + 1e-9
+    ) {
+      allocations[company.company_id] =
+        Math.round((allocations[company.company_id] + stepM) * 100) / 100;
+      remaining = Math.round((remaining - stepM) * 100) / 100;
+    }
+  }
+  return allocations;
+}
+
+type ScoreTuple = [number, number, number, number];
+
+function betterScore(a: ScoreTuple, b: ScoreTuple): boolean {
+  for (let i = 0; i < 4; i += 1) {
+    if (a[i] > b[i]) return true;
+    if (a[i] < b[i]) return false;
+  }
+  return false;
+}
+
+export function optimizeReserves(
+  entries: readonly FundPortfolioEntry[],
+  reservePoolM = FUND_RESERVE_POOL_M,
+  maxPerCompanyM = FUND_MAX_PER_COMPANY_M,
+  stepM = FUND_ALLOC_STEP_M,
+  options: {
+    trials?: number;
+    seed?: number;
+    hurdleTvpi?: number;
+    downsideTvpi?: number;
+    maxDownsideProbGuardrail?: number;
+  } = {},
+): Record<string, number> {
+  const allocations: Record<string, number> = Object.fromEntries(
+    entries.map(({ company }) => [company.company_id, 0]),
+  );
+  if (!entries.length || reservePoolM <= 0) return allocations;
+
+  const trials = options.trials ?? FUND_MONTE_CARLO_TRIALS;
+  const seed = options.seed ?? FUND_MONTE_CARLO_SEED;
+  const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
+  const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
+  const guardrail = options.maxDownsideProbGuardrail ?? _MC.max_downside_prob_guardrail;
+  const { seedPayoffs, followMults } = buildFundTrialMatrix(entries, trials, seed);
+
+  const scoreAlloc = (cand: Readonly<Record<string, number>>): ScoreTuple => {
+    const res = evaluateFundMatrix(
+      entries,
+      cand,
+      seedPayoffs,
+      followMults,
+      reservePoolM,
+      hurdleTvpi,
+      downsideTvpi,
+      false,
+    );
+    const inGuardrail = res.prob_lt_1x <= guardrail + 1e-12 ? 1 : 0;
+    return [inGuardrail, res.prob_gte_3x, res.expected_tvpi, -res.prob_lt_1x];
+  };
+
+  const cids = Object.keys(allocations).sort(compareIds);
+  let remaining = reservePoolM;
+  let currentScore = scoreAlloc(allocations);
+
+  while (remaining >= stepM - 1e-9) {
+    let bestCid: string | null = null;
+    let bestScore = currentScore;
+    for (const cid of cids) {
+      if (allocations[cid] + stepM > maxPerCompanyM + 1e-9) continue;
+      const cand = { ...allocations, [cid]: Math.round((allocations[cid] + stepM) * 100) / 100 };
+      const candScore = scoreAlloc(cand);
+      if (betterScore(candScore, bestScore)) {
+        bestScore = candScore;
+        bestCid = cid;
+      }
+    }
+    if (bestCid === null) break;
+    allocations[bestCid] = Math.round((allocations[bestCid] + stepM) * 100) / 100;
+    remaining = Math.round((remaining - stepM) * 100) / 100;
+    currentScore = bestScore;
+  }
+
+  let improved = true;
+  while (improved) {
+    improved = false;
+    let bestSwap: [string, string] | null = null;
+    let bestScore = currentScore;
+    for (const src of cids) {
+      if (allocations[src] < stepM - 1e-9) continue;
+      for (const dst of cids) {
+        if (src === dst || allocations[dst] + stepM > maxPerCompanyM + 1e-9) continue;
+        const cand = {
+          ...allocations,
+          [src]: Math.round((allocations[src] - stepM) * 100) / 100,
+          [dst]: Math.round((allocations[dst] + stepM) * 100) / 100,
+        };
+        const candScore = scoreAlloc(cand);
+        if (betterScore(candScore, bestScore)) {
+          bestScore = candScore;
+          bestSwap = [src, dst];
+        }
+      }
+    }
+    if (bestSwap !== null) {
+      const [src, dst] = bestSwap;
+      allocations[src] = Math.round((allocations[src] - stepM) * 100) / 100;
+      allocations[dst] = Math.round((allocations[dst] + stepM) * 100) / 100;
+      currentScore = bestScore;
+      improved = true;
+    }
+  }
+  return allocations;
 }

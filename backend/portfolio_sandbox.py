@@ -365,13 +365,17 @@ def field_score_b2(name: str, left: B2Value, right: B2Value) -> float | None:
 
 def _format_kpi_chip(name: str, left_val: float, right_val: float) -> str:
     if name == 'burn_multiple':
-        return f'Burn {left_val:.1f}x vs {right_val:.1f}x'
+        l_r = round_half_up(left_val * 10.0) / 10.0
+        r_r = round_half_up(right_val * 10.0) / 10.0
+        return f'Burn {l_r:.1f}x vs {r_r:.1f}x'
     if name == 'yoy_growth':
         return f'YoY {round_half_up(left_val * 100)}% vs {round_half_up(right_val * 100)}%'
     if name == 'ndr_pct':
         return f'NDR {round_half_up(left_val)}% vs {round_half_up(right_val)}%'
     if name == 'delta_burn_2q':
-        return f'Burn Δ {left_val:+.1f}x vs {right_val:+.1f}x'
+        l_r = round_half_up(left_val * 10.0) / 10.0
+        r_r = round_half_up(right_val * 10.0) / 10.0
+        return f'Burn Δ {l_r:+.1f}x vs {r_r:+.1f}x'
     if name == 'growth_accel_2q':
         return f'Accel {round_half_up(left_val * 100):+d}% vs {round_half_up(right_val * 100):+d}%'
     if name == 'months_since_founding':

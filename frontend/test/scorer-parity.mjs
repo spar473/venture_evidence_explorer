@@ -15,19 +15,28 @@ function resolvePython() {
   if (spawnSync("python3", ["--version"], { encoding: "utf-8" }).status === 0) return "python3";
   return "python";
 }
+
 import { normaliseSnapshot, scoreScenario, selectPrimaryRoles } from "../src/analytics-views/scorer.ts";
 import {
   B2_VERSION,
   FUND_MAX_PER_COMPANY_M,
   FUND_RESERVE_POOL_M,
+  SANDBOX_PARAMS,
   computeQuarterlyDrift,
   confidenceAdjustedSimilarity,
   equalProRataAllocations,
   forecastSandboxSnapshot,
   logAgeSimilarity,
   mulberry32,
+  naiveTopOddsAllocations,
+  normalCdf,
   normaliseB2,
   optimizeReserves,
+  requireEntryPostMoneyM,
+  sampleDirichlet,
+  sampleGamma,
+  sampleStandardNormal,
+  sampleTruncatedPareto,
   scoreB2,
   simulateFundTvpi,
 } from "../src/analytics-views/portfolio-engine.ts";
@@ -83,7 +92,6 @@ test("normaliseSnapshot drops unknown tokens, resolves aliases, and filters fiel
     paid_pilot_or_revenue: "yes",
   });
 
-  // Synthetic profile where subject has 6 raw keys, 2 invalid -> 4 valid (< thresholds.fields = 5).
   const syntheticProfile = {
     ...profile,
     scorer: {
@@ -168,8 +176,12 @@ test("selectPrimaryRoles breaks ties deterministically while roles preserves tie
   });
 });
 
-test("general-gower-b2:1 TypeScript engine matches Python backend/portfolio_sandbox.py", () => {
-  assert.equal(B2_VERSION, "general-gower-b2:1");
+test("general-gower-b2:2 similarity, top_kpi_matches, and params match Python to 12 decimals", () => {
+  assert.equal(B2_VERSION, "general-gower-b2:2");
+  const diskParams = JSON.parse(
+    readFileSync(new URL("../../data/sandbox_params.json", import.meta.url)),
+  );
+  assert.deepEqual(SANDBOX_PARAMS, diskParams);
   assert.equal(confidenceAdjustedSimilarity(0.8, 0.25).toFixed(6), "0.400000");
   assert.ok(logAgeSimilarity(6, 18) < logAgeSimilarity(60, 72));
 
@@ -208,13 +220,13 @@ test("general-gower-b2:1 TypeScript engine matches Python backend/portfolio_sand
     months_since_founding: 24,
     round_size_band: "5m_to_lt10m",
     sector: "biotech",
-    market_regime: "tight",
   };
   const tsNorm = normaliseB2(left);
   assert.equal(tsNorm.known.buyer, "clinician");
   assert.equal(tsNorm.known.sector, "healthtech");
   assert.equal(tsNorm.known.prototype, "yes");
-  assert.deepEqual(tsNorm.unknown, { unknown_field: "ignored" });
+  assert.equal(tsNorm.unknown.market_regime, "normal");
+  assert.equal(tsNorm.unknown.unknown_field, "ignored");
 
   const tsPair = scoreB2(left, right);
   const sparsePair = scoreB2(left, { product_type: "workflow", buyer: "clinician" });
@@ -233,6 +245,7 @@ print(json.dumps({
     "similarity": pair.similarity,
     "coverage": pair.coverage,
     "adjusted_similarity": pair.adjusted_similarity,
+    "top_kpi_matches": pair.top_kpi_matches,
     "fields": pair.fields,
     "dimensions": [
         {"dimension": d.dimension, "similarity": d.similarity, "coverage": d.coverage, "matched_fields": d.matched_fields, "different_fields": d.different_fields}
@@ -248,6 +261,7 @@ print(json.dumps({
   const py = JSON.parse(proc.stdout);
   assert.deepEqual(tsNorm.known, py.known);
   assert.deepEqual(tsNorm.unknown, py.unknown);
+  assert.deepEqual(tsPair.top_kpi_matches, py.top_kpi_matches);
   assert.equal(tsPair.similarity.toFixed(12), py.similarity.toFixed(12));
   assert.equal(tsPair.coverage.toFixed(12), py.coverage.toFixed(12));
   assert.equal(tsPair.adjusted_similarity.toFixed(12), py.adjusted_similarity.toFixed(12));
@@ -257,46 +271,89 @@ print(json.dumps({
   assert.equal(tsPair.dimensions.length, py.dimensions.length);
   for (let i = 0; i < py.dimensions.length; i += 1) {
     assert.equal(tsPair.dimensions[i].dimension, py.dimensions[i].dimension);
-    assert.equal(tsPair.dimensions[i].similarity?.toFixed(12), py.dimensions[i].similarity?.toFixed(12));
+    assert.equal(
+      tsPair.dimensions[i].similarity?.toFixed(12),
+      py.dimensions[i].similarity?.toFixed(12),
+    );
     assert.equal(tsPair.dimensions[i].coverage.toFixed(12), py.dimensions[i].coverage.toFixed(12));
     assert.deepEqual(tsPair.dimensions[i].matched_fields, py.dimensions[i].matched_fields);
     assert.deepEqual(tsPair.dimensions[i].different_fields, py.dimensions[i].different_fields);
   }
 });
 
-test("mulberry32 PRNG and full sandbox forecast + 90% CIs match Python bit-for-bit", () => {
+test("PRNG, normal CDF, Gamma, Dirichlet, Pareto, and full v2 scouting forecasts match Python to 12 decimals", () => {
   const tsRng = mulberry32(42);
-  const tsDraws = Array.from({ length: 20 }, () => tsRng());
+  const tsDraws = Array.from({ length: 15 }, () => tsRng());
+  const tsNormDraws = Array.from({ length: 10 }, () => sampleStandardNormal(tsRng));
+  const tsCdfs = [-2.5, -1.0, 0.0, 0.75, 2.1].map((x) => normalCdf(x));
+  const tsGammas = [0.6, 5.76, 8.64, 9.6].map((a) => sampleGamma(a, tsRng));
+  const tsDir = sampleDirichlet([5.76, 8.64, 9.6], tsRng);
+  const tsParetos = [0.05, 0.5, 0.95].map((u) => sampleTruncatedPareto(u, 1.45, 50.0, 2000.0));
 
   const pyExe = resolvePython();
   const script = `
 import json
-from backend.portfolio_sandbox import mulberry32, load_sandbox_dataset, forecast_sandbox_snapshot, compute_quarterly_drift
+from backend.portfolio_sandbox import (
+    mulberry32, sample_standard_normal, normal_cdf, sample_gamma, sample_dirichlet,
+    sample_truncated_pareto, load_sandbox_dataset, forecast_sandbox_snapshot, compute_quarterly_drift
+)
 rng = mulberry32(42)
-draws = [rng() for _ in range(20)]
+draws = [rng() for _ in range(15)]
+norm_draws = [sample_standard_normal(rng) for _ in range(10)]
+cdfs = [normal_cdf(x) for x in (-2.5, -1.0, 0.0, 0.75, 2.1)]
+gammas = [sample_gamma(a, rng) for a in (0.6, 5.76, 8.64, 9.6)]
+diri = sample_dirichlet([5.76, 8.64, 9.6], rng)
+paretos = [sample_truncated_pareto(u, 1.45, 50.0, 2000.0) for u in (0.05, 0.5, 0.95)]
+
 d = load_sandbox_dataset()
 comps = d["historical_comps"]
 out = {}
 for c in d["portfolio"]:
     out[c["company_id"]] = {}
+    landmark = float(c["current_month_on_clock"])
+    arr_m = float(c["quarters"][-1]["arr_m"])
     for regime in ("normal", "tight", "frothy"):
-        fc = forecast_sandbox_snapshot(c["quarters"][-1]["snapshot"], comps, c["deal_terms"], macro_regime=regime)
+        fc = forecast_sandbox_snapshot(
+            c["quarters"][-1]["snapshot"], comps, c["deal_terms"],
+            landmark_month=landmark, subject_arr_m=arr_m, macro_regime=regime
+        )
         fc["quarterly_drift"] = compute_quarterly_drift(c, comps, macro_regime=regime, curr_forecast=fc)
         out[c["company_id"]][regime] = fc
-print(json.dumps({"draws": draws, "dataset": d, "forecasts": out}))
+print(json.dumps({
+    "draws": draws, "norm_draws": norm_draws, "cdfs": cdfs, "gammas": gammas,
+    "diri": diri, "paretos": paretos, "dataset": d, "forecasts": out
+}))
 `;
   const proc = spawnSync(pyExe, ["-c", script], { cwd: REPO_ROOT, encoding: "utf-8" });
   assert.equal(proc.status, 0, proc.stderr);
-  const { draws: pyDraws, dataset, forecasts: pyForecasts } = JSON.parse(proc.stdout);
+  const py = JSON.parse(proc.stdout);
 
-  assert.deepEqual(tsDraws, pyDraws);
+  assert.deepEqual(tsDraws, py.draws);
+  for (let i = 0; i < tsNormDraws.length; i += 1)
+    assert.equal(tsNormDraws[i].toFixed(12), py.norm_draws[i].toFixed(12));
+  for (let i = 0; i < tsCdfs.length; i += 1)
+    assert.equal(tsCdfs[i].toFixed(12), py.cdfs[i].toFixed(12));
+  for (let i = 0; i < tsGammas.length; i += 1)
+    assert.equal(tsGammas[i].toFixed(12), py.gammas[i].toFixed(12));
+  for (let i = 0; i < tsDir.length; i += 1)
+    assert.equal(tsDir[i].toFixed(12), py.diri[i].toFixed(12));
+  for (let i = 0; i < tsParetos.length; i += 1)
+    assert.equal(tsParetos[i].toFixed(12), py.paretos[i].toFixed(12));
 
+  const { dataset, forecasts: pyForecasts } = py;
   for (const company of dataset.portfolio) {
-    const snap = company.quarters[company.quarters.length - 1].snapshot;
+    const latest = company.quarters[company.quarters.length - 1];
     for (const regime of ["normal", "tight", "frothy"]) {
-      const tsFc = forecastSandboxSnapshot(snap, dataset.historical_comps, company.deal_terms, {
-        macroRegime: regime,
-      });
+      const tsFc = forecastSandboxSnapshot(
+        latest.snapshot,
+        dataset.historical_comps,
+        company.deal_terms,
+        {
+          landmarkMonth: company.current_month_on_clock,
+          subjectArrM: latest.arr_m,
+          macroRegime: regime,
+        },
+      );
       const tsDrift = computeQuarterlyDrift(
         company,
         dataset.historical_comps,
@@ -306,19 +363,26 @@ print(json.dumps({"draws": draws, "dataset": d, "forecasts": out}))
       const pyFc = pyForecasts[company.company_id][regime];
 
       assert.equal(tsFc.signal, pyFc.signal, `${company.company_id} ${regime} signal`);
-      assert.equal(
-        tsFc.marginal_moic.toFixed(12),
-        pyFc.marginal_moic.toFixed(12),
-        `${company.company_id} ${regime} moic`,
-      );
+      assert.equal(tsFc.risk_set_count, pyFc.risk_set_count);
+      assert.deepEqual(tsFc.prior_only_states, pyFc.prior_only_states);
+      assert.deepEqual(tsFc.reason_codes, pyFc.reason_codes);
+      assert.equal(tsFc.extrapolation_warning.active, pyFc.extrapolation_warning.active);
       assert.equal(
         tsFc.effective_sample_size.toFixed(12),
         pyFc.effective_sample_size.toFixed(12),
       );
       assert.equal(
-        tsFc.extrapolation_warning.active,
-        pyFc.extrapolation_warning.active,
+        tsFc.p_series_a_from_today.toFixed(12),
+        pyFc.p_series_a_from_today.toFixed(12),
       );
+      assert.equal(tsFc.marginal_moic.toFixed(12), pyFc.marginal_moic.toFixed(12));
+      for (const k of ["p10", "p50", "p90", "mean", "expected_years_to_exit"]) {
+        assert.equal(
+          tsFc.conditional_follow_on_moic[k].toFixed(12),
+          pyFc.conditional_follow_on_moic[k].toFixed(12),
+          `${company.company_id} ${regime} moic.${k}`,
+        );
+      }
       for (const state of ["outcome", "closure", "operating"]) {
         assert.equal(
           tsFc.state_estimates[state].toFixed(12),
@@ -328,17 +392,38 @@ print(json.dumps({"draws": draws, "dataset": d, "forecasts": out}))
         assert.equal(
           tsFc.state_intervals_90[state][0].toFixed(12),
           pyFc.state_intervals_90[state][0].toFixed(12),
-          `${company.company_id} ${regime} ${state} ci_low`,
         );
         assert.equal(
           tsFc.state_intervals_90[state][1].toFixed(12),
           pyFc.state_intervals_90[state][1].toFixed(12),
-          `${company.company_id} ${regime} ${state} ci_high`,
         );
       }
+      assert.equal(tsFc.arr_fan.points.length, pyFc.arr_fan.points.length);
+      for (let i = 0; i < pyFc.arr_fan.points.length; i += 1) {
+        const tp = tsFc.arr_fan.points[i];
+        const pp = pyFc.arr_fan.points[i];
+        assert.equal(tp.month, pp.month);
+        for (const q of ["p10", "p25", "p50", "p75", "p90"]) {
+          assert.equal(tp[q].toFixed(12), pp[q].toFixed(12), `${company.company_id} fan ${q}`);
+        }
+      }
       assert.deepEqual(
-        tsFc.comps.map((c) => [c.role, c.company_id, c.matched_fields, c.different_fields]),
-        pyFc.comps.map((c) => [c.role, c.company_id, c.matched_fields, c.different_fields]),
+        tsFc.comps.map((c) => [
+          c.role,
+          c.company_id,
+          c.top_kpi_matches,
+          c.honest_role_label,
+          c.matched_fields,
+          c.different_fields,
+        ]),
+        pyFc.comps.map((c) => [
+          c.role,
+          c.company_id,
+          c.top_kpi_matches,
+          c.honest_role_label,
+          c.matched_fields,
+          c.different_fields,
+        ]),
       );
       assert.equal(
         tsDrift.delta_outcome.toFixed(12),
@@ -348,20 +433,59 @@ print(json.dumps({"draws": draws, "dataset": d, "forecasts": out}))
         tsDrift.delta_closure.toFixed(12),
         pyFc.quarterly_drift.delta_closure.toFixed(12),
       );
-      assert.equal(
-        tsDrift.delta_moic.toFixed(12),
-        pyFc.quarterly_drift.delta_moic.toFixed(12),
-      );
+      assert.equal(tsDrift.delta_moic.toFixed(12), pyFc.quarterly_drift.delta_moic.toFixed(12));
     }
   }
 });
 
-test("power-law fund Monte Carlo is deterministic, right-skewed, capped, and optimized above pro-rata", () => {
+test("correlated truncated-Pareto fund Monte Carlo and CRN optimizer match Python to 12 decimals", () => {
+  assert.throws(
+    () => requireEntryPostMoneyM({ initial_check_m: 0.5, next_post_money_m: 15.0 }),
+    /entry_post_money_m/,
+  );
+
   const sandbox = JSON.parse(
     readFileSync(new URL("../public/analytics-data/views/sandbox.json", import.meta.url)),
   );
-  const buildEntries = (regime) =>
-    sandbox.portfolio.map((company) => ({
+  const pyExe = resolvePython();
+  const script = `
+import json
+from backend.portfolio_sandbox import (
+    load_sandbox_dataset, forecast_sandbox_snapshot,
+    optimize_reserves, equal_pro_rata_allocations, naive_top_odds_allocations, simulate_fund_tvpi
+)
+d = load_sandbox_dataset()
+comps = d["historical_comps"]
+res = {}
+for regime in ("normal", "tight", "frothy"):
+    entries = []
+    for c in d["portfolio"]:
+        fc = forecast_sandbox_snapshot(
+            c["quarters"][-1]["snapshot"], comps, c["deal_terms"],
+            landmark_month=float(c["current_month_on_clock"]),
+            subject_arr_m=float(c["quarters"][-1]["arr_m"]),
+            macro_regime=regime,
+        )
+        entries.append({"company": c, "forecast": fc})
+    opt = optimize_reserves(entries)
+    pro = equal_pro_rata_allocations(entries)
+    naive = naive_top_odds_allocations(entries)
+    res[regime] = {
+        "opt": opt,
+        "pro": pro,
+        "naive": naive,
+        "sim_opt": simulate_fund_tvpi(entries, opt),
+        "sim_pro": simulate_fund_tvpi(entries, pro),
+        "sim_naive": simulate_fund_tvpi(entries, naive),
+    }
+print(json.dumps(res))
+`;
+  const proc = spawnSync(pyExe, ["-c", script], { cwd: REPO_ROOT, encoding: "utf-8" });
+  assert.equal(proc.status, 0, proc.stderr);
+  const pyRes = JSON.parse(proc.stdout);
+
+  for (const regime of ["normal", "tight", "frothy"]) {
+    const entries = sandbox.portfolio.map((company) => ({
       company,
       forecast:
         regime === "normal"
@@ -371,43 +495,54 @@ test("power-law fund Monte Carlo is deterministic, right-skewed, capped, and opt
               sandbox.historical_comps,
               company.deal_terms,
               {
+                landmarkMonth: company.current_month_on_clock,
+                subjectArrM: company.quarters[company.quarters.length - 1].arr_m,
                 macroRegime: regime,
-                baseRate: sandbox.base_rates.outcome,
-                closureBaseRate: sandbox.base_rates.closure,
               },
             ),
     }));
 
-  const normalEntries = buildEntries("normal");
-  const optAlloc = optimizeReserves(normalEntries);
-  const proRataAlloc = equalProRataAllocations(normalEntries);
+    const tsOpt = optimizeReserves(entries);
+    const tsPro = equalProRataAllocations(entries);
+    const tsNaive = naiveTopOddsAllocations(entries);
+    assert.deepEqual(tsOpt, pyRes[regime].opt, `${regime} opt`);
+    assert.deepEqual(tsPro, pyRes[regime].pro, `${regime} pro`);
+    assert.deepEqual(tsNaive, pyRes[regime].naive, `${regime} naive`);
 
-  assert.equal(optAlloc.sb_paua_cart, 0);
-  for (const val of Object.values(optAlloc)) {
-    assert.ok(val <= FUND_MAX_PER_COMPANY_M);
+    for (const val of Object.values(tsOpt)) assert.ok(val <= FUND_MAX_PER_COMPANY_M);
+    const totalOpt = Object.values(tsOpt).reduce((a, b) => a + b, 0);
+    assert.ok(totalOpt <= FUND_RESERVE_POOL_M + 1e-9);
+
+    for (const [key, alloc] of [
+      ["sim_opt", tsOpt],
+      ["sim_pro", tsPro],
+      ["sim_naive", tsNaive],
+    ]) {
+      const tsSim = simulateFundTvpi(entries, alloc);
+      const pySim = pyRes[regime][key];
+      for (const metric of [
+        "total_initial_m",
+        "total_allocated_m",
+        "unallocated_cash_m",
+        "total_committed_m",
+        "expected_tvpi",
+        "p10_tvpi",
+        "p50_tvpi",
+        "p90_tvpi",
+        "prob_lt_1x",
+        "prob_gte_3x",
+      ]) {
+        assert.equal(
+          tsSim[metric].toFixed(12),
+          pySim[metric].toFixed(12),
+          `${regime} ${key}.${metric}`,
+        );
+      }
+      assert.equal(tsSim.bins.length, pySim.bins.length);
+      for (let i = 0; i < pySim.bins.length; i += 1) {
+        assert.equal(tsSim.bins[i].count, pySim.bins[i].count);
+        assert.equal(tsSim.bins[i].pct.toFixed(12), pySim.bins[i].pct.toFixed(12));
+      }
+    }
   }
-  const totalOpt = Object.values(optAlloc).reduce((a, b) => a + b, 0);
-  assert.equal(totalOpt, FUND_RESERVE_POOL_M);
-
-  const simOpt1 = simulateFundTvpi(normalEntries, optAlloc);
-  const simOpt2 = simulateFundTvpi(normalEntries, optAlloc);
-  const simProRata = simulateFundTvpi(normalEntries, proRataAlloc);
-  const simZero = simulateFundTvpi(normalEntries, {});
-
-  assert.deepEqual(simOpt1, simOpt2);
-  assert.equal(simOpt1.total_committed_m, 8.6);
-  assert.equal(simZero.total_committed_m, 8.6);
-  assert.equal(simZero.unallocated_cash_m, 5.0);
-  assert.ok(simOpt1.p90_tvpi > simOpt1.p50_tvpi);
-  assert.ok(simOpt1.p50_tvpi > simOpt1.p10_tvpi);
-  assert.ok(simOpt1.expected_tvpi > simProRata.expected_tvpi);
-  assert.ok(simOpt1.prob_gte_3x >= simProRata.prob_gte_3x);
-  assert.ok(simOpt1.expected_tvpi > simZero.expected_tvpi);
-
-  const tightEntries = buildEntries("tight");
-  const tightOpt = optimizeReserves(tightEntries);
-  assert.equal(tightOpt.sb_wai_sensors, 0);
-  const simTightOpt = simulateFundTvpi(tightEntries, tightOpt);
-  const simTightProRata = simulateFundTvpi(tightEntries, proRataAlloc);
-  assert.ok(simTightOpt.expected_tvpi > simTightProRata.expected_tvpi);
 });
