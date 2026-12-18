@@ -178,6 +178,7 @@ export function CompanyProfile({
         </button>
       </section>
       <KPI
+        tier="ai_checked"
         values={[
           { name: "Comps found", value: `${qualifying.length} of 3 needed` },
           { name: "Peers with enough evidence", value: `${covered} of ${peers.length} eligible` },

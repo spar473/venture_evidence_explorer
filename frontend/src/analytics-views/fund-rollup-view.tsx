@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TierBadge } from "./tier";
 import type { PortfolioSandboxPayload, SandboxReasonCode } from "./data";
 import {
   FUND_ALLOC_STEP_M,
@@ -330,7 +331,7 @@ export function FundRollupView({
         <div className="vee-sb-fund-kpis">
           <div className="vee-sb-fund-kpi">
             <span>
-              Expected TVPI <span className="vee-synthetic-micro">synthetic</span>
+              Expected TVPI <TierBadge tier="simulated" compact />
             </span>
             <strong>{sim.expected_tvpi.toFixed(2)}x</strong>
             <small className={liftExpected >= 0 ? "pos" : "neg"}>
@@ -339,7 +340,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi">
             <span>
-              P(TVPI &lt; 1.0x) <span className="vee-synthetic-micro">synthetic</span>
+              P(TVPI &lt; 1.0x) <TierBadge tier="simulated" compact />
             </span>
             <strong>{formatProbWhole(sim.prob_lt_1x)}</strong>
             <small className={liftDownside <= 0 ? "pos" : "neg"}>
@@ -348,7 +349,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi">
             <span>
-              P50 Median <span className="vee-synthetic-micro">synthetic</span>
+              P50 Median <TierBadge tier="simulated" compact />
             </span>
             <strong>{sim.p50_tvpi.toFixed(2)}x</strong>
             <small className={liftP50 >= 0 ? "pos" : "neg"}>
@@ -357,7 +358,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi">
             <span>
-              P90 Power-Law <span className="vee-synthetic-micro">synthetic</span>
+              P90 Power-Law <TierBadge tier="simulated" compact />
             </span>
             <strong>{sim.p90_tvpi.toFixed(2)}x</strong>
             <small className={sim.p90_tvpi - proRataSim.p90_tvpi >= 0 ? "pos" : "neg"}>
@@ -366,7 +367,7 @@ export function FundRollupView({
           </div>
           <div className="vee-sb-fund-kpi highlight">
             <span>
-              P(TVPI &ge; 3.0x) <span className="vee-synthetic-micro">synthetic</span>
+              P(TVPI &ge; 3.0x) <TierBadge tier="simulated" compact />
             </span>
             <strong>{formatProbWhole(sim.prob_gte_3x)}</strong>
             <small className={liftHurdle >= 0 ? "pos" : "neg"}>
@@ -377,7 +378,9 @@ export function FundRollupView({
 
         <div className="vee-sb-bench-strip" aria-label="Reserve strategy benchmark comparison">
           <div className="vee-sb-bench-card">
-            <strong>CRN Optimal (Guardrail &le;24% &lt;1x)</strong>
+            <strong title="Reserves chosen by the optimiser, scored on the same simulated draws as the other splits (common random numbers).">
+              Optimised split (guardrail &le;24% below 1x)
+            </strong>
             <span>
               P(&ge;3x): {formatProbWhole(optimalSim.prob_gte_3x)} · P(&lt;1x):{" "}
               {formatProbWhole(optimalSim.prob_lt_1x)} · P50: {optimalSim.p50_tvpi.toFixed(2)}x
@@ -401,8 +404,8 @@ export function FundRollupView({
 
         <p className="vee-sb-fund-takeaway">
           {liftExpected >= 0.01
-            ? `Non-circular CRN reserve allocation lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedPp(liftHurdle)} odds of clearing 3.0x vs. equal pro-rata while keeping P(<1x) at ${formatProbWhole(sim.prob_lt_1x)}.`
-            : "Adjust the $5.0M reserve pool below or click Auto-Optimize (CRN) to compare concentrated follow-ons against Equal Pro-Rata and Naive Top-Odds."}
+            ? `The optimised reserve split lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedPp(liftHurdle)} odds of clearing 3.0x vs. equal pro-rata while keeping P(<1x) at ${formatProbWhole(sim.prob_lt_1x)}.`
+            : "Adjust the $5.0M reserve pool below or click Auto-optimise reserves to compare concentrated follow-ons against Equal Pro-Rata and Naive Top-Odds."}
         </p>
       </section>
 
@@ -412,7 +415,7 @@ export function FundRollupView({
             <div>
               <h2>
                 TVPI Distribution (2,000 Correlated Pareto Trials)
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
                 Orange &lt; 1.0x loss · Cobalt 1.0–3.0x · Navy &ge; 3.0x hurdle. Dashed marker shows
@@ -755,7 +758,7 @@ export function FundRollupView({
             <p className="vee-sb-subtext">
               Allocated: <strong>${totalAllocated.toFixed(1)}M</strong> · Unallocated cash (1.0x):{" "}
               <strong>${remainingBudget.toFixed(1)}M</strong>
-              {!isOptimal && " · Tip: Auto-Optimize (CRN) rebalances for this Scenario Tilt."}
+              {!isOptimal && " · Tip: Auto-optimise reserves rebalances for this Scenario Tilt."}
             </p>
           </div>
           <div className="vee-sb-fan-controls">
@@ -764,7 +767,7 @@ export function FundRollupView({
               className="vee-sb-btn-primary"
               onClick={() => setAllocations(optimalAllocations)}
             >
-              Auto-Optimize (CRN)
+              Auto-optimise reserves
             </button>
             <button
               type="button"

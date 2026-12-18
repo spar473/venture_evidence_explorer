@@ -1,4 +1,5 @@
 import type { SandboxHistoricalComp } from "./data";
+import { TierBadge } from "./tier";
 import type { B2Snapshot } from "./portfolio-engine";
 
 type GaugeTone = "good" | "mid" | "warn";
@@ -126,7 +127,7 @@ export function MetricGaugeGrid({
                 {g.label}
               </span>
               <span className="vee-sb-gauge-right">
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
                 <strong className={`vee-sb-gauge-val ${g.tone}`}>{g.valueLabel}</strong>
               </span>
             </div>

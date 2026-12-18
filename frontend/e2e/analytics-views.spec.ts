@@ -49,7 +49,7 @@ for (const { id, hero, asof } of views) {
       await expect(page.getByRole("meter")).toHaveCount(3);
       await expect(page.getByText("Locked", { exact: true })).toBeVisible();
       await expect(
-        page.getByRole("heading", { name: "Out-of-sample Brier Skill Score (BSS)" }),
+        page.getByRole("heading", { name: "Engine self-check: Brier Skill Score (BSS)" }),
       ).toBeVisible();
       await expect(page.getByRole("heading", { name: "Competing-risks C-Index" })).toBeVisible();
     }
@@ -135,7 +135,8 @@ test("shared filters travel between views and a vintage segment lists companies"
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Healthtech", exact: true }).click();
   await page.getByRole("combobox", { name: "First vintage" }).selectOption("2020");
-  await page.getByRole("link", { name: "Scenario lab" }).click();
+  await page.getByRole("link", { name: "Method", exact: true }).click();
+  await page.getByRole("link", { name: "Scenario lab", exact: true }).click();
   await expect(page).toHaveURL(/sector=Healthtech/);
   await expect(page).toHaveURL(/from=2020/);
   await expect(page.getByRole("button", { name: "Healthtech", exact: true })).toHaveAttribute(
@@ -324,7 +325,9 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=sandbox");
 
-  await expect(page.locator(".vee-synthetic-pill")).toContainText("Synthetic sandbox");
+  await expect(page.locator('.vee-sandbox-banner [data-tier="simulated"]')).toContainText(
+    "SIMULATED",
+  );
   await expect(page.getByRole("heading", { name: "Kora Clinical" })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(5);
   await expect(page.locator(".vee-sb-decision-box")).toContainText("FOLLOW-ON");
@@ -368,11 +371,11 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
   await page.getByRole("button", { name: "Clear spotlight" }).click();
 
   await page
-    .getByRole("button", { name: "Inspect Gower attribution & milestones" })
+    .getByRole("button", { name: "See why this peer matches & its milestones" })
     .first()
     .click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("5-Dimension Gower Attribution")).toBeVisible();
+  await expect(dialog.getByText("How this match is scored (5 dimensions)")).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /Replay \+16m→\+36m/ }).click();
@@ -405,8 +408,11 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "sandbox-390.png") });
   }
 
-  // Mode switcher transitions to NZ Strict Audit and back.
-  await page.getByRole("link", { name: "NZ Strict Audit" }).click();
+  // Main navigation moves between Portfolio (simulated) and Companies (real) and back.
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Companies" })
+    .click();
   await expect(page).toHaveURL(/view=profile/);
   await expect(page.getByRole("heading", { name: "Supie" })).toBeVisible();
   await page.getByRole("button", { name: "Open Portfolio Sandbox" }).click();
@@ -436,7 +442,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-1440.png") });
   }
 
-  // Switch between CRN Optimal, Equal Pro-Rata, and Naive Top-Odds.
+  // Switch between Optimised split, Equal Pro-Rata, and Naive Top-Odds.
   const koraSlider = page.getByRole("slider", { name: "Reserve allocation for Kora Clinical" });
   const pauaSlider = page.getByRole("slider", { name: "Reserve allocation for Paua Cart" });
   const takaheSlider = page.getByRole("slider", { name: "Reserve allocation for Takahe Ledger" });
@@ -450,16 +456,16 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await page.getByRole("button", { name: "Naive Top-Odds" }).click();
   await expect(takaheSlider).toHaveValue("1");
 
-  await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+  await page.getByRole("button", { name: "Auto-optimise reserves" }).click();
   await expect(koraSlider).toHaveValue("2");
   await expect(takaheSlider).toHaveValue("0");
 
-  // Sticky stress test: Tight Market Tilt preserves current allocations until Auto-Optimize (CRN) is clicked.
+  // Sticky stress test: Tight Market Tilt preserves current allocations until Auto-optimise reserves is clicked.
   const fernSlider = page.getByRole("slider", { name: "Reserve allocation for FernHub Ops" });
   const fernBeforeTight = await fernSlider.inputValue();
   await page.getByRole("button", { name: "Tight Market Tilt" }).click();
   await expect(fernSlider).toHaveValue(fernBeforeTight);
-  await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+  await page.getByRole("button", { name: "Auto-optimise reserves" }).click();
 
   // Accessibility & mobile layout check.
   expect(await seriousViolations(page)).toEqual([]);
@@ -469,7 +475,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   expect(await seriousViolations(page)).toEqual([]);
   if (process.env.VEE_SCREENSHOTS) {
     await page.getByRole("button", { name: "Baseline (1.0x)" }).click();
-    await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+    await page.getByRole("button", { name: "Auto-optimise reserves" }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-390.png") });
   }
@@ -497,7 +503,7 @@ test("all six analytics views load cleanly with zero 404s or console errors", as
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   const routes = [
-    ...(process.env.VEE_STATIC ? [{ url: "/", heading: "Kora Clinical" }] : []),
+    ...(process.env.VEE_STATIC ? [{ url: "/", heading: "Supie" }] : []),
     { url: "/?view=sandbox", heading: "Kora Clinical" },
     { url: "/?view=rollup", heading: "Fund Reserve Rollup" },
     { url: "/?view=profile&asof=2021-11-09", heading: "Supie" },
@@ -513,4 +519,64 @@ test("all six analytics views load cleanly with zero 404s or console errors", as
   expect(failedRequests).toEqual([]);
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
+});
+
+test("front door has three views and every number and chart carries a data-tier badge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=profile&asof=2021-11-09");
+  const main = page.getByRole("navigation", { name: "Main" });
+  await expect(main.getByRole("link")).toHaveText(["Companies", "Cohort", "Portfolio"]);
+  await expect(main.getByRole("link", { name: "Companies" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  // Real views: every KPI tile and every figure is labelled REAL · AI-checked.
+  for (const url of ["/?view=profile&asof=2021-11-09", "/?view=cohort&asof=2026-11-23"]) {
+    await page.goto(url);
+    await expect(page.locator(".vee-main figure").first()).toBeVisible();
+    const tiles = await page.locator(".vee-kpis > div").count();
+    expect(tiles).toBeGreaterThan(0);
+    await expect(page.locator(".vee-kpis > div [data-tier]")).toHaveCount(tiles);
+    const figures = await page.locator(".vee-main figure").count();
+    await expect(page.locator(".vee-main figure .vee-figure-heading [data-tier]")).toHaveCount(
+      figures,
+    );
+    await expect(page.locator(".vee-main [data-tier]:not([data-tier='ai_checked'])")).toHaveCount(
+      0,
+    );
+    await expect(page.locator(".vee-banner [data-tier='ai_checked']")).toContainText(
+      "REAL · AI-checked",
+    );
+  }
+
+  // Portfolio is simulated end to end and has its own second-level tabs.
+  await main.getByRole("link", { name: "Portfolio" }).click();
+  await expect(page).toHaveURL(/view=sandbox/);
+  const portfolioTabs = page.getByRole("navigation", { name: "Portfolio views" });
+  await expect(portfolioTabs.getByRole("link")).toHaveText([
+    "Scouting card",
+    "Fund reserve rollup",
+  ]);
+  await expect(page.locator(".vee-main [data-tier]:not([data-tier='simulated'])")).toHaveCount(0);
+  await portfolioTabs.getByRole("link", { name: "Fund reserve rollup" }).click();
+  await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
+  await expect(page.locator(".vee-main [data-tier]:not([data-tier='simulated'])")).toHaveCount(0);
+
+  // Method is secondary: reachable from the header, with Scenario lab beside it.
+  await page.getByRole("link", { name: "Method", exact: true }).click();
+  const methodTabs = page.getByRole("navigation", { name: "Method views" });
+  await expect(methodTabs.getByRole("link")).toHaveText(["Method lab", "Scenario lab"]);
+  await expect(page.getByRole("heading", { name: "Method lab" })).toBeVisible();
+  await expect(main.locator('a[aria-current="page"]')).toHaveCount(0);
+
+  // Honesty guard: no human has reviewed a showcase source yet, so the "reviewed" tier must not
+  // appear. Remove this assertion when the first named human review is logged.
+  for (const url of ["/?view=profile", "/?view=cohort", "/?view=method", "/?view=sandbox"]) {
+    await page.goto(url);
+    await expect(page.locator(".vee-main").first()).toBeVisible();
+    await expect(page.locator("[data-tier='reviewed']")).toHaveCount(0);
+  }
 });

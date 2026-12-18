@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { TierBadge } from "./tier";
 import {
   formatFieldName,
   vocabularyLabel,
@@ -359,7 +360,7 @@ export function ScoutingCardView({
   function openGowerDrawer(comp: SandboxSelectedComp) {
     open({
       heading: `${comp.display_name} · ${comp.honest_role_label}`,
-      hint: `Gower attribution · ${roleTitle(comp.role)} · Cohort ${comp.cohort_year} (${vocabularyLabel(comp.macro_regime)})`,
+      hint: `Match detail · ${roleTitle(comp.role)} · Cohort ${comp.cohort_year} (${vocabularyLabel(comp.macro_regime)})`,
       content: (
         <div className="vee-sb-drawer-body">
           <p>{comp.summary}</p>
@@ -377,7 +378,7 @@ export function ScoutingCardView({
               Valuation: <strong>${comp.valuation_m}M</strong>
             </span>
           </div>
-          <h3>5-Dimension Gower Attribution</h3>
+          <h3>How this match is scored (5 dimensions)</h3>
           <table className="vee-sb-gower-table">
             <thead>
               <tr>
@@ -512,7 +513,7 @@ export function ScoutingCardView({
               </span>
               <div className="vee-sb-moic-block">
                 <span className="vee-sb-moic-label">
-                  Conditional Series A MOIC <span className="vee-synthetic-micro">synthetic</span>
+                  Conditional Series A MOIC <TierBadge tier="simulated" compact />
                 </span>
                 <strong className="vee-sb-moic-value">{condMoic.mean.toFixed(2)}x</strong>
               </div>
@@ -571,12 +572,12 @@ export function ScoutingCardView({
             <div>
               <h2>
                 Next {Math.round(activeForecast.remaining_horizon_months)} months, from today
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
-                Landmarked Aalen–Johansen survival over (+{activeForecast.landmark_month}m, +36m]
-                across {activeForecast.risk_set_count} at-risk peers with Carta 2022 Dirichlet
-                prior.
+                Peer-based survival estimate from month +{activeForecast.landmark_month} to +36,
+                across {activeForecast.risk_set_count} comparable peers, blended with a Carta 2022
+                starting prior.
               </p>
             </div>
             <span className="vee-sb-regime-badge">{tiltLabel}</span>
@@ -639,7 +640,7 @@ export function ScoutingCardView({
             <div>
               <h2>
                 Conditional Series A MOIC
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
                 Next-dollar return <em>given</em> Series A closes at ${currentPostMoney}M post
@@ -747,7 +748,7 @@ export function ScoutingCardView({
                       openGowerDrawer(comp);
                     }}
                   >
-                    Inspect Gower attribution &amp; milestones
+                    See why this peer matches &amp; its milestones
                   </button>
                 </div>
               </article>
@@ -989,11 +990,11 @@ export function ScoutingCardView({
             <div>
               <h2>
                 Fat-Tailed Fund Context (2,000 Trials)
-                <span className="vee-synthetic-micro">synthetic</span>
+                <TierBadge tier="simulated" compact />
               </h2>
               <p className="vee-sb-subtext">
-                Correlated Gaussian copula (ρ = 0.35) + truncated Pareto (α = 1.45). CRN optimal
-                reserve for {company.display_name}:{" "}
+                Simulated outcomes that move together (correlation 0.35) with a capped heavy tail
+                (Pareto α = 1.45). Optimised reserve for {company.display_name}:{" "}
                 <strong>${(fundContextSim.alloc[company.company_id] ?? 0).toFixed(1)}M</strong>.
               </p>
             </div>
@@ -1081,8 +1082,8 @@ export function ScoutingCardView({
             </div>
           </div>
           <p className="vee-sb-trust-note">
-            Cohort prior: {SANDBOX_PARAMS.survival.source}. Synthetic data only — NZ Strict Audit
-            remains separate and gate-locked.
+            Cohort prior: {SANDBOX_PARAMS.survival.source}. Synthetic data only — the Companies and
+            Cohort views remain separate and gate-locked.
           </p>
         </section>
       </div>
