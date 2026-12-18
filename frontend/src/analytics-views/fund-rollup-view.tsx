@@ -378,7 +378,9 @@ export function FundRollupView({
 
         <div className="vee-sb-bench-strip" aria-label="Reserve strategy benchmark comparison">
           <div className="vee-sb-bench-card">
-            <strong>CRN Optimal (Guardrail &le;24% &lt;1x)</strong>
+            <strong title="Reserves chosen by the optimiser, scored on the same simulated draws as the other splits (common random numbers).">
+              Optimised split (guardrail &le;24% below 1x)
+            </strong>
             <span>
               P(&ge;3x): {formatProbWhole(optimalSim.prob_gte_3x)} · P(&lt;1x):{" "}
               {formatProbWhole(optimalSim.prob_lt_1x)} · P50: {optimalSim.p50_tvpi.toFixed(2)}x
@@ -402,8 +404,8 @@ export function FundRollupView({
 
         <p className="vee-sb-fund-takeaway">
           {liftExpected >= 0.01
-            ? `Non-circular CRN reserve allocation lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedPp(liftHurdle)} odds of clearing 3.0x vs. equal pro-rata while keeping P(<1x) at ${formatProbWhole(sim.prob_lt_1x)}.`
-            : "Adjust the $5.0M reserve pool below or click Auto-Optimize (CRN) to compare concentrated follow-ons against Equal Pro-Rata and Naive Top-Odds."}
+            ? `The optimised reserve split lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedPp(liftHurdle)} odds of clearing 3.0x vs. equal pro-rata while keeping P(<1x) at ${formatProbWhole(sim.prob_lt_1x)}.`
+            : "Adjust the $5.0M reserve pool below or click Auto-optimise reserves to compare concentrated follow-ons against Equal Pro-Rata and Naive Top-Odds."}
         </p>
       </section>
 
@@ -756,7 +758,7 @@ export function FundRollupView({
             <p className="vee-sb-subtext">
               Allocated: <strong>${totalAllocated.toFixed(1)}M</strong> · Unallocated cash (1.0x):{" "}
               <strong>${remainingBudget.toFixed(1)}M</strong>
-              {!isOptimal && " · Tip: Auto-Optimize (CRN) rebalances for this Scenario Tilt."}
+              {!isOptimal && " · Tip: Auto-optimise reserves rebalances for this Scenario Tilt."}
             </p>
           </div>
           <div className="vee-sb-fan-controls">
@@ -765,7 +767,7 @@ export function FundRollupView({
               className="vee-sb-btn-primary"
               onClick={() => setAllocations(optimalAllocations)}
             >
-              Auto-Optimize (CRN)
+              Auto-optimise reserves
             </button>
             <button
               type="button"

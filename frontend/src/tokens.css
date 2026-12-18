@@ -1,0 +1,63 @@
+/*
+ * Design tokens (roadmap 2.1, 2.2). One place for colour, type, spacing, radius, elevation and
+ * motion. Component stylesheets reference these names instead of raw hex values.
+ * Dark mode is not built yet (roadmap 2.10 adds it with visual-regression coverage).
+ */
+:root {
+  /* Neutral ramp */
+  --c-ink: #0f1b2d;
+  --c-ink-muted: #465976;
+  --c-line: #dbe3ef;
+  --c-line-strong: #cbd5e1;
+  --c-surface: #ffffff;
+  --c-surface-subtle: #f8fafc;
+  --c-surface-sunken: #f1f5f9;
+
+  /* One accent */
+  --c-accent: #1240e0;
+  --c-accent-wash: #eef2ff;
+  --c-accent-line: #c7d5fe;
+
+  /* Warm (caution and simulated data) */
+  --c-warm: #e8590c;
+  --c-warm-text: #9a3412;
+  --c-warm-wash: #fff1eb;
+  --c-warm-line: #fdba74;
+
+  /* Type: one text face, one tabular-numeral setting applied to all figures */
+  --font-text: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+
+  /* Spacing on a 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Radius, elevation, motion */
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 12px;
+  --shadow-1: 0 1px 2px rgb(15 27 45 / 8%);
+  --shadow-2: 0 4px 16px rgb(15 27 45 / 12%);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
+/* Numbers line up on the decimal everywhere in the analytics app. */
+.vee-app {
+  font-variant-numeric: tabular-nums;
+}

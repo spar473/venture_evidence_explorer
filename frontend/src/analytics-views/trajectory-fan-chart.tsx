@@ -204,7 +204,7 @@ export function TrajectoryFanChart({
             <TierBadge tier="simulated" compact />
           </h2>
           <p className="vee-sb-subtext">
-            PECOTA/CARMELO kernel-weighted P10–P90 &amp; P25–P75 fan anchored at{" "}
+            Similarity-weighted P10–P90 and P25–P75 range, starting at{" "}
             <strong>${currentArrM.toFixed(2)}M</strong> ARR, with named landmarked peer paths.
           </p>
         </div>

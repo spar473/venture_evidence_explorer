@@ -49,7 +49,7 @@ for (const { id, hero, asof } of views) {
       await expect(page.getByRole("meter")).toHaveCount(3);
       await expect(page.getByText("Locked", { exact: true })).toBeVisible();
       await expect(
-        page.getByRole("heading", { name: "Out-of-sample Brier Skill Score (BSS)" }),
+        page.getByRole("heading", { name: "Engine self-check: Brier Skill Score (BSS)" }),
       ).toBeVisible();
       await expect(page.getByRole("heading", { name: "Competing-risks C-Index" })).toBeVisible();
     }
@@ -371,11 +371,11 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
   await page.getByRole("button", { name: "Clear spotlight" }).click();
 
   await page
-    .getByRole("button", { name: "Inspect Gower attribution & milestones" })
+    .getByRole("button", { name: "See why this peer matches & its milestones" })
     .first()
     .click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("5-Dimension Gower Attribution")).toBeVisible();
+  await expect(dialog.getByText("How this match is scored (5 dimensions)")).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /Replay \+16m→\+36m/ }).click();
@@ -442,7 +442,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-1440.png") });
   }
 
-  // Switch between CRN Optimal, Equal Pro-Rata, and Naive Top-Odds.
+  // Switch between Optimised split, Equal Pro-Rata, and Naive Top-Odds.
   const koraSlider = page.getByRole("slider", { name: "Reserve allocation for Kora Clinical" });
   const pauaSlider = page.getByRole("slider", { name: "Reserve allocation for Paua Cart" });
   const takaheSlider = page.getByRole("slider", { name: "Reserve allocation for Takahe Ledger" });
@@ -456,16 +456,16 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await page.getByRole("button", { name: "Naive Top-Odds" }).click();
   await expect(takaheSlider).toHaveValue("1");
 
-  await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+  await page.getByRole("button", { name: "Auto-optimise reserves" }).click();
   await expect(koraSlider).toHaveValue("2");
   await expect(takaheSlider).toHaveValue("0");
 
-  // Sticky stress test: Tight Market Tilt preserves current allocations until Auto-Optimize (CRN) is clicked.
+  // Sticky stress test: Tight Market Tilt preserves current allocations until Auto-optimise reserves is clicked.
   const fernSlider = page.getByRole("slider", { name: "Reserve allocation for FernHub Ops" });
   const fernBeforeTight = await fernSlider.inputValue();
   await page.getByRole("button", { name: "Tight Market Tilt" }).click();
   await expect(fernSlider).toHaveValue(fernBeforeTight);
-  await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+  await page.getByRole("button", { name: "Auto-optimise reserves" }).click();
 
   // Accessibility & mobile layout check.
   expect(await seriousViolations(page)).toEqual([]);
@@ -475,7 +475,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   expect(await seriousViolations(page)).toEqual([]);
   if (process.env.VEE_SCREENSHOTS) {
     await page.getByRole("button", { name: "Baseline (1.0x)" }).click();
-    await page.getByRole("button", { name: "Auto-Optimize (CRN)" }).click();
+    await page.getByRole("button", { name: "Auto-optimise reserves" }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-390.png") });
   }

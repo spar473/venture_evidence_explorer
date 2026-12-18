@@ -14,6 +14,8 @@ import {
 } from "./data";
 import { CompanyProfile, ProfileChartSlots } from "./profile-view";
 import { TierBadge, type Tier } from "./tier";
+import { ErrorState, LoadingState } from "./states";
+import "../tokens.css";
 import "./views.css";
 
 const ScoutingCardView = lazy(() =>
@@ -318,15 +320,19 @@ export function AnalyticsViews() {
         <Details>
           {inSandboxMode ? (
             viewError ? (
-              <p role="alert">{viewError}</p>
+              <ErrorState message={viewError} />
             ) : !sandboxResource?.data ? (
-              <p role="status">Loading Portfolio Sandbox…</p>
+              <LoadingState label="Loading the simulated portfolio…" />
             ) : (
               <Suspense
                 fallback={
-                  <p role="status">
-                    {view === "rollup" ? "Loading Fund Reserve Rollup…" : "Loading Scouting Card…"}
-                  </p>
+                  <LoadingState
+                    label={
+                      view === "rollup"
+                        ? "Loading the reserve rollup…"
+                        : "Loading the scouting card…"
+                    }
+                  />
                 }
               >
                 {view === "rollup" ? (
@@ -459,9 +465,9 @@ export function AnalyticsViews() {
                 </div>
               )}
               {viewError ? (
-                <p role="alert">{viewError}</p>
+                <ErrorState message={viewError} />
               ) : !cohort || (view === "scenario" && (!scenario || !subject)) ? (
-                <p role="status">Loading evidence…</p>
+                <LoadingState label="Loading the evidence…" />
               ) : (
                 <>
                   {view === "profile" && profile && subject && (
@@ -483,7 +489,7 @@ export function AnalyticsViews() {
                       }}
                     />
                   )}
-                  <Suspense fallback={<p role="status">Loading charts…</p>}>
+                  <Suspense fallback={<LoadingState label="Loading charts…" />}>
                     {view === "cohort" && <CohortExplorer cohort={cohort} filters={filters} />}
                     {view === "scenario" && scenario && subject && (
                       <ScenarioLab
