@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as Plot from "@observablehq/plot";
 import { patternMarker } from "./encoding";
+import { TierBadge } from "../analytics-views/tier";
 
 export type Detail = { heading: string; hint?: string; content: ReactNode };
 export type Row = {
@@ -146,6 +147,7 @@ export function Figure({
     <figure className={`vee-figure${synthetic ? " vee-synthetic" : ""}`} aria-label={summary}>
       <div className="vee-figure-heading">
         <figcaption>{title}</figcaption>
+        <TierBadge tier={synthetic ? "simulated" : "ai_checked"} compact />
         <button
           type="button"
           className="vee-table-toggle"

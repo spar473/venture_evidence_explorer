@@ -1,5 +1,18 @@
 # Changelog
 
+## 18 December 2026 · Design tokens, plain language and the Method page
+
+- Added `frontend/src/tokens.css` (colour, type scale, spacing, radius, elevation, motion) and pointed `views.css` at it. Tabular numerals are on for the whole analytics app.
+- Replaced jargon in headlines and buttons (CRN, Gower attribution, Aalen–Johansen, PECOTA/CARMELO) with plain wording. The method term stays in a tooltip on the reserve benchmark.
+- Added loading (skeleton), error (with a reload button) and empty states in `states.tsx`.
+- Method view: new "What you can rely on" panel (real, simulated, assumed, tested), and the two skill cards are now labelled engine self-checks on generated data.
+- Rewrote the README around real versus simulated data and a four-step path. Added `docs/PITCH_PREP.md`, `docs/USER_FEEDBACK.md`, `scripts/build_fact_audit.py` and its generated table `docs/healthtech-pilot/FACT_AUDIT.md` (105 dated facts, 44 without a witness, review columns blank).
+
+## 18 December 2026 · Front door and data tiers
+
+- Collapsed navigation to three primary views: Companies, Cohort and Portfolio. Method lab and Scenario lab sit under a secondary Method link; Scouting card and Fund reserve rollup are tabs under Portfolio. Existing `?view=` URLs still work. The default landing view is now Companies, not the synthetic Sandbox.
+- Added a data-tier badge (`REAL · reviewed`, `REAL · AI-checked`, `SIMULATED`, `YOUR DATA`) on every KPI tile and figure and in both banners. Nothing is `REAL · reviewed` yet, and a test asserts that. Replaced the old "synthetic" micro-labels and the header pill with the same badge.
+
 ## 18 December 2026 · Honesty and portability pass
 
 - Read and wrote every text file as UTF-8 with LF newlines. The Python suite now passes on a default Windows locale. Added a Windows CI job and let the browser-test server find the project venv.

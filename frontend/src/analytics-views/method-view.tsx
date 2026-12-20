@@ -1,5 +1,7 @@
 import { MethodFigures } from "../charts/labs";
 import { useAnalytics } from "./shell";
+import { ErrorState, LoadingState } from "./states";
+import { TierBadge } from "./tier";
 import { formatDate, type Cohort, type Method } from "./data";
 
 export function MethodLab({ cohort }: { cohort: Cohort }) {
@@ -33,6 +35,43 @@ export function MethodLab({ cohort }: { cohort: Cohort }) {
   ];
   return (
     <>
+      <section
+        className="vee-panel vee-method-tiers"
+        aria-label="What is real, simulated, assumed and tested"
+      >
+        <h2>What you can rely on</h2>
+        <ul>
+          <li>
+            <TierBadge tier="ai_checked" compact />{" "}
+            <span>
+              {gates.entries} NZ seed companies with dated, sourced events and{" "}
+              {gates.primary.events} verified Series A outcomes. Sources are checked by tooling;
+              human review is pending.
+            </span>
+          </li>
+          <li>
+            <TierBadge tier="simulated" compact />{" "}
+            <span>
+              The charts on this page, the Scouting Card and the Reserve rollup use invented
+              companies. They say nothing about a real one.
+            </span>
+          </li>
+          <li>
+            <strong>Assumed</strong>{" "}
+            <span>
+              Starting rates, market tilts and the exit tree. The parameter register lists each
+              source and its status.
+            </span>
+          </li>
+          <li>
+            <strong>Tested</strong>{" "}
+            <span>
+              Python and TypeScript scorers agree to 12 decimals. The self-checks confirm
+              consistency, not forecasting skill.
+            </span>
+          </li>
+        </ul>
+      </section>
       <div className="vee-method-hero">
         <section className="vee-panel vee-gates">
           <div className="vee-section-heading">
@@ -55,8 +94,10 @@ export function MethodLab({ cohort }: { cohort: Cohort }) {
           ))}
         </section>
         <section className="vee-method-figures" aria-label="Synthetic charts">
-          {figures?.error && <p role="alert">{figures.error}</p>}
-          {!figures?.data && !figures?.error && <p role="status">Loading synthetic figures…</p>}
+          {figures?.error && <ErrorState message={figures.error} />}
+          {!figures?.data && !figures?.error && (
+            <LoadingState label="Loading the simulated figures…" />
+          )}
           {figures?.data && (
             <>
               <MethodFigures method={figures.data} referenceCount={gates.entries} />
@@ -64,7 +105,7 @@ export function MethodLab({ cohort }: { cohort: Cohort }) {
                 <div className="vee-columns vee-skill-cards">
                   <article className="vee-panel vee-synthetic vee-skill-card">
                     <div className="vee-section-heading">
-                      <h3>Out-of-sample Brier Skill Score (BSS)</h3>
+                      <h3>Engine self-check: Brier Skill Score (BSS)</h3>
                       <strong className="vee-skill-value">
                         +{(figures.data.skill.brier_skill_score * 100).toFixed(1)}%
                       </strong>
@@ -78,16 +119,16 @@ export function MethodLab({ cohort }: { cohort: Cohort }) {
                       />
                     </div>
                     <p className="vee-note">
-                      Reduces 36-month squared forecast error by{" "}
-                      {(figures.data.skill.brier_skill_score * 100).toFixed(1)}% vs. a naive cohort
-                      average across {figures.data.skill.evaluated_n.toLocaleString("en-NZ")}{" "}
-                      held-out startups (Brier {figures.data.skill.brier_model.toFixed(3)} vs.{" "}
-                      {figures.data.skill.brier_base_rate.toFixed(3)}).
+                      Generated data, tuned to land near this value, so it shows the code is
+                      self-consistent and not that it forecasts well. Across{" "}
+                      {figures.data.skill.evaluated_n.toLocaleString("en-NZ")} simulated startups,
+                      Brier {figures.data.skill.brier_model.toFixed(3)} vs.{" "}
+                      {figures.data.skill.brier_base_rate.toFixed(3)} for a plain cohort average.
                     </p>
                   </article>
                   <article className="vee-panel vee-synthetic vee-skill-card">
                     <div className="vee-section-heading">
-                      <h3>Competing-risks C-Index</h3>
+                      <h3>Competing-risks C-Index (self-check)</h3>
                       <strong className="vee-skill-value">
                         {figures.data.skill.c_index.toFixed(2)}
                       </strong>
@@ -101,9 +142,9 @@ export function MethodLab({ cohort }: { cohort: Cohort }) {
                       />
                     </div>
                     <p className="vee-note">
-                      Correctly ranks earlier Series A+ outcomes ahead of non-winners and closures{" "}
-                      {Math.round(figures.data.skill.c_index * 100)}% of the time out-of-sample
-                      (0.50 = random, 1.00 = perfect).
+                      On the same generated data, earlier Series A outcomes rank ahead of the rest{" "}
+                      {Math.round(figures.data.skill.c_index * 100)}% of the time (0.50 = random,
+                      1.00 = perfect). A self-check, not a result about real companies.
                     </p>
                   </article>
                 </div>

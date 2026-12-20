@@ -2,49 +2,59 @@
 
 # Venture Evidence Explorer
 
-**VC portfolio scouting, landmarked competing-risks forecasting, and strict retrospective evidence auditing.**
+**See what was publicly knowable about a New Zealand startup at the time it raised, how comparable companies actually fared, and what that implies for your reserves, with every claim sourced and every unknown shown.**
 
-Compare seed-stage startups against age-matched synthetic peers using Ceiling / Typical / Floor scouting comps, landmarked Aalen–Johansen competing-risks survival curves, subject-centered ARR trajectory fans, conditional follow-on MOIC distributions, and a 2,000-trial correlated Pareto fund Monte Carlo simulator—alongside a locked, zero-leakage New Zealand cohort evidence audit.
+> Draft wording. The one-sentence pitch is still being finalised (see [decision D3](docs/FLAGSHIP_ROADMAP.md)).
 
 [![Engineering checks](https://github.com/spar473/venture_evidence_explorer/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/spar473/venture_evidence_explorer/actions/workflows/checks.yml) [![GitHub Pages](https://github.com/spar473/venture_evidence_explorer/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/spar473/venture_evidence_explorer/actions/workflows/pages.yml)
 
-[![Kora Clinical Venture Scouting Card in Portfolio Sandbox](docs/analytics-screenshots/sandbox-1440.png)](https://spar473.github.io/venture_evidence_explorer/)
+[![Portfolio view showing a simulated scouting card](docs/analytics-screenshots/sandbox-1440.png)](https://spar473.github.io/venture_evidence_explorer/)
+
+<a id="real-vs-simulated"></a>
+
+## What is real and what is simulated
+
+Every number and chart in the app carries one of four badges. A screenshot of any view tells you which kind of data you are looking at.
+
+| Badge | Meaning | Where it appears |
+| --- | --- | --- |
+| **REAL · reviewed** | Real data and a named person re-opened the cited source | Nowhere yet. No human review has been logged. |
+| **REAL · AI-checked** | Real data with a dated public source, checked by automated tooling. Human review is pending. | Companies, Cohort, and the real counts on Method |
+| **SIMULATED** | Invented data. It says nothing about any real company. | Portfolio views and the charts on Method |
+| **YOUR DATA** | Supplied by you and processed only in your browser | Not built yet |
+
+For real companies the app shows sourced facts, dated timelines and cohort counts. It never shows a verdict or a forecast for a real company. The Portfolio views run the same method on invented companies so you can see how it would behave, and the figures they report are engine self-checks, not evidence that the method forecasts well. [How and why](docs/SANDBOX.md).
 
 <a id="3-minute-demo"></a>
 
-## Explore the demo (3-minute walkthrough)
+## Three-minute path
 
-### Track A — Portfolio Sandbox (Synthetic Sandbox)
+| Step | View | What to try |
+| --- | --- | --- |
+| 1 | [Companies](https://spar473.github.io/venture_evidence_explorer/?view=profile&company=public_supie&asof=2021-11-09) | Pick a company and read its dated evidence. Move the playback date to reveal later events and sources. Nothing from after the chosen date is used. |
+| 2 | [Cohort](https://spar473.github.io/venture_evidence_explorer/?view=cohort) | See the 55 confirmed NZ seed entries, how many outcomes are verified and how many are unknown. Open **View as table** under any chart. |
+| 3 | [Portfolio](https://spar473.github.io/venture_evidence_explorer/?view=sandbox) | Simulated only. Step through five invented companies and see peers, a range of ARR paths and a reserve signal, then open [the reserve rollup](https://spar473.github.io/venture_evidence_explorer/?view=rollup). |
+| 4 | [Method](https://spar473.github.io/venture_evidence_explorer/?view=method) | What is real, simulated, assumed and tested, with the evidence gate that still blocks any real-company forecast. |
 
-| View | What to try |
-| --- | --- |
-| [Venture scouting card](https://spar473.github.io/venture_evidence_explorer/?view=sandbox) | Tap the 5 startup pills to contrast **FOLLOW-ON** (`Kora Clinical`, `FernHub Ops`), **HOLD** (`Takahe Ledger` priced out at `$29.5M` post, `Wai Sensors` out-of-support guardrail), and **WATCHLIST** (`Paua Cart` negative drift and prior-only state notice). Inspect the **Subject ARR Fan**, **Landmarked Odds** alongside **Conditional Series A MOIC**, numeric KPI chips + **Gower attribution drawer**, and expand the collapsible **What-If** drawer for live **Scenario Tilt** testing. |
-| [Fund reserve rollup](https://spar473.github.io/venture_evidence_explorer/?view=rollup) | Compare **Auto-Optimize (CRN)** against **Equal Pro-Rata ($1M each)** and **Naive Top-Odds** ($5.0M pool, $2.0M/company cap) across 2,000 correlated Gaussian-copula ($\rho = 0.35$) right-truncated Pareto ($\alpha = 1.45$) trials. Switch to **Tight Market Tilt** for a sticky portfolio stress test, inspect the priced-out annotation on the Risk / Return Map, and click any bubble to drill into its Scouting Card. |
-
-### Track B — NZ Strict Audit (Gate Locked)
-
-| View | What to try |
-| --- | --- |
-| [Company profile](https://spar473.github.io/venture_evidence_explorer/?view=profile&company=public_supie&asof=2021-11-09) | Inspect Supie’s dated pre-entry evidence and why nearest peers miss the strict check. Advance **Playback date** to reveal later events and sources without look-ahead leakage. |
-| [Cohort explorer](https://spar473.github.io/venture_evidence_explorer/?view=cohort) | Select a vintage bar to inspect the 55 confirmed NZ seed entries, sort the event strip by outcome, or open **View as table** for the evidence heatmap. |
-| [Scenario lab](https://spar473.github.io/venture_evidence_explorer/?view=scenario&company=public_supie) | Try the hypothetical **Business buyer** and **Subscription** presets to see Supie move from zero to four and five qualifying peers under `general-gower-b1:1`. |
-| [Method lab](https://spar473.github.io/venture_evidence_explorer/?view=method) | Compare the locked real-evidence gate (`55 of 150` companies, `2 of 30` verified Series A outcomes) with the synthetic estimator calibration, **IPCW Brier Skill Score**, and **Wolbers competing-risks C-Index**. |
-
-[Desktop and mobile screenshots across both tracks](docs/ANALYTICS_EVALUATION.md#screenshots)
+[Desktop and mobile screenshots](docs/ANALYTICS_EVALUATION.md#screenshots)
 
 <a id="method-and-limits"></a>
 
-## Read the evidence
+## Limits you should know about
 
-**Dual-track transparency.** **Portfolio Sandbox** uses an illustrative 5-company ANZ seed portfolio and 32 calibrated synthetic historical comps (25% Series A rate, `$17.5M–$42.0M` ANZ Series A post-money range, self-check ROC-AUC `0.75` and Brier skill `+15 pp`; the generator is tuned to hit these targets, so they check that the code is self-consistent and are not evidence of predictive skill) scored under `general-gower-b2:2` (parameterized in `data/sandbox_params.json`, with landmarked Aalen–Johansen risk sets $\mathcal{R}(t_0)$, external Carta 2022 Dirichlet prior, conditional post-Series-A exit tree, PitchBook/Carta-calibrated Scenario Tilts, and correlated right-truncated Pareto fund Monte Carlo) so forecasting and reserve optimization run live with zero API keys. **NZ Strict Audit** keeps the preregistered `witnessed-gower-b0:3`, `general-gower-b1:1`, and $\Sigma w$ shrinkage estimator (`backend/precedent_outlook.py` matching `COMPS_METHOD.md`) completely untouched and gate-locked.
-
-**Provisional research preview.** Entry facts used for the NZ Strict Audit comparison preview have been AI-checked and are pending human review. The strict evidence gate remains locked. Supie has zero qualifying peers on its recorded facts, and Partly and Halter lack enough dated entry evidence to score. The 21 November 2026 cohort audit records **55 confirmed entries**, **2 verified Series A or later rounds within 36 months**, **33 unknown outcomes**, and **10 companies lost to follow-up**.
+- **The evidence gate is locked.** The real cohort has 55 confirmed companies and 2 verified Series A outcomes within 36 months, against a requirement of 150 and 30. Until it passes, the app shows no forecast for any real company.
+- **No human has reviewed the facts yet.** The 72 strict fields were extracted and checked by automated tooling. Human review is pending.
+- **Few outcomes are known.** 33 of the 55 outcomes are unknown and 10 more are lost to follow-up. The Cohort view shows these rather than hiding them.
+- **Simulated figures are tuned.** The generator that creates the invented companies is set to land on preset values, so metrics such as ROC-AUC or Brier skill on that data check the code, not the method. Parameter sources and their status are in [the register](data/sandbox_params.sources.json). At the time of writing none is fully sourced.
 
 | Documentation | What it covers |
 | --- | --- |
-| [Historical comparison protocol](docs/design/BACKTEST_PREREG.md) | Entry dates, source availability, scoring weights and the strict evidence gate |
-| [Cohort and outcome definitions](docs/healthtech-pilot/NEXT_PHASE_PLAN.md) | Inclusion rules, follow-up status, outcome windows and release criteria |
-| [Analytics evaluation](docs/ANALYTICS_EVALUATION.md) | Worked score checks, scenario results, reproducibility hashes and browser verification |
+| [Method](docs/METHOD.md) | What is real, simulated, assumed and tested, in one page |
+| [Portfolio Sandbox](docs/SANDBOX.md) | The simulated portfolio, what its numbers mean, how to reproduce it |
+| [Historical comparison protocol](docs/design/BACKTEST_PREREG.md) | Entry dates, source availability, scoring weights and the evidence gate |
+| [Cohort and outcome definitions](docs/healthtech-pilot/NEXT_PHASE_PLAN.md) | Inclusion rules, follow-up status and release criteria |
+| [Analytics evaluation](docs/ANALYTICS_EVALUATION.md) | Worked score checks, reproducibility hashes and browser verification |
+| [Decisions](docs/decisions.md) · [Roadmap](docs/FLAGSHIP_ROADMAP.md) | Why the project is built this way, and what comes next |
 | [Data status](STATUS.md) · [Changelog](docs/CHANGELOG.md) | Evidence coverage, open data decisions and project history |
 
 <a id="run-it"></a>
@@ -63,9 +73,11 @@ npm run build --prefix frontend
 .venv/bin/python scripts/healthtech_demo.py --serve --port 8000
 ```
 
+On Windows use `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
 Open [localhost:8000](http://127.0.0.1:8000). The launcher creates a fresh demo database and binds to loopback. The built demo runs without API keys or external services. Source links open the original publications or archived copies.
 
-The [contributor guide](CONTRIBUTING.md) covers the static build, validation commands, legacy workspaces, and how to reproduce the evidence checks.
+The [contributor guide](CONTRIBUTING.md) covers the static build, validation commands and how to reproduce the evidence checks.
 
 ## Contribute
 
