@@ -9306,6 +9306,386 @@
         "title": "SelectedObservation",
         "type": "object"
       },
+      "ShowcaseCompany": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "closure_case": {
+            "title": "Closure Case",
+            "type": "boolean"
+          },
+          "cohort_subject_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Subject Id"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "entry_basis": {
+            "title": "Entry Basis",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ShowcaseEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "first_dated_event": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Dated Event"
+          },
+          "fixture_id": {
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "follow_up_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Id"
+          },
+          "open_questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Open Questions",
+            "type": "array"
+          },
+          "origin_source": {
+            "$ref": "#/components/schemas/ShowcaseSource"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ShowcaseStats"
+          }
+        },
+        "required": [
+          "company_id",
+          "fixture_id",
+          "display_name",
+          "sector",
+          "aliases",
+          "entry_basis",
+          "closure_case",
+          "origin_source",
+          "events",
+          "stats",
+          "open_questions"
+        ],
+        "title": "ShowcaseCompany",
+        "type": "object"
+      },
+      "ShowcaseEvent": {
+        "properties": {
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "date_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Basis"
+          },
+          "date_precision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Precision"
+          },
+          "date_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Value"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "institutional_investor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institutional Investor"
+          },
+          "instrument": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "fixture",
+              "follow_up"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage"
+          },
+          "round_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round Label"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ShowcaseSource"
+          }
+        },
+        "required": [
+          "event_id",
+          "kind",
+          "claim",
+          "origin",
+          "source"
+        ],
+        "title": "ShowcaseEvent",
+        "type": "object"
+      },
+      "ShowcasePayload": {
+        "properties": {
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/ShowcaseCompany"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "format_version": {
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "tier": {
+            "const": "ai_checked",
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format_version",
+          "tier",
+          "as_of",
+          "companies"
+        ],
+        "title": "ShowcasePayload",
+        "type": "object"
+      },
+      "ShowcaseSource": {
+        "properties": {
+          "available_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available On"
+          },
+          "has_proof": {
+            "title": "Has Proof",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage"
+          },
+          "proof_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Kind"
+          },
+          "proof_locator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Locator"
+          },
+          "published_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published On"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "retrieved_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved On"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "title",
+          "publisher",
+          "url",
+          "kind",
+          "has_proof"
+        ],
+        "title": "ShowcaseSource",
+        "type": "object"
+      },
+      "ShowcaseStats": {
+        "properties": {
+          "dated_events": {
+            "title": "Dated Events",
+            "type": "integer"
+          },
+          "missing_proof_events": {
+            "title": "Missing Proof Events",
+            "type": "integer"
+          },
+          "proof_backed_events": {
+            "title": "Proof Backed Events",
+            "type": "integer"
+          },
+          "total_events": {
+            "title": "Total Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_events",
+          "dated_events",
+          "proof_backed_events",
+          "missing_proof_events"
+        ],
+        "title": "ShowcaseStats",
+        "type": "object"
+      },
       "SourceCoverage": {
         "additionalProperties": false,
         "properties": {
@@ -12515,6 +12895,24 @@
           }
         },
         "summary": "Sandbox"
+      }
+    },
+    "/api/views/showcase": {
+      "get": {
+        "operationId": "showcase_api_views_showcase_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowcasePayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Showcase"
       }
     },
     "/api/workbench/cohort-companies": {
