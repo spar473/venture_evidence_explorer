@@ -11,10 +11,12 @@ import {
   type Profile,
   type ProfileOverview,
   type Robustness,
+  type ShowcasePayload,
 } from "./data";
 import { CompanyProfile, ProfileChartSlots } from "./profile-view";
+import { ShowcaseDossier, ShowcaseStandaloneProfile } from "./showcase-dossier";
 import { TierBadge, type Tier } from "./tier";
-import { ErrorState, LoadingState } from "./states";
+import { EmptyState, ErrorState, LoadingState } from "./states";
 import "../tokens.css";
 import "./views.css";
 
@@ -168,29 +170,52 @@ export function AnalyticsViews() {
   );
   const cohortResource = useAnalytics<Cohort>(inSandboxMode ? null : "/views/cohort");
   const cohort = cohortResource?.data;
-  const companyId = cohort?.subjects.includes(params.get("company") ?? "")
-    ? params.get("company")!
-    : "public_supie";
+  const showcaseResource = useAnalytics<ShowcasePayload>(
+    view === "profile" ? "/views/showcase" : null,
+  );
+  const showcase = showcaseResource?.data;
+  const showcaseCompanies = showcase?.companies ?? [];
+  const requestedCompany = params.get("company") ?? "";
+  const isCohortSubject = Boolean(cohort?.subjects.includes(requestedCompany));
+  const selectedShowcase =
+    view === "profile"
+      ? showcaseCompanies.find((item) => item.company_id === requestedCompany)
+      : undefined;
+  const isStandaloneShowcase = Boolean(
+    view === "profile" && selectedShowcase && !selectedShowcase.cohort_subject_id,
+  );
+  const companyId = isCohortSubject ? requestedCompany : "public_supie";
   const companies = new Map(cohort?.companies.map((company) => [company.company_id, company]));
   const subject = companies.get(companyId);
   const profileResource = useAnalytics<ProfileOverview>(
-    view === "profile" ? `/views/${STATIC ? "overview" : "profile"}/${companyId}` : null,
+    view === "profile" && !isStandaloneShowcase
+      ? `/views/${STATIC ? "overview" : "profile"}/${companyId}`
+      : null,
   );
+  const activeShowcase =
+    view === "profile"
+      ? (selectedShowcase ?? showcaseCompanies.find((item) => item.company_id === companyId))
+      : undefined;
   const scenarioResource = useAnalytics<Profile>(
     view === "scenario" ? `/views/profile/${companyId}` : null,
   );
   const robustnessResource = useAnalytics<Robustness>(
-    withSubject ? `/robustness/${companyId}` : null,
+    withSubject && !isStandaloneShowcase ? `/robustness/${companyId}` : null,
   );
   const profile = profileResource?.data;
   const scenario = scenarioResource?.data;
   const viewError = inSandboxMode
     ? sandboxResource?.error
-    : (cohortResource?.error ?? profileResource?.error ?? scenarioResource?.error);
+    : (cohortResource?.error ??
+      (isStandaloneShowcase ? showcaseResource?.error : profileResource?.error) ??
+      scenarioResource?.error);
   const loadingProfile =
-    view === "profile" && !viewError && (!cohort || !subject || !profile || !robustnessResource);
+    view === "profile" &&
+    !viewError &&
+    !isStandaloneShowcase &&
+    (!cohort || !subject || !profile || !robustnessResource);
   const last = today();
-  const firstRound = view === "profile" ? subject?.start : undefined;
+  const firstRound = view === "profile" && !isStandaloneShowcase ? subject?.start : undefined;
   const defaultAsOf = firstRound ?? last;
   const date = validDate(params.get("asof"), defaultAsOf);
   const asof = date > last ? last : firstRound && date < firstRound ? firstRound : date;
@@ -369,17 +394,39 @@ export function AnalyticsViews() {
             <>
               <div className="vee-page-heading">
                 <div>
-                  {view === "profile" && subject && (
+                  {view === "profile" && isStandaloneShowcase && selectedShowcase ? (
                     <div className="vee-eyebrow">
-                      {subject.sector} <span>·</span> First round{" "}
-                      {formatDate(subject.entry.date.value ?? subject.start)}
+                      {selectedShowcase.sector} <span>·</span> Showcase dossier
+                      {selectedShowcase.first_dated_event ? (
+                        <>
+                          {" "}
+                          <span>·</span> First dated event{" "}
+                          {formatDate(selectedShowcase.first_dated_event)}
+                        </>
+                      ) : null}
                     </div>
+                  ) : (
+                    view === "profile" &&
+                    subject && (
+                      <div className="vee-eyebrow">
+                        {subject.sector} <span>·</span> First round{" "}
+                        {formatDate(subject.entry.date.value ?? subject.start)}
+                      </div>
+                    )
                   )}
-                  <h1>{view === "profile" ? (subject?.name ?? views.profile) : views[view]}</h1>
+                  <h1>
+                    {view === "profile"
+                      ? isStandaloneShowcase && selectedShowcase
+                        ? selectedShowcase.display_name
+                        : (subject?.name ?? views.profile)
+                      : views[view]}
+                  </h1>
                   {view === "profile" && (
                     <p>
-                      {profile?.fields.find(({ name }) => name === "description")?.value ??
-                        (subject ? `Entry sector · ${subject.sector}` : "")}
+                      {isStandaloneShowcase && selectedShowcase
+                        ? `Sourced public facts and dated timeline · ${selectedShowcase.sector}`
+                        : (profile?.fields.find(({ name }) => name === "description")?.value ??
+                          (subject ? `Entry sector · ${subject.sector}` : ""))}
                     </p>
                   )}
                   {view === "cohort" && (
@@ -396,20 +443,41 @@ export function AnalyticsViews() {
                   <label className="vee-select-label">
                     Company
                     <select
-                      value={companyId}
+                      value={isStandaloneShowcase ? requestedCompany : companyId}
                       disabled={!cohort}
                       onChange={(event) => set({ company: event.currentTarget.value })}
                     >
-                      {(cohort?.subjects ?? [companyId]).map((id) => (
-                        <option key={id} value={id}>
-                          {companies.get(id)?.name ?? "Supie"}
-                        </option>
-                      ))}
+                      {view === "profile" && showcaseCompanies.length > 0 ? (
+                        <>
+                          <optgroup label="Cohort & dossier">
+                            {(cohort?.subjects ?? [companyId]).map((id) => (
+                              <option key={id} value={id}>
+                                {companies.get(id)?.name ?? id}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Showcase dossiers">
+                            {showcaseCompanies
+                              .filter((item) => !item.cohort_subject_id)
+                              .map((item) => (
+                                <option key={item.company_id} value={item.company_id}>
+                                  {item.display_name}
+                                </option>
+                              ))}
+                          </optgroup>
+                        </>
+                      ) : (
+                        (cohort?.subjects ?? [companyId]).map((id) => (
+                          <option key={id} value={id}>
+                            {companies.get(id)?.name ?? "Supie"}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </label>
                 )}
               </div>
-              {view !== "method" && (
+              {view !== "method" && !isStandaloneShowcase && (
                 <div className="vee-filters" aria-label="Shared filters">
                   <div className="vee-filter-chips" role="group" aria-label="Sectors">
                     {["Healthtech", "Other sectors"].map((sector) => (
@@ -468,26 +536,48 @@ export function AnalyticsViews() {
                 <ErrorState message={viewError} />
               ) : !cohort || (view === "scenario" && (!scenario || !subject)) ? (
                 <LoadingState label="Loading the evidence…" />
+              ) : view === "profile" && !isStandaloneShowcase && (!profile || !subject) ? (
+                <EmptyState title="No company evidence available">
+                  Select another company or reload the page.
+                </EmptyState>
               ) : (
                 <>
-                  {view === "profile" && profile && subject && (
-                    <CompanyProfile
-                      {...{
-                        profile,
-                        subject,
-                        cohort,
-                        companies,
-                        filters,
-                        playback: asof,
-                        latest: last,
-                        onDate: (asof: string) => set({ asof }, true),
-                        onOpenSandbox: () => {
-                          set({ view: "sandbox", company: "" });
-                          window.scrollTo(0, 0);
-                        },
-                        robustness: robustnessResource?.data,
-                      }}
+                  {view === "profile" && isStandaloneShowcase && selectedShowcase && showcase && (
+                    <ShowcaseStandaloneProfile
+                      company={selectedShowcase}
+                      playback={asof}
+                      latest={last}
+                      asOf={showcase.as_of}
+                      onDate={(next: string) => set({ asof: next }, true)}
                     />
+                  )}
+                  {view === "profile" && !isStandaloneShowcase && profile && subject && (
+                    <>
+                      <CompanyProfile
+                        {...{
+                          profile,
+                          subject,
+                          cohort,
+                          companies,
+                          filters,
+                          playback: asof,
+                          latest: last,
+                          onDate: (asof: string) => set({ asof }, true),
+                          onOpenSandbox: () => {
+                            set({ view: "sandbox", company: "" });
+                            window.scrollTo(0, 0);
+                          },
+                          robustness: robustnessResource?.data,
+                        }}
+                      />
+                      {activeShowcase && showcase && (
+                        <ShowcaseDossier
+                          company={activeShowcase}
+                          playback={asof}
+                          asOf={showcase.as_of}
+                        />
+                      )}
+                    </>
                   )}
                   <Suspense fallback={<LoadingState label="Loading charts…" />}>
                     {view === "cohort" && <CohortExplorer cohort={cohort} filters={filters} />}

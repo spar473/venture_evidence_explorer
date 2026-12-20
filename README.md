@@ -2,13 +2,11 @@
 
 # Venture Evidence Explorer
 
-**See what was publicly knowable about a New Zealand startup at the time it raised, how comparable companies actually fared, and what that implies for your reserves, with every claim sourced and every unknown shown.**
-
-> Draft wording. The one-sentence pitch is still being finalised (see [decision D3](docs/FLAGSHIP_ROADMAP.md)).
+**See what was publicly knowable about a New Zealand startup at the time it raised, how comparable companies actually fared, and, on simulated portfolios, what that could mean for reserves, with every claim sourced and every unknown shown.**
 
 [![Engineering checks](https://github.com/spar473/venture_evidence_explorer/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/spar473/venture_evidence_explorer/actions/workflows/checks.yml) [![GitHub Pages](https://github.com/spar473/venture_evidence_explorer/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/spar473/venture_evidence_explorer/actions/workflows/pages.yml)
 
-[![Portfolio view showing a simulated scouting card](docs/analytics-screenshots/sandbox-1440.png)](https://spar473.github.io/venture_evidence_explorer/)
+[![Companies view showing a sourced company dossier with data-tier badges](docs/analytics-screenshots/showcase-alimetry-1440.png)](https://spar473.github.io/venture_evidence_explorer/)
 
 <a id="real-vs-simulated"></a>
 
@@ -55,6 +53,7 @@ For real companies the app shows sourced facts, dated timelines and cohort count
 | [Cohort and outcome definitions](docs/healthtech-pilot/NEXT_PHASE_PLAN.md) | Inclusion rules, follow-up status and release criteria |
 | [Analytics evaluation](docs/ANALYTICS_EVALUATION.md) | Worked score checks, reproducibility hashes and browser verification |
 | [Decisions](docs/decisions.md) · [Roadmap](docs/FLAGSHIP_ROADMAP.md) | Why the project is built this way, and what comes next |
+| [Parameter recovery](docs/PARAMETER_RECOVERY.md) | Synthetic check of estimator bias, RMSE and 90% interval coverage by sample size |
 | [Data status](STATUS.md) · [Changelog](docs/CHANGELOG.md) | Evidence coverage, open data decisions and project history |
 
 <a id="run-it"></a>
@@ -83,4 +82,4 @@ The [contributor guide](CONTRIBUTING.md) covers the static build, validation com
 
 Found a bug or a sourced correction? [Choose an issue template](https://github.com/spar473/venture_evidence_explorer/issues/new/choose) or read the [contributor guide](CONTRIBUTING.md).
 
-The original software and documentation use the [MIT licence](LICENSE). Curated evidence and third-party sources carry separate terms. [Data use and corrections](DATA_USE.md)
+The original software and documentation use the [MIT licence](LICENSE). Curated evidence is view-only and carries separate terms alongside third-party sources. [Data use and corrections](DATA_USE.md)

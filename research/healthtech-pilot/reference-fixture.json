@@ -1,7 +1,7 @@
 {
   "format_version": "nz-reference-pool:1",
   "kind": "fixture",
-  "as_of": "2026-11-20",
+  "as_of": "2026-12-20",
   "companies": [
     {
       "company_id": "volpara",
@@ -833,6 +833,15 @@
       "kind": "portfolio_page",
       "published_on": null,
       "retrieved_on": "2026-11-20"
+    },
+    {
+      "source_id": "halter_f",
+      "title": "Built on Kiwi farms, Halter raises $470M to do more for farmers",
+      "publisher": "Halter",
+      "url": "https://www.halterhq.com/en-nz/news/halter-raises-series-f",
+      "kind": "press_release",
+      "published_on": "2026-12-16",
+      "retrieved_on": "2026-12-20"
     }
   ],
   "witnesses": [
@@ -1155,6 +1164,14 @@
       "available_on": "2022-03-30",
       "url": "https://www.prnewswire.com/news-releases/gaming-studio-conical-raises-1-4m-seed-round-to-develop-vertical-slice-for-its-upcoming-aaa-action-adventure-video-game-301513438.html",
       "locator": "Publisher dateline and dated article or release at the cited URL"
+    },
+    {
+      "witness_id": "w_halter_f",
+      "source_id": "halter_f",
+      "kind": "publisher_dated",
+      "available_on": "2026-12-16",
+      "url": "https://www.halterhq.com/en-nz/news/halter-raises-series-f",
+      "locator": "Publisher dateline (16 Dec 2026) and datePublished JSON-LD at the cited URL"
     }
   ],
   "events": [
@@ -1858,6 +1875,22 @@
       "passage": "Dateline and lead paragraph",
       "claim": "CONICAL reported a NZ$1.4m seed investment led by Konstantin Koos.",
       "round_label": "seed investment"
+    },
+    {
+      "event_id": "halter_series_f",
+      "company_id": "halter",
+      "kind": "series_c_plus",
+      "date": {
+        "value": "2026-12-16",
+        "precision": "day"
+      },
+      "date_basis": "completed_at_announcement",
+      "source_id": "halter_f",
+      "passage": "Dateline (16 Dec 2026) and opening summary paragraphs",
+      "claim": "Halter announced a NZ$470m Series F round at a NZ$9.7b valuation, led by Blackbird with ICONIQ and DST Global joining.",
+      "round_label": "Series F",
+      "institutional_investor": "Blackbird",
+      "instrument": "priced_equity"
     }
   ],
   "snapshots": [

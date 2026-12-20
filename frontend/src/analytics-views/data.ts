@@ -60,6 +60,65 @@ export type Fact = {
   reviewed_on?: string | null;
 };
 
+export type ShowcaseSource = {
+  source_id: string;
+  title: string;
+  publisher: string;
+  url: string;
+  kind: string;
+  published_on: string | null;
+  retrieved_on: string | null;
+  available_on: string | null;
+  proof_kind: string | null;
+  proof_locator: string | null;
+  has_proof: boolean;
+  passage?: string | null;
+};
+
+export type ShowcaseEvent = {
+  event_id: string;
+  kind: string;
+  date_value: string | null;
+  date_precision: string | null;
+  date_basis: string | null;
+  claim: string;
+  passage: string | null;
+  round_label: string | null;
+  institutional_investor: string | null;
+  instrument: string | null;
+  origin: "fixture" | "follow_up";
+  source: ShowcaseSource;
+};
+
+export type ShowcaseCompany = {
+  company_id: string;
+  fixture_id: string;
+  follow_up_id: string | null;
+  cohort_subject_id: string | null;
+  display_name: string;
+  sector: string;
+  aliases: string[];
+  entry_basis: string;
+  closure_case: boolean;
+  origin_source: ShowcaseSource;
+  first_dated_event: string | null;
+  events: ShowcaseEvent[];
+  stats: {
+    total_events: number;
+    dated_events: number;
+    proof_backed_events: number;
+    missing_proof_events: number;
+  };
+  open_questions: string[];
+};
+
+export type ShowcasePayload = {
+  format_version: number;
+  tier: "ai_checked";
+  as_of: string;
+  companies: ShowcaseCompany[];
+};
+
 export const STATIC = import.meta.env.MODE === "static";
 
 export function resourceURL(path: string) {

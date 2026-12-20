@@ -12,7 +12,9 @@ const forbidden =
   /%|\b(probabilit\w*|likely|chance|predict\w*|success rates?|validated|witness\w*|anchor\w*|alignable|Gower|IDF|n_eff|snapshot scope)\b|α/i;
 
 async function seriousViolations(page: Page) {
-  const result = await new AxeBuilder({ page }).analyze();
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
   return result.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
 }
 
@@ -292,6 +294,17 @@ test("cohort event strip scrolls all dated companies and preserves outcome sorti
   await page.getByLabel("Sort by").selectOption("outcome");
   await expect(entries).toHaveCount(55);
   await expect(entries.first()).not.toHaveAttribute("aria-label", firstVintage!);
+  await expect(page.locator(".vee-cohort-table tbody tr")).toHaveCount(55);
+  await page.locator(".vee-cohort-table thead th button", { hasText: "Company" }).click();
+  await expect(page.locator(".vee-cohort-table thead th", { hasText: "Company" })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  await page.locator(".vee-cohort-table thead th button", { hasText: "Company" }).click();
+  await expect(page.locator(".vee-cohort-table thead th", { hasText: "Company" })).toHaveAttribute(
+    "aria-sort",
+    "descending",
+  );
 });
 
 test("profile reserves mobile plot space before evidence arrives", async ({ page }) => {
@@ -433,6 +446,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(page.locator(".vee-sb-fund-kpi")).toHaveCount(5);
   await expect(page.locator(".vee-sb-fund-kpis")).toContainText("P(TVPI < 1.0x)");
   await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
+  await expect(page.locator(".vee-tornado-row")).toHaveCount(4);
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
   await expect(scatter).toContainText("priced out at $29.5M post");
@@ -579,4 +593,94 @@ test("front door has three views and every number and chart carries a data-tier 
     await expect(page.locator(".vee-main").first()).toBeVisible();
     await expect(page.locator("[data-tier='reviewed']")).toHaveCount(0);
   }
+});
+
+test("all six analytics views pass WCAG 2.2 AA axe checks at desktop and mobile", async ({
+  page,
+}) => {
+  const routes = [
+    { url: "/?view=profile&asof=2021-11-09", heading: "Supie" },
+    { url: "/?view=cohort&asof=2026-11-23", heading: "Cohort explorer" },
+    { url: "/?view=scenario&company=public_supie", heading: "Scenario lab" },
+    { url: "/?view=method", heading: "Method lab" },
+    { url: "/?view=sandbox", heading: "Kora Clinical" },
+    { url: "/?view=rollup", heading: "Fund Reserve Rollup" },
+  ];
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const { url, heading } of routes) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      expect(
+        await seriousViolations(page),
+        `${url} at ${viewport.width}x${viewport.height}`,
+      ).toEqual([]);
+    }
+  }
+});
+
+test("cohort empty state guides recovery when filters match zero companies", async ({ page }) => {
+  await page.goto("/?view=cohort&asof=2026-11-23");
+  await expect(page.getByRole("heading", { name: "Cohort explorer" })).toBeVisible();
+  await page.getByLabel("As of date").fill("2012-01-01");
+  await expect(page.getByText("No companies match these filters")).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+test("showcase dossier renders all 10 companies with sourced timeline, playback and WCAG 2.2 AA", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=profile&asof=2021-11-09");
+  await expect(page.getByRole("heading", { name: "Supie" })).toBeVisible();
+  const options = await page
+    .getByRole("combobox", { name: "Company", exact: true })
+    .locator("option")
+    .allTextContents();
+  expect(options).toHaveLength(10);
+  await expect(page.getByText("Verified closure case")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Supie sourced timeline and open questions" }),
+  ).toBeVisible();
+  await page.locator(".vee-source-chip").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Passage locator")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Standalone showcase dossier (outside strict cohort snapshot scope).
+  await page.getByRole("combobox", { name: "Company", exact: true }).selectOption("alimetry");
+  await expect(page.getByRole("heading", { name: "Alimetry" })).toBeVisible();
+  await expect(page.getByText("No comparable-peer score yet")).toBeVisible();
+  await expect(page.locator("[data-tier='reviewed']")).toHaveCount(0);
+  await expect(page.locator(".vee-main [data-tier]:not([data-tier='ai_checked'])")).toHaveCount(0);
+  const text = await page.locator(".vee-app").textContent();
+  expect(text).not.toMatch(forbidden);
+  expect(text).not.toMatch(/\b(FOLLOW-ON|WATCHLIST|HOLD)\b/);
+  await page.getByRole("button", { name: "First event", exact: true }).click();
+  await expect(
+    page.locator(".vee-dossier-buckets > div").filter({ hasText: "After playback" }).locator("dd"),
+  ).toHaveText("1");
+  await page.getByText("Show method & source record").click();
+  await expect(page.locator(".vee-dossier-record-list li").first()).toBeVisible();
+  if (process.env.VEE_SCREENSHOTS) {
+    await page.screenshot({
+      path: resolve(process.env.VEE_SCREENSHOTS, "showcase-alimetry-1440.png"),
+    });
+  }
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  if (process.env.VEE_SCREENSHOTS) {
+    await page.screenshot({
+      path: resolve(process.env.VEE_SCREENSHOTS, "showcase-alimetry-390.png"),
+    });
+  }
+  expect(await seriousViolations(page)).toEqual([]);
 });

@@ -143,6 +143,7 @@ def test_export_covers_all_views_subjects_and_presets(tmp_path):
         'views/cohort',
         'views/method',
         'views/sandbox',
+        'views/showcase',
         *(f'views/profile/{company_id}' for company_id in SUBJECTS),
         *(f'views/overview/{company_id}' for company_id in SUBJECTS),
         *(f'robustness/{company_id}' for company_id in SUBJECTS),

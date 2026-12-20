@@ -27,4 +27,4 @@ One page for the flagship demo. The same summary appears at the top of the app's
 
 **Tested.** Python and TypeScript scorers match to 12 decimals. The browser tests check that every number and chart carries a tier badge and that nothing is shown as human-reviewed. The strict evidence gate (150 companies, 30 outcomes, limited unknowns) is enforced in code, and the real cohort does not pass it.
 
-**What failed or is missing.** The real cohort is too small for any forecast. Source witnesses are missing for 44 of 105 dated facts. The Companies Office bulk-file field list was not confirmed. Dark mode and a visual-regression suite are not built.
+**What failed or is missing.** The real cohort is too small for any forecast. Source witnesses are missing for 44 of 106 dated facts. The Companies Office bulk-file field list was not confirmed. Dark mode and a visual-regression suite are not built.

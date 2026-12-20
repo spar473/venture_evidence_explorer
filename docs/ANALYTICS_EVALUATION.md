@@ -75,16 +75,16 @@ Run `scripts/preview_backtest.py`, `scripts/export_static.py` and `scripts/synth
 
 | Reader | Question | Where the view or documentation answers it |
 | --- | --- | --- |
-| Icehouse software engineer or data analyst | What clock controls each view? | Profile playback, Scenario scoring date and the [preregistration](design/BACKTEST_PREREG.md). A pre-entry profile URL and its date input now normalize to the first round. |
-| Icehouse software engineer or data analyst | Why is Social Club’s overall score high with a small offering match? | Peer map, score breakdown, shared evidence and the arithmetic above. |
-| Icehouse software engineer or data analyst | Who checked each fact and when? | Entry and peer evidence drawers give publisher, locator, availability date and reviewer details. The heatmap withholds later review decisions. |
-| Icehouse software engineer or data analyst | Does a filter change ranking stability? | The profile KPI and Scenario robustness identify full-pool sensitivity. Filtering changes the displayed comparison set and scenario counts. |
-| Icehouse software engineer or data analyst | Can I rebuild or change the run? | Static export manifest, reproducibility commands, API contracts and the parity test. The [review CSV workflow](../CONTRIBUTING.md#reproduce-the-evidence-checks) preserves earlier run records. |
-| Icehouse investment analyst | How much weight should I give this? | Provisional banner, strict entry-evidence requirement, and separate real outcomes gate in Method lab. |
-| Icehouse investment analyst | Who is nearest and why are there no comps? | Company profile distinguishes product-and-customer ordering, overall score, score band, ties and missed checks. |
-| Icehouse investment analyst | What happened later and can I open the source? | Playback and dated event marks. The reviewer found Supie’s liquidation, Partly’s December 2022 Series A and Halter’s January 2018 Series A in the local evidence. |
-| Icehouse investment analyst | Which assumption changes the peer set? | Preset and custom counts, the hypothetical inputs alongside recorded subject facts in each peer drawer, and later peer events labelled as hindsight. |
-| Icehouse investment analyst | What can I learn from the larger cohort? | Counts by vintage and sector, company drilldowns, event strip and evidence heatmap. The real gate gives the full-cohort counts alongside the synthetic exercises. |
+| Software engineer or data analyst | What clock controls each view? | Profile playback, Scenario scoring date and the [preregistration](design/BACKTEST_PREREG.md). A pre-entry profile URL and its date input now normalize to the first round. |
+| Software engineer or data analyst | Why is Social Club’s overall score high with a small offering match? | Peer map, score breakdown, shared evidence and the arithmetic above. |
+| Software engineer or data analyst | Who checked each fact and when? | Entry and peer evidence drawers give publisher, locator, availability date and reviewer details. The heatmap withholds later review decisions. |
+| Software engineer or data analyst | Does a filter change ranking stability? | The profile KPI and Scenario robustness identify full-pool sensitivity. Filtering changes the displayed comparison set and scenario counts. |
+| Software engineer or data analyst | Can I rebuild or change the run? | Static export manifest, reproducibility commands, API contracts and the parity test. The [review CSV workflow](../CONTRIBUTING.md#reproduce-the-evidence-checks) preserves earlier run records. |
+| Investment analyst | How much weight should I give this? | Provisional banner, strict entry-evidence requirement, and separate real outcomes gate in Method lab. |
+| Investment analyst | Who is nearest and why are there no comps? | Company profile distinguishes product-and-customer ordering, overall score, score band, ties and missed checks. |
+| Investment analyst | What happened later and can I open the source? | Playback and dated event marks. The reviewer found Supie’s liquidation, Partly’s December 2022 Series A and Halter’s January 2018 Series A in the local evidence. |
+| Investment analyst | Which assumption changes the peer set? | Preset and custom counts, the hypothetical inputs alongside recorded subject facts in each peer drawer, and later peer events labelled as hindsight. |
+| Investment analyst | What can I learn from the larger cohort? | Counts by vintage and sector, company drilldowns, event strip and evidence heatmap. The real gate gives the full-cohort counts alongside the synthetic exercises. |
 
 ## Known gaps
 

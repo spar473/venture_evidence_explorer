@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from backend.analytics_views import cohort_payload, dump_json, live_inputs, profile_payload, robustness
 from backend.backtest_coverage import SUBJECTS
 from backend.portfolio_sandbox import sandbox_payload
+from backend.showcase import showcase_payload
 from backend.synthetic_method import method_lab
 
 
@@ -32,6 +33,7 @@ def export(destination: Path) -> None:
     write('views/cohort', cohort_payload(inputs))
     write('views/method', method_lab(7))
     write('views/sandbox', sandbox_payload())
+    write('views/showcase', showcase_payload())
     for company in SUBJECTS:
         profile = profile_payload(inputs, company)
         write(f'views/profile/{company}', profile)

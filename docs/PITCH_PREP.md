@@ -1,10 +1,10 @@
 # Pitch preparation
 
-For the early-January meeting with the Icehouse Ventures CTO. Draft written 18 December 2026. Anything in square brackets needs the owner's decision or a fact check before the meeting. The one-sentence pitch is still the roadmap draft (D3).
+For a technical VC demo walkthrough. Draft written 18 December 2026; updated 20 December 2026 with confirmed decisions.
 
-## The sentence (draft)
+## The sentence
 
-> See what was publicly knowable about a New Zealand startup at the time it raised, how comparable companies actually fared, and what that implies for your reserves, with every claim sourced and every unknown shown.
+> See what was publicly knowable about a New Zealand startup at the time it raised, how comparable companies actually fared, and, on simulated portfolios, what that could mean for reserves, with every claim sourced and every unknown shown.
 
 ## Three-minute demo script
 
@@ -28,13 +28,13 @@ Answers use only what is true today. Do not improve them on the day.
 1. **Why only 2 outcomes?** Because the cohort is 55 companies and most outcomes are not publicly confirmed: 33 are unknown and 10 lost to follow-up. 2 is the verified count, not a measured rate. That is why the gate is locked and no real-company forecast is shown.
 2. **Why synthetic KPIs?** Real portfolio KPIs are private. The Portfolio views run the method on invented companies so the interface and engine can be demonstrated. Everything there is badged SIMULATED, and no real company appears in it.
 3. **Does it predict anything?** Not yet, and the app says so. The self-check figures on simulated data are tuned and show the code is consistent. A fair test needs the real cohort to pass its gate and a held-out period.
-4. **What would you change with our data?** [Fill in after deciding. Starting point: replace the invented portfolio with a real one imported in the browser, then check whether the peer matching holds up on companies you know.]
+4. **What would you change with our data?** Replace the invented portfolio with a real one imported in the browser, then check whether the peer matching holds up on holdings we know.
 5. **Who checked the facts?** Automated tooling, and so far no named human. 0 of the 72 strict fields have a logged human review. [If the author review of the showcase set is done by then, say exactly that: "author review", dated.]
-6. **Is this legal to publish?** Facts and their sources only, no verdicts or likelihoods about named companies. [A lawyer has not read it yet.] A "Suggest a correction" route exists and founders can be offered a preview.
+6. **Is this legal to publish?** Facts and their sources only, no verdicts or likelihoods about named companies. No, a lawyer has not reviewed it yet. A "Suggest a correction" route exists and founders can be offered a preview.
 7. **Are these your portfolio companies?** I make no claim about your investments. [Only say a company is in the portfolio if your own site lists it.]
-8. **How do you stop look-ahead bias?** Each fact has a date. The playback view and the scoring only use facts whose source was available by the cut-off. 44 of the 105 dated facts have no witness proving when the source was available, and that is shown.
+8. **How do you stop look-ahead bias?** Each fact has a date. The playback view and the scoring only use facts whose source was available by the cut-off. 44 of the 106 dated facts have no witness proving when the source was available, and that is shown.
 9. **Why not use a language model to forecast?** The point is auditable evidence, not a score. A model could help find sources later. A forecast with no checkable basis is the thing this project is trying to avoid.
-10. **What is the business case?** [Owner to decide. Honest options: an evidence-checking tool for analysts, or a simulator for reserve discussions. Neither is built to be sold today.]
+10. **What is the business case?** Not a product today. The most credible first use is an evidence-checking tool for analysts; a reserve-discussion simulator is second.
 
 ## Questions to ask them
 

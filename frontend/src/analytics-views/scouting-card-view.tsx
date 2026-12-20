@@ -57,11 +57,11 @@ export function formatPriorOnlyNotice(states: readonly string[], landmarkMonth: 
   if (states.length === 1) {
     const meta = PRIOR_STATE_META[states[0]];
     if (meta) {
-      return `None of the nearest peers ${meta.verb} in (+${landmarkMonth}m, +36m], so ${meta.oddsLabel} lean on the external Carta 2022 seed cohort prior.`;
+      return `None of the nearest peers ${meta.verb} in (+${landmarkMonth}m, +36m], so ${meta.oddsLabel} lean on the external Carta 2022 seed cohort prior (unverified citation).`;
     }
   }
   const labels = states.map((state) => PRIOR_STATE_META[state]?.label ?? state);
-  return `None of the nearest peers experienced ${formatHumanList(labels)} in (+${landmarkMonth}m, +36m], so those state odds lean on the external Carta 2022 seed cohort prior.`;
+  return `None of the nearest peers experienced ${formatHumanList(labels)} in (+${landmarkMonth}m, +36m], so those state odds lean on the external Carta 2022 seed cohort prior (unverified citation).`;
 }
 
 function SimilarityRing({ value, role }: { value: number; role: string }) {
@@ -577,7 +577,7 @@ export function ScoutingCardView({
               <p className="vee-sb-subtext">
                 Peer-based survival estimate from month +{activeForecast.landmark_month} to +36,
                 across {activeForecast.risk_set_count} comparable peers, blended with a Carta 2022
-                starting prior.
+                starting prior (unverified citation).
               </p>
             </div>
             <span className="vee-sb-regime-badge">{tiltLabel}</span>
@@ -1074,7 +1074,7 @@ export function ScoutingCardView({
               <strong>{formatProbWhole(loo.arr_fan_80_coverage)}</strong>
             </div>
             <div>
-              <span>Effective Sample (n_eff)</span>
+              <span title="Effective sample size (n_eff)">Effective peer sample</span>
               <strong>
                 {activeForecast.effective_sample_size.toFixed(1)} ({activeForecast.risk_set_count}{" "}
                 at risk)

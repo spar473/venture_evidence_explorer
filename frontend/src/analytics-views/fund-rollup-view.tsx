@@ -18,6 +18,7 @@ import {
   type MacroRegime,
   type ReserveSignal,
 } from "./portfolio-engine";
+import { computeFundSensitivity } from "./fund-sensitivity";
 
 function signalClass(signal: ReserveSignal): string {
   if (signal === "FOLLOW-ON") return "follow-on";
@@ -192,6 +193,18 @@ export function FundRollupView({
     sMargin.left + (Math.max(0, Math.min(maxClosure, clo)) / maxClosure) * sPlotW;
   const sy = (out: number) =>
     sMargin.top + sPlotH - (Math.max(0, Math.min(maxOutcome, out)) / maxOutcome) * sPlotH;
+
+  const sensitivityRows = useMemo(
+    () => computeFundSensitivity(entries, allocations),
+    [allocations, entries],
+  );
+  const tornadoBounds = useMemo(() => {
+    const vals = sensitivityRows.flatMap((r) => [r.lowTvpi, r.highTvpi, r.baseTvpi]);
+    const minVal = Math.min(...vals);
+    const maxVal = Math.max(...vals);
+    const pad = Math.max(0.15, (maxVal - minVal) * 0.2);
+    return { min: Math.max(0, minVal - pad), max: maxVal + pad };
+  }, [sensitivityRows]);
 
   const bubbleNodes = useMemo(() => {
     const raw = entries
@@ -851,6 +864,99 @@ export function FundRollupView({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section
+        className="vee-sb-card vee-sb-sensitivity"
+        aria-label="Assumption sensitivity tornado"
+      >
+        <div className="vee-sb-card-head">
+          <div>
+            <h2>
+              Assumption sensitivity (median TVPI) <TierBadge tier="simulated" compact />
+            </h2>
+            <p className="vee-sb-subtext">
+              One-at-a-time shifts on the current reserve split (800 matched draws). The optimiser
+              lift is in-sample under these assumed parameters, not a forecast.
+            </p>
+          </div>
+        </div>
+        <div
+          className="vee-tornado-list"
+          role="img"
+          aria-label="Sensitivity tornado chart for median TVPI"
+        >
+          {sensitivityRows.map((row) => {
+            const span = Math.max(0.01, tornadoBounds.max - tornadoBounds.min);
+            const pct = (v: number) =>
+              `${Math.max(0, Math.min(100, ((v - tornadoBounds.min) / span) * 100)).toFixed(2)}%`;
+            const leftVal = Math.min(row.lowTvpi, row.highTvpi);
+            const rightVal = Math.max(row.lowTvpi, row.highTvpi);
+            return (
+              <div className="vee-tornado-row" key={row.id}>
+                <div className="vee-tornado-meta">
+                  <strong>{row.label}</strong>
+                  <span>
+                    {row.lowLabel}: {row.lowTvpi.toFixed(2)}x · base {row.baseLabel}:{" "}
+                    {row.baseTvpi.toFixed(2)}x · {row.highLabel}: {row.highTvpi.toFixed(2)}x
+                  </span>
+                </div>
+                <div className="vee-tornado-track">
+                  <span
+                    className="vee-tornado-bar"
+                    style={{
+                      insetInlineStart: pct(leftVal),
+                      inlineSize: `calc(${pct(rightVal)} - ${pct(leftVal)})`,
+                    }}
+                  />
+                  <span
+                    className="vee-tornado-base"
+                    style={{ insetInlineStart: pct(row.baseTvpi) }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div
+          className="vee-table-scroll"
+          role="region"
+          aria-label="Scroll sensitivity table"
+          tabIndex={0}
+        >
+          <table className="vee-cohort-table vee-sensitivity-table">
+            <thead>
+              <tr>
+                <th scope="col">Assumption</th>
+                <th scope="col" className="num">
+                  Low median TVPI
+                </th>
+                <th scope="col" className="num">
+                  Base median TVPI
+                </th>
+                <th scope="col" className="num">
+                  High median TVPI
+                </th>
+                <th scope="col" className="num">
+                  Low–high P(&lt;1.0x)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sensitivityRows.map((row) => (
+                <tr key={`t-${row.id}`}>
+                  <th scope="row">{row.label}</th>
+                  <td className="num">{row.lowTvpi.toFixed(2)}x</td>
+                  <td className="num">{row.baseTvpi.toFixed(2)}x</td>
+                  <td className="num">{row.highTvpi.toFixed(2)}x</td>
+                  <td className="num">
+                    {formatProbWhole(row.lowDownside)}–{formatProbWhole(row.highDownside)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

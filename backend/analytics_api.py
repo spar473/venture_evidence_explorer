@@ -12,6 +12,7 @@ from .analytics_contracts import (
     AnalyticsRobustness,
     AnalyticsScenario,
     PortfolioSandboxPayload,
+    ShowcasePayload,
 )
 from .analytics_views import (
     LABEL,
@@ -24,6 +25,7 @@ from .analytics_views import (
     validate_overrides,
 )
 from .portfolio_sandbox import sandbox_payload
+from .showcase import showcase_payload
 from .synthetic_method import method_lab
 
 
@@ -73,3 +75,7 @@ def install(app: FastAPI) -> None:
     @app.get('/api/views/sandbox', response_model=PortfolioSandboxPayload)
     def sandbox() -> dict[str, Any]:
         return sandbox_payload()
+
+    @app.get('/api/views/showcase', response_model=ShowcasePayload)
+    def showcase() -> dict[str, Any]:
+        return showcase_payload()

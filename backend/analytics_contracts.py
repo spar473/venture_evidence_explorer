@@ -443,3 +443,64 @@ class PortfolioSandboxPayload(BaseModel):
     forecasts: dict[str, SandboxCompanyForecast]
     backtest_metrics: SandboxBacktestMetrics
     fund_benchmarks: dict[str, SandboxFundBenchmark]
+
+
+class ShowcaseSource(BaseModel):
+    source_id: str
+    title: str
+    publisher: str
+    url: str
+    kind: str
+    published_on: str | None = None
+    retrieved_on: str | None = None
+    available_on: str | None = None
+    proof_kind: str | None = None
+    proof_locator: str | None = None
+    has_proof: bool
+    passage: str | None = None
+
+
+class ShowcaseEvent(BaseModel):
+    event_id: str
+    kind: str
+    date_value: str | None = None
+    date_precision: str | None = None
+    date_basis: str | None = None
+    claim: str
+    passage: str | None = None
+    round_label: str | None = None
+    institutional_investor: str | None = None
+    instrument: str | None = None
+    origin: Literal['fixture', 'follow_up']
+    source: ShowcaseSource
+
+
+class ShowcaseStats(BaseModel):
+    total_events: int
+    dated_events: int
+    proof_backed_events: int
+    missing_proof_events: int
+
+
+class ShowcaseCompany(BaseModel):
+    company_id: str
+    fixture_id: str
+    follow_up_id: str | None = None
+    cohort_subject_id: str | None = None
+    display_name: str
+    sector: str
+    aliases: list[str]
+    entry_basis: str
+    closure_case: bool
+    origin_source: ShowcaseSource
+    first_dated_event: str | None = None
+    events: list[ShowcaseEvent]
+    stats: ShowcaseStats
+    open_questions: list[str]
+
+
+class ShowcasePayload(BaseModel):
+    format_version: int
+    tier: Literal['ai_checked']
+    as_of: str
+    companies: list[ShowcaseCompany]
