@@ -325,7 +325,7 @@ export type SandboxForecast = {
   p_series_a_from_today: number;
   conditional_follow_on_moic: ConditionalMoic;
   extrapolation_warning: ExtrapolationWarning;
-  marginal_moic: number;
+  conditional_moic_mean: number;
   signal: ReserveSignal;
   signal_rationale: string;
   reason_codes: ReasonCode[];
@@ -771,7 +771,7 @@ export function applyMacroRegime(
   return applyScenarioTilt(states, macroRegime);
 }
 
-export function computeMarginalMoic(dealTerms: DealTerms, seed = SANDBOX_SEED): ConditionalMoic {
+export function computeConditionalMoic(dealTerms: DealTerms, seed = SANDBOX_SEED): ConditionalMoic {
   const nextPost = Math.max(0.1, Number(dealTerms.next_post_money_m));
   const dilution = minMaxDilution(Number(dealTerms.future_dilution));
   const vHigh = Number(dealTerms.v_high_m);
@@ -914,7 +914,7 @@ export function reserveSignal(
       category: "valuation",
       polarity: "negative",
       label: `Priced out at $${nextPost}M post`,
-      detail: `$${nextPost}M Series A post-money exceeds $${stretchPost}M ANZ discipline cap and compresses upside.`,
+      detail: `$${nextPost}M Series A post-money exceeds $${stretchPost}M valuation stretch threshold (assumption) and compresses upside.`,
     });
   }
   if (dilution > maxDil || followOwn < minOwn) {
@@ -941,7 +941,7 @@ export function reserveSignal(
       category: "support",
       polarity: "warning",
       label: "Prior-only outcome state",
-      detail: `Zero close peer events in (${priorOnlyStates.join(", ")}); anchored to Carta 2022 prior.`,
+      detail: `Zero close peer events in (${priorOnlyStates.join(", ")}); anchored to the assumed prior (unverified Carta citation).`,
     });
   }
 
@@ -956,7 +956,7 @@ export function reserveSignal(
     }
     return { signal: "WATCHLIST", rationale, reason_codes: reasonCodes };
   }
-  if (extrapolationWarning.active) {
+  if (extrapolationWarning.active || priorOnlyStates.length > 0) {
     return {
       signal: "HOLD",
       rationale:
@@ -1213,6 +1213,35 @@ export type ForecastOptions = {
   seed?: number;
 };
 
+const PRIOR_ONLY_EVENT_LABELS: Record<string, string> = { series_a: "Series A", closed: "closure" };
+
+/**
+ * Prior for the remaining window (L, H], given the company is still operating at month L.
+ * Mirrors backend/portfolio_sandbox.py landmark_conditional_prior: constant cause-specific hazards
+ * over (0, H], so staying operating has probability pOp ** ((H - L) / H) and event mass keeps the
+ * L = 0 split. At L = 0 the rates are unchanged; as L approaches H all mass moves to operating.
+ */
+export function landmarkConditionalPrior(
+  landmarkMonth: number,
+  horizon: number = SANDBOX_HORIZON,
+  rates: StateProbabilities = SANDBOX_PRIOR_RATES,
+): StateProbabilities {
+  const pOut = rates.outcome;
+  const pOp = rates.operating;
+  const pClo = rates.closure;
+  if (landmarkMonth <= 0 || horizon <= 0) return { outcome: pOut, operating: pOp, closure: pClo };
+  const remaining = Math.max(0, (horizon - landmarkMonth) / horizon);
+  const stay = pOp ** remaining;
+  const eventMass = 1 - stay;
+  const eventTotal = pOut + pClo;
+  if (eventTotal <= 0) return { outcome: 0, operating: 1, closure: 0 };
+  return {
+    outcome: (eventMass * pOut) / eventTotal,
+    operating: stay,
+    closure: (eventMass * pClo) / eventTotal,
+  };
+}
+
 export function forecastSandboxSnapshot(
   subjectSnapshot: B2Snapshot,
   comps: readonly HistoricalComp[],
@@ -1228,9 +1257,10 @@ export function forecastSandboxSnapshot(
   const bootstrapSamples = options.bootstrapSamples ?? SANDBOX_BOOTSTRAP_SAMPLES;
   const seed = options.seed ?? SANDBOX_SEED;
 
-  const priorOut = SANDBOX_PRIOR_RATES.outcome;
-  const priorOp = SANDBOX_PRIOR_RATES.operating;
-  const priorClo = SANDBOX_PRIOR_RATES.closure;
+  const prior = landmarkConditionalPrior(landmarkMonth, horizon);
+  const priorOut = prior.outcome;
+  const priorOp = prior.operating;
+  const priorClo = prior.closure;
 
   const riskSet = comps.filter((comp) => Number(comp.event_month) > landmarkMonth);
   const scored: RankedCompItem[] = riskSet
@@ -1388,6 +1418,14 @@ export function forecastSandboxSnapshot(
       `Fewer than ${SANDBOX_NAMED_COMP_MIN_COUNT} landmarked peers clear ${roundHalfUp(SANDBOX_NAMED_COMP_MIN_SIMILARITY * 100)}% similarity.`,
     );
   }
+  const unsupportedEvents = priorOnlyStates
+    .filter((state) => state in PRIOR_ONLY_EVENT_LABELS)
+    .map((state) => PRIOR_ONLY_EVENT_LABELS[state]);
+  if (unsupportedEvents.length) {
+    reasons.push(
+      `No close peer had a ${unsupportedEvents.join(" or ")} event in (+${roundHalfUp(landmarkMonth)}m, +${roundHalfUp(horizon)}m]; those odds come from the assumed prior alone.`,
+    );
+  }
 
   const extrapolationWarning: ExtrapolationWarning = {
     active: reasons.length > 0,
@@ -1398,7 +1436,7 @@ export function forecastSandboxSnapshot(
     min_effective_sample_size: SANDBOX_MIN_N_EFF,
     relaxed_named_comps: relaxedNamedComps,
   };
-  const conditionalMoic = computeMarginalMoic(dealTerms, seed);
+  const conditionalMoic = computeConditionalMoic(dealTerms, seed);
   const expectedMoic = conditionalMoic.mean;
   const {
     signal,
@@ -1429,7 +1467,7 @@ export function forecastSandboxSnapshot(
     p_series_a_from_today: stateEstimates.outcome,
     conditional_follow_on_moic: conditionalMoic,
     extrapolation_warning: extrapolationWarning,
-    marginal_moic: expectedMoic,
+    conditional_moic_mean: expectedMoic,
     signal,
     signal_rationale: rationale,
     reason_codes: reasonCodes,
@@ -1503,14 +1541,14 @@ export function computeQuarterlyDrift(
     current_quarter: currQ.quarter,
     delta_outcome: current.state_estimates.outcome - prevForecast.state_estimates.outcome,
     delta_closure: current.state_estimates.closure - prevForecast.state_estimates.closure,
-    delta_moic: current.marginal_moic - prevForecast.marginal_moic,
+    delta_moic: current.conditional_moic_mean - prevForecast.conditional_moic_mean,
     driver_summary: driftDriver(prevQ.snapshot, currQ.snapshot),
   };
 }
 
 export type FundPortfolioEntry = {
   company: PortfolioCompany;
-  forecast: Pick<SandboxForecast, "state_estimates" | "marginal_moic" | "signal">;
+  forecast: Pick<SandboxForecast, "state_estimates" | "conditional_moic_mean" | "signal">;
 };
 
 export type TvpiBin = {

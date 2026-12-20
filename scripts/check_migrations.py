@@ -2,6 +2,7 @@
 """Standard-library migration portability check, including Python 3.12 autocommit."""
 
 import sqlite3
+from contextlib import closing
 import sys
 import tempfile
 from pathlib import Path
@@ -24,7 +25,7 @@ CREATE TRIGGER probe_trigger AFTER INSERT ON probe BEGIN UPDATE probe SET value=
         previous = database.ROOT
         database.ROOT = root
         try:
-            with sqlite3.connect(root / 'probe.sqlite', **settings) as conn:
+            with closing(sqlite3.connect(root / 'probe.sqlite', **settings)) as conn, conn:
                 try:
                     database.migrate(conn)
                 except sqlite3.OperationalError:

@@ -1,5 +1,9 @@
 # Data status
 
+## Update · 20 December 2026
+
+No strict evidence data changed: 55 included entries, 2 verified primary outcomes, 43 of 55 unknown or lost, and 0 of 72 field decisions reviewed by an independent human. The author re-opened the source for every showcase fact on 20 December and recorded the result in the showcase fact audit. That is author review, not independent review. All 31 unique showcase source URLs now have a Wayback Machine capture.
+
 ## Update · 18 December 2026
 
 No evidence data changed. The strict audit counts below are unchanged: 55 included entries, 2 verified primary outcomes, 43 of 55 unknown or lost, and 0 of 72 field decisions reviewed by a human. Since 23 November the repository gained a synthetic Portfolio Sandbox (see [docs/SANDBOX.md](docs/SANDBOX.md)), a Windows-portability fix, an OS-matrix CI job and a parameter provenance register. The next evidence work is the showcase fact audit and source archiving in [docs/FLAGSHIP_ROADMAP.md](docs/FLAGSHIP_ROADMAP.md).
@@ -8,7 +12,7 @@ No evidence data changed. The strict audit counts below are unchanged: 55 includ
 
 Company profile, Cohort explorer, Scenario lab and Method lab use the same provisional entry and cohort evidence. Supie has zero qualifying peers on recorded facts. Partly and Halter lack a dated offering and buyer snapshot. The strict evidence gate stays unmet. The Method lab shows the real audit counts and runs the estimator on a separate generated cohort. See the [analytics evaluation](docs/ANALYTICS_EVALUATION.md).
 
-Last updated 2026-11-23. This file records the pre-demo data checks and open data decisions. The outcome audit below remains frozen at 2026-11-21.
+The sections from here down were last updated 2026-11-23. This file records the pre-demo data checks and open data decisions. The outcome audit below remains frozen at 2026-11-21.
 
 ## Time Machine provisional preview
 

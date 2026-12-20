@@ -643,10 +643,24 @@ test("showcase dossier renders all 10 companies with sourced timeline, playback 
     .locator("option")
     .allTextContents();
   expect(options).toHaveLength(10);
+  const supieDossier = page.getByRole("region", {
+    name: "Supie sourced timeline and open questions",
+  });
+  await expect(supieDossier).toBeVisible();
+  // No hindsight by default: the 2023 liquidation stays hidden at a 2021 playback date.
+  await expect(page.getByText("Verified closure case")).toHaveCount(0);
+  await expect(supieDossier.getByText(/ceased trading/)).toHaveCount(0);
+  const reveal = supieDossier.getByRole("button", { name: /Reveal what happened next/ });
+  await reveal.click();
+  await expect(supieDossier.getByText(/ceased trading/)).toBeVisible();
   await expect(page.getByText("Verified closure case")).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Supie sourced timeline and open questions" }),
-  ).toBeVisible();
+  const correction = supieDossier.getByRole("link", { name: "Request a correction" });
+  await expect(correction).toHaveAttribute(
+    "href",
+    /evidence-correction\.yml&title=%5BEvidence%5D%20Supie/,
+  );
+  await supieDossier.getByRole("button", { name: /Hide what happened after/ }).click();
+  await expect(supieDossier.getByText(/ceased trading/)).toHaveCount(0);
   await page.locator(".vee-source-chip").first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Passage locator")).toBeVisible();

@@ -1,12 +1,36 @@
 # Changelog
 
+## Unreleased · Pre-freeze honesty fixes
+
+- Company dossiers no longer show what happened after the playback date. Later events, the closure tag and open questions about later sources stay hidden until you press "Reveal what happened next". An e2e test checks this.
+- Removed unverified Carta, PitchBook and Correlation Ventures attributions from the parameter file, engine reason text and UI copy. Those values are now labelled as assumptions, matching `data/sandbox_params.sources.json`. A test fails if a publisher name returns without that status.
+- The Sandbox prior now depends on the landmark. The 36-month starting rates are converted to the remaining window under a constant-hazard assumption, so a late landmark no longer borrows a full 36 months of Series A and closure odds. When no close peer had a Series A or closure event in the window, the support warning fires, the range is labelled an assumption range, and the signal cannot be FOLLOW-ON. Remaining-window odds for the five invented companies fall 2.5 to 3.3 points. The fund simulation's chance of 3x or better falls by about 1.5 points for each allocation. No reserve signal changes, and the leave-one-out self-check is unchanged.
+- Renamed the forecast field `marginal_moic` to `conditional_moic_mean` (contract regenerated).
+- Parameter recovery runs 400 replicates by default, reports Monte Carlo standard errors, and writes its narrative from the numbers. The previous text claimed a coverage pattern the table did not show.
+- `verify.py`, `check_migrations.py` and `verify_research.py` close their SQLite connections and now run in the Windows CI job. The Sandbox generator writes LF line endings, and CI compares its output byte for byte.
+- Vite 8.3.5 → 8.3.8 (critical dev-server advisory for 8.3.0–8.3.6).
+- Docs: fact counts agree (106), stale dates and anchors fixed, `VALIDATION.md` marked as an archived 21–22 Nov snapshot.
+
+## 20 December 2026 · v0.9.2 · Contract fix (supersedes v0.9.1)
+
+- Regenerated the OpenAPI and TypeScript contract for `ShowcasePayload`. CI failed on `v0.9.1` because the contract check did not match; use `v0.9.2`.
+- Recorded the Halter Series F Wayback capture: 31 of 31 unique showcase URLs are now archived.
+
+## 20 December 2026 · v0.9.1 · Showcase dossiers (CI red; superseded by v0.9.2)
+
+- Ten-company showcase dossier with dated source chips, playback and open questions (`backend/showcase.py`, `showcase-dossier.tsx`).
+- Sortable 55-entry cohort table, fund sensitivity tornado and the synthetic parameter-recovery study.
+- Showcase fact audit with author review recorded on 20 Dec. This is author review, not independent review.
+- Automated axe checks (zero serious or critical findings) on all six analytics views at desktop and mobile widths.
+- Added `SECURITY.md` and a pull request template.
+
 ## 18 December 2026 · Design tokens, plain language and the Method page
 
 - Added `frontend/src/tokens.css` (colour, type scale, spacing, radius, elevation, motion) and pointed `views.css` at it. Tabular numerals are on for the whole analytics app.
 - Replaced jargon in headlines and buttons (CRN, Gower attribution, Aalen–Johansen, PECOTA/CARMELO) with plain wording. The method term stays in a tooltip on the reserve benchmark.
 - Added loading (skeleton), error (with a reload button) and empty states in `states.tsx`.
 - Method view: new "What you can rely on" panel (real, simulated, assumed, tested), and the two skill cards are now labelled engine self-checks on generated data.
-- Rewrote the README around real versus simulated data and a four-step path. Added `docs/PITCH_PREP.md`, `docs/USER_FEEDBACK.md`, `scripts/build_fact_audit.py` and its generated table `docs/healthtech-pilot/FACT_AUDIT.md` (105 dated facts, 44 without a witness, review columns blank).
+- Rewrote the README around real versus simulated data and a four-step path. Added `docs/PITCH_PREP.md`, `docs/USER_FEEDBACK.md`, `scripts/build_fact_audit.py` and its generated table `docs/healthtech-pilot/FACT_AUDIT.md` (106 dated facts, 44 without a witness, review columns blank).
 
 ## 18 December 2026 · Front door and data tiers
 

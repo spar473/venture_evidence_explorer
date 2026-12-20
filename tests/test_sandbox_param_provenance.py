@@ -51,3 +51,40 @@ def test_status_specific_fields_are_present():
             assert entry.get('last_checked'), entry['path']
         if status in {'assumption', 'tuned_target'}:
             assert entry.get('note'), f'{entry["path"]} needs a note explaining why it is not sourced'
+
+
+PUBLISHERS = ('Carta', 'PitchBook', 'Correlation Ventures')
+DISCLAIMERS = ('assumption', 'unverified')
+ROOT = SANDBOX_PARAMS_PATH.parents[1]
+
+
+def _group_status(group):
+    statuses = [entry['status'] for entry in _register()['entries'] if entry['path'].split('.')[0] == group]
+    return 'sourced' if statuses and all(s == 'sourced' for s in statuses) else 'not_sourced'
+
+
+def test_params_source_strings_do_not_claim_unverified_publishers():
+    """A params `source` may name a publisher only if the register marks the group sourced, or it says why not."""
+    for group, node in PARAMS.items():
+        if not isinstance(node, dict) or 'source' not in node or _group_status(group) == 'sourced':
+            continue
+        text = node['source']
+        named = [p for p in PUBLISHERS if p in text]
+        if named:
+            assert any(word in text.lower() for word in DISCLAIMERS), (
+                f'{group}.source names {named} but the register does not mark it sourced: {text!r}'
+            )
+        assert 'calibrated to' not in text.lower(), f'{group}.source claims calibration: {text!r}'
+
+
+def test_shipped_copy_does_not_attribute_assumptions_to_publishers():
+    """UI and engine copy must not present register assumptions as PitchBook, Carta or invented 'ANZ' benchmarks."""
+    banned = ('PitchBook/Carta', 'Carta/Correlation', 'Correlation Ventures', 'ANZ discipline', 'Carta-calibrated')
+    files = [
+        ROOT / 'backend' / 'portfolio_sandbox.py',
+        *sorted((ROOT / 'frontend' / 'src' / 'analytics-views').glob('*.ts*')),
+    ]
+    for path in files:
+        text = path.read_text(encoding='utf-8')
+        for phrase in banned:
+            assert phrase not in text, f'{path.relative_to(ROOT)} still says {phrase!r}'

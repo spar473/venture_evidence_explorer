@@ -380,7 +380,7 @@ class SandboxCompanyForecast(BaseModel):
     p_series_a_from_today: float
     conditional_follow_on_moic: SandboxConditionalMoic
     extrapolation_warning: SandboxExtrapolationWarning
-    marginal_moic: float
+    conditional_moic_mean: float
     signal: Literal['FOLLOW-ON', 'HOLD', 'WATCHLIST']
     signal_rationale: str
     reason_codes: list[SandboxReasonCode]

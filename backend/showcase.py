@@ -153,15 +153,15 @@ def _dedupe_events(raw_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(chosen.values(), key=_date_sort_key)
 
 
+AUTHOR_REVIEW_NOTE = (
+    'Independent human review is pending. The author re-opened these sources on 20 Dec 2026 '
+    '(author review, not independent; see the showcase fact audit).'
+)
+
+
 def _open_questions(company: dict[str, Any], events: list[dict[str, Any]]) -> list[str]:
-    questions: list[str] = ['Human source review is pending for all facts on this page.']
-    missing_proof = [e for e in events if not e['source']['has_proof']]
-    if missing_proof:
-        publishers = sorted({f'{e["source"]["publisher"]} ({e["date_value"] or "undated"})' for e in missing_proof})
-        questions.append(
-            f'{len(missing_proof)} {"event lacks" if len(missing_proof) == 1 else "events lack"} '
-            f'a dated availability record: {", ".join(publishers)}.'
-        )
+    """Date-free open questions. Questions naming dated events are built in the view so playback can hide them."""
+    questions: list[str] = [AUTHOR_REVIEW_NOTE]
     undated = [e for e in events if not e['date_value']]
     if undated:
         questions.append(

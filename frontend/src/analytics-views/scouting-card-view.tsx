@@ -57,11 +57,11 @@ export function formatPriorOnlyNotice(states: readonly string[], landmarkMonth: 
   if (states.length === 1) {
     const meta = PRIOR_STATE_META[states[0]];
     if (meta) {
-      return `None of the nearest peers ${meta.verb} in (+${landmarkMonth}m, +36m], so ${meta.oddsLabel} lean on the external Carta 2022 seed cohort prior (unverified citation).`;
+      return `None of the nearest peers ${meta.verb} in (+${landmarkMonth}m, +36m], so ${meta.oddsLabel} come from the assumed prior alone. Its range is an assumption range, not a 90% interval.`;
     }
   }
   const labels = states.map((state) => PRIOR_STATE_META[state]?.label ?? state);
-  return `None of the nearest peers experienced ${formatHumanList(labels)} in (+${landmarkMonth}m, +36m], so those state odds lean on the external Carta 2022 seed cohort prior (unverified citation).`;
+  return `None of the nearest peers experienced ${formatHumanList(labels)} in (+${landmarkMonth}m, +36m], so those state odds come from the assumed prior alone. Their ranges are assumption ranges, not 90% intervals.`;
 }
 
 function SimilarityRing({ value, role }: { value: number; role: string }) {
@@ -267,7 +267,7 @@ export function ScoutingCardView({
             closure: fc.state_estimates.closure ?? 0,
             operating: fc.state_estimates.operating ?? 0,
           },
-          marginal_moic: fc.marginal_moic,
+          conditional_moic_mean: fc.conditional_moic_mean,
           signal: fc.signal as ReserveSignal,
         },
       };
@@ -327,7 +327,7 @@ export function ScoutingCardView({
   const condMoic = activeForecast.conditional_follow_on_moic;
 
   const deltaOutcome = pOutcome - (baselineForecast.state_estimates.outcome ?? 0);
-  const deltaMoic = activeForecast.marginal_moic - baselineForecast.marginal_moic;
+  const deltaMoic = activeForecast.conditional_moic_mean - baselineForecast.conditional_moic_mean;
   const signalFlipped = activeForecast.signal !== baselineForecast.signal;
   const baseCeiling = baselineForecast.comps.find((c) => c.role === "ceiling")?.display_name;
   const newCeiling = activeForecast.comps.find((c) => c.role === "ceiling")?.display_name;
@@ -340,6 +340,7 @@ export function ScoutingCardView({
       tone: "ceiling",
       value: pOutcome,
       ci: activeForecast.state_intervals_90.outcome,
+      priorOnly: activeForecast.prior_only_states.includes("series_a"),
     },
     {
       key: "operating" as const,
@@ -347,6 +348,7 @@ export function ScoutingCardView({
       tone: "typical",
       value: pOperating,
       ci: activeForecast.state_intervals_90.operating,
+      priorOnly: activeForecast.prior_only_states.includes("operating"),
     },
     {
       key: "closure" as const,
@@ -354,6 +356,7 @@ export function ScoutingCardView({
       tone: "floor",
       value: pClosure,
       ci: activeForecast.state_intervals_90.closure,
+      priorOnly: activeForecast.prior_only_states.includes("closed"),
     },
   ];
 
@@ -576,8 +579,9 @@ export function ScoutingCardView({
               </h2>
               <p className="vee-sb-subtext">
                 Peer-based survival estimate from month +{activeForecast.landmark_month} to +36,
-                across {activeForecast.risk_set_count} comparable peers, blended with a Carta 2022
-                starting prior (unverified citation).
+                across {activeForecast.risk_set_count} comparable peers, blended with an assumed
+                prior adjusted for the months already survived (the 24% Series A figure is an
+                unverified Carta citation).
               </p>
             </div>
             <span className="vee-sb-regime-badge">{tiltLabel}</span>
@@ -609,7 +613,7 @@ export function ScoutingCardView({
                     <strong>
                       {pctLabel}{" "}
                       <small>
-                        ({ciLow}–{ciHigh} 90% CI)
+                        ({ciLow}–{ciHigh} {row.priorOnly ? "assumption range" : "90% CI"})
                       </small>
                     </strong>
                   </div>
@@ -762,7 +766,7 @@ export function ScoutingCardView({
           <span>
             <strong>Interactive What-If &amp; Scenario Tilt</strong>
             <small>
-              Test KPI shifts, next-round pricing, or PitchBook/Carta Scenario Tilts live in browser
+              Test KPI shifts, next-round pricing, or illustrative Scenario Tilts live in browser
             </small>
           </span>
           {hasWhatIf && <span className="vee-sb-flip-pill">Scenario active</span>}
@@ -962,7 +966,7 @@ export function ScoutingCardView({
             </label>
 
             <label className="vee-sb-select-field">
-              <span>Scenario Tilt (PitchBook/Carta)</span>
+              <span>Scenario Tilt (illustrative assumption)</span>
               <select
                 aria-label="What-If Scenario Tilt"
                 value={whatIf.macro_regime}

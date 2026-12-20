@@ -6,18 +6,23 @@ private startups — real predictive claims require passing the evidence gate an
 
 - **True 36-month Series A CIF:** `0.3632` (36.3%)
 - **Shrinkage prior base rate:** `0.30`
-- **Replicates per sample size:** 40 (seed `20261220`)
+- **Replicates per sample size:** 400 (seed `20261220`)
 - **Hazards (per month):** outcome `0.018`, closure `0.013`, exit `0.005`, censoring `0.009`
 
-| n | Fitted | Mean est. | Bias | Estimator RMSE | Unweighted CIF RMSE | 90% CI coverage | Mean 90% width |
+Values in brackets are Monte Carlo standard errors across replicates.
+
+| n | Fitted | Mean est. | Bias (MCSE) | Estimator RMSE (MCSE) | Unweighted CIF RMSE | 90% CI coverage (MCSE) | Mean 90% width |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 32 | 40/40 | 0.3475 | -0.0157 | 0.0893 | 0.1029 | 80% | 0.2453 |
-| 55 | 40/40 | 0.3619 | -0.0013 | 0.0694 | 0.0723 | 88% | 0.2116 |
-| 150 | 40/40 | 0.3692 | +0.0060 | 0.0452 | 0.0418 | 85% | 0.1384 |
-| 500 | 40/40 | 0.3671 | +0.0039 | 0.0273 | 0.0271 | 82% | 0.0783 |
+| 32 | 400/400 | 0.3580 | -0.0052 (0.0041) | 0.0818 (0.0027) | 0.0948 | 86.2% (1.7) | 0.2516 |
+| 55 | 400/400 | 0.3575 | -0.0057 (0.0034) | 0.0682 (0.0021) | 0.0757 | 88.0% (1.6) | 0.2098 |
+| 150 | 400/400 | 0.3604 | -0.0028 (0.0022) | 0.0432 (0.0015) | 0.0431 | 88.2% (1.6) | 0.1377 |
+| 500 | 400/400 | 0.3627 | -0.0005 (0.0012) | 0.0248 (0.0010) | 0.0240 | 90.0% (1.5) | 0.0779 |
 
 ## Reading the table
 
-- **Bias and RMSE** shrink as `n` grows, confirming the estimator converges toward the simulated truth.
-- **90% CI coverage** should stay near 90%. Notice how small samples under- or over-cover relative to `n = 150` and `n = 500`, which motivates the bootstrap comparison planned in roadmap 4.4.
+- **RMSE** goes from `0.0818` at n = 32 to `0.0248` at n = 500, falling at every step.
+- **Bias** is within two Monte Carlo standard errors of zero at every n.
+- **90% interval coverage** is below the nominal 90%, by more than two standard errors, at n = 32 (86%). Read those intervals as too narrow.
+- **Against the plain unweighted CIF**, the estimator has lower RMSE at 2 of 4 sizes (n = 32, 55). Similarities here are random and unrelated to outcomes, so weighting cannot help; any gain comes from shrinkage.
+- **Scope.** This exercises `backend/precedent_outlook.estimate_outlook` (sum-of-weights shrinkage), not the Portfolio Sandbox engine in `backend/portfolio_sandbox.py`.
 - **No predictive claim:** generated hazards are stationary and independent; real venture cohorts have clustering, regime shifts and informative censoring.

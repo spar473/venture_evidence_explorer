@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { eventLabels } from "../charts/encoding";
 import { formatDate, textValue, type ShowcaseCompany, type ShowcaseEvent } from "./data";
 import { useDetail } from "./details";
@@ -6,6 +7,14 @@ import { EmptyState } from "./states";
 import { TierBadge } from "./tier";
 
 const DAY = 86400000;
+const CORRECTION_URL =
+  "https://github.com/spar473/venture_evidence_explorer/issues/new?template=evidence-correction.yml";
+const DATA_USE_URL =
+  "https://github.com/spar473/venture_evidence_explorer/blob/main/DATA_USE.md#requesting-a-correction-or-removal";
+
+function correctionHref(company: ShowcaseCompany): string {
+  return `${CORRECTION_URL}&title=${encodeURIComponent(`[Evidence] ${company.display_name}`)}`;
+}
 const asDay = (date: string) => {
   const normalized = date.length === 4 ? `${date}-01-01` : date.length === 7 ? `${date}-01` : date;
   return Math.round(Date.parse(normalized + "T00:00:00Z") / DAY);
@@ -27,6 +36,20 @@ function timingOf(event: ShowcaseEvent, playback: string): DossierTiming {
   if (normalized > playback) return "hindsight";
   if (event.source.available_on && event.source.available_on <= playback) return "known";
   return "late";
+}
+
+function missingProofQuestions(
+  visible: readonly { event: ShowcaseEvent; timing: DossierTiming }[],
+): string[] {
+  const missing = visible.filter(({ event }) => !event.source.has_proof);
+  if (!missing.length) return [];
+  const publishers = [
+    ...new Set(
+      missing.map(({ event }) => `${event.source.publisher} (${event.date_value ?? "undated"})`),
+    ),
+  ].sort();
+  const verb = missing.length === 1 ? "event lacks" : "events lack";
+  return [`${missing.length} ${verb} a dated availability record: ${publishers.join(", ")}.`];
 }
 
 const timingText: Record<DossierTiming, string> = {
@@ -111,6 +134,7 @@ export function ShowcaseDossier({
   asOf: string;
 }) {
   const open = useDetail();
+  const [revealed, setRevealed] = useState(false);
   const classified = company.events.map((event) => ({
     event,
     timing: timingOf(event, playback),
@@ -119,6 +143,10 @@ export function ShowcaseDossier({
   const lateCount = classified.filter(({ timing }) => timing === "late").length;
   const hindsightCount = classified.filter(({ timing }) => timing === "hindsight").length;
   const undatedCount = classified.filter(({ timing }) => timing === "undated").length;
+  // Events after the playback date stay hidden until the reader asks to see them.
+  const visible = revealed ? classified : classified.filter(({ timing }) => timing !== "hindsight");
+  const questions = [...company.open_questions, ...missingProofQuestions(visible)];
+  const showClosureTag = company.closure_case && (revealed || hindsightCount === 0);
 
   return (
     <section
@@ -131,7 +159,7 @@ export function ShowcaseDossier({
             <h2>
               What was knowable by {formatDate(playback)} <TierBadge tier="ai_checked" compact />
             </h2>
-            {company.closure_case && (
+            {showClosureTag && (
               <span className="vee-tag vee-tag-neutral">Verified closure case</span>
             )}
           </div>
@@ -170,7 +198,7 @@ export function ShowcaseDossier({
             </h2>
           </div>
           <ul className="vee-dossier-questions">
-            {company.open_questions.map((question) => (
+            {questions.map((question) => (
               <li key={question}>{question}</li>
             ))}
           </ul>
@@ -188,7 +216,7 @@ export function ShowcaseDossier({
           </span>
         </div>
         <ol className="vee-dossier-timeline">
-          {classified.map(({ event, timing }) => (
+          {visible.map(({ event, timing }) => (
             <li key={event.event_id} className={`vee-dossier-event timing-${timing}`}>
               <span className="vee-dossier-dot" aria-hidden="true" />
               <div className="vee-dossier-event-body">
@@ -232,6 +260,18 @@ export function ShowcaseDossier({
             </li>
           ))}
         </ol>
+        {hindsightCount > 0 && (
+          <button
+            type="button"
+            className="vee-dossier-reveal"
+            aria-pressed={revealed}
+            onClick={() => setRevealed((value) => !value)}
+          >
+            {revealed
+              ? `Hide what happened after ${formatDate(playback)}`
+              : `Reveal what happened next (${hindsightCount} ${hindsightCount === 1 ? "event" : "events"})`}
+          </button>
+        )}
         <details className="vee-dossier-method">
           <summary>Show method &amp; source record</summary>
           <div className="vee-dossier-method-body">
@@ -243,7 +283,7 @@ export function ShowcaseDossier({
               {company.origin_source.passage ? ` · ${company.origin_source.passage}` : ""}
             </span>
             <ul className="vee-dossier-record-list">
-              {company.events.map((event) => (
+              {visible.map(({ event }) => (
                 <li key={`rec-${event.event_id}`}>
                   <code>{event.event_id}</code> · {event.origin} ·{" "}
                   {event.date_basis ? textValue(event.date_basis) : "basis unspecified"} ·{" "}
@@ -258,6 +298,17 @@ export function ShowcaseDossier({
             </ul>
           </div>
         </details>
+        <p className="vee-dossier-correction">
+          Is something here wrong or out of date?{" "}
+          <a href={correctionHref(company)} target="_blank" rel="noreferrer">
+            Request a correction
+          </a>{" "}
+          or read the{" "}
+          <a href={DATA_USE_URL} target="_blank" rel="noreferrer">
+            correction and removal policy
+          </a>
+          .
+        </p>
       </section>
     </section>
   );
@@ -285,6 +336,11 @@ export function ShowcaseStandaloneProfile({
   const knownCount = company.events.filter(
     (event) => timingOf(event, effectivePlayback) === "known",
   ).length;
+  const shownByDefault = company.events
+    .map((event) => ({ event, timing: timingOf(event, effectivePlayback) }))
+    .filter(({ timing }) => timing !== "hindsight");
+  const questionCount =
+    company.open_questions.length + missingProofQuestions(shownByDefault).length;
 
   return (
     <>
@@ -325,7 +381,7 @@ export function ShowcaseStandaloneProfile({
             value: `${company.stats.proof_backed_events} of ${company.stats.total_events}`,
           },
           { name: "Knowable by playback", value: `${knownCount}` },
-          { name: "Open questions", value: `${company.open_questions.length}` },
+          { name: "Open questions", value: `${questionCount}` },
         ]}
       />
 

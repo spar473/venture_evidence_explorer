@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 import sys
 import tempfile
 from pathlib import Path
@@ -19,7 +20,7 @@ from backend.retrieval import compare
 
 
 def snapshot(db):
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         tables = [
             r[0]
             for r in conn.execute(
@@ -46,7 +47,7 @@ def main():
         db = Path(temporary) / 'pilot.sqlite'
         load_seed(db)
         baseline = snapshot(db)
-        with connect(db) as conn:
+        with closing(connect(db)) as conn, conn:
             before_signature = signature(compare(conn, query='clinical images software surgical planning'))
         before_bytes = hashlib.sha256(db.read_bytes()).hexdigest()
         dry_run_research(args.packet, db_path=db, as_of=args.as_of)
@@ -57,7 +58,7 @@ def main():
         for table, rows in baseline.items():
             if not table.startswith('research_'):
                 assert imported[table] == rows, 'Original table changed: ' + table
-        with connect(db) as conn:
+        with closing(connect(db)) as conn, conn:
             packet = get_research_packet(conn)
             assert packet == original, 'Research graph lost or changed fields'
             assert signature(compare(conn, query='clinical images software surgical planning')) == before_signature

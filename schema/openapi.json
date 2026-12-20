@@ -7783,6 +7783,10 @@
           "conditional_follow_on_moic": {
             "$ref": "#/components/schemas/SandboxConditionalMoic"
           },
+          "conditional_moic_mean": {
+            "title": "Conditional Moic Mean",
+            "type": "number"
+          },
           "effective_sample_size": {
             "title": "Effective Sample Size",
             "type": "number"
@@ -7806,10 +7810,6 @@
             ],
             "title": "Macro Regime",
             "type": "string"
-          },
-          "marginal_moic": {
-            "title": "Marginal Moic",
-            "type": "number"
           },
           "max_similarity": {
             "title": "Max Similarity",
@@ -7921,7 +7921,7 @@
           "p_series_a_from_today",
           "conditional_follow_on_moic",
           "extrapolation_warning",
-          "marginal_moic",
+          "conditional_moic_mean",
           "signal",
           "signal_rationale",
           "reason_codes",

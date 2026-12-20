@@ -15,6 +15,8 @@ The strict NZ track cannot show forecasts until its evidence gate passes. The Sa
 
 - The generator (`scripts/generate_sandbox_data.py`) is tuned so the leave-one-out ROC-AUC, Brier skill, loss rate and median TVPI land in preset ranges. These appear in the UI as an **engine self-check**. They show the code is self-consistent, not that it predicts anything.
 - The reserve optimiser's lift is computed in-sample on five invented companies under the model's own assumptions.
+- **Landmark-conditional prior.** The starting rates describe the full 36 months from the seed round. At a later landmark L, the forecast covers only the remaining window (L, 36], so the prior is converted under a constant-hazard assumption. The chance of staying operating becomes `p_operating ** ((36 - L) / 36)`, and the rest splits between Series A and closure in the original ratio. At L = 0 nothing changes. At L = 30 the Series A prior falls from 24% to about 6%. This conversion is itself an assumption.
+- **Prior-only states.** When no close peer had a Series A or closure event in the remaining window, that state's odds come from the prior alone. The support warning then fires, the interval is labelled an assumption range rather than a 90% interval, and the reserve signal cannot be FOLLOW-ON.
 - Parameter provenance is in [`data/sandbox_params.sources.json`](../data/sandbox_params.sources.json). At the time of writing no parameter is fully `sourced`. The 24 percent Series A prior is an unverified citation (the cited page could not be fetched, and its horizon is unclear). The other priors, the market tilts and the exit tree are assumptions. A test fails if any parameter group lacks a status.
 
 ## Reproduce

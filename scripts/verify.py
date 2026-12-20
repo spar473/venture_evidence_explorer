@@ -4,13 +4,14 @@
 import copy
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 from pathlib import Path
 from bootstrap import TABLES, load_seed
 
 
 def counts(db):
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         return {t: conn.execute("SELECT COUNT(*) FROM " + t).fetchone()[0] for t in (*TABLES, "imports")}
 
 
@@ -22,7 +23,7 @@ def main():
         assert first["ventures"] == 10 and first["awards"] == 7 and first["sources"] == 7
         load_seed(db)
         assert counts(db) == first, "Repeat import created duplicates"
-        with sqlite3.connect(db) as conn:
+        with closing(sqlite3.connect(db)) as conn, conn:
             assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
             assert not conn.execute("PRAGMA foreign_key_check").fetchall()
             assert (

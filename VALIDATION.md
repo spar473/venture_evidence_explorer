@@ -1,5 +1,7 @@
 # Validation
 
+> **Archived snapshot (21–22 November 2026).** The local results below predate the Portfolio Sandbox, the showcase dossiers and the Windows CI job, and their test counts are out of date. For current results, use the latest green run of `.github/workflows/checks.yml` and the [CHANGELOG](docs/CHANGELOG.md).
+
 Current record, refreshed on 2026-11-21 after the pre-demo polish sprint. CI is the source of truth: every pull request and every push to `main` runs the workflow in `.github/workflows/checks.yml`. The original 17 November release record is kept in [docs/archive/VALIDATION-2026-11-17.md](docs/archive/VALIDATION-2026-11-17.md).
 
 ## 22 November 2026 · Pre-demo cleanup verification

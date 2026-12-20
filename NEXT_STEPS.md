@@ -43,6 +43,6 @@ Use `scripts/audit_backtest_coverage.py --require-gate` before enabling the stri
 ## Not planned
 
 - Lowering comps thresholds or widening the 90-day contemporaneous window.
-- Showing any rate, probability or "early signal" for a real company before the gate passes. Figures on the invented Sandbox companies are allowed only when labelled SYNTHETIC (decision 12).
+- Showing any rate, probability or "early signal" for a real company before the gate passes. Figures on the invented Sandbox companies are allowed only when labelled SIMULATED (decision 12).
 - Bulk imports from paid databases.
 - An LLM summarisation layer without witness dates and locators.
