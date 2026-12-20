@@ -70,7 +70,7 @@ export function FundRollupView({
             closure: forecast.state_estimates.closure ?? 0,
             operating: forecast.state_estimates.operating ?? 0,
           },
-          marginal_moic: forecast.marginal_moic,
+          conditional_moic_mean: forecast.conditional_moic_mean,
           signal: forecast.signal as ReserveSignal,
         },
         reasonCodes: forecast.reason_codes,
@@ -141,7 +141,7 @@ export function FundRollupView({
     () =>
       [...entries].sort(
         (a, b) =>
-          b.forecast.marginal_moic - a.forecast.marginal_moic ||
+          b.forecast.conditional_moic_mean - a.forecast.conditional_moic_mean ||
           a.company.company_id.localeCompare(b.company.company_id),
       ),
     [entries],
@@ -318,7 +318,7 @@ export function FundRollupView({
             role="group"
             aria-label="Fund scenario tilt stress test"
           >
-            <span className="vee-sb-regime-label">Scenario Tilt (PitchBook/Carta calibration)</span>
+            <span className="vee-sb-regime-label">Scenario Tilt (illustrative assumption)</span>
             <div className="vee-sb-regime-buttons">
               {(
                 [
@@ -821,7 +821,7 @@ export function FundRollupView({
                     {forecast.signal}
                   </span>
                   <span className="vee-sb-alloc-metrics">
-                    Cond. MOIC <strong>{forecast.marginal_moic.toFixed(2)}x</strong> ·{" "}
+                    Cond. MOIC <strong>{forecast.conditional_moic_mean.toFixed(2)}x</strong> ·{" "}
                     {formatProbWhole(forecast.state_estimates.outcome)} A+ ·{" "}
                     {formatProbWhole(forecast.state_estimates.closure)} Closed
                     {pricedOut ? ` · $${company.deal_terms.next_post_money_m}M post` : ""}

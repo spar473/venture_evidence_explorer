@@ -57,7 +57,7 @@
     "different_field_threshold": 0.5
   },
   "survival": {
-    "source": "Carta State of Private Markets 2022 Seed Cohort 36m benchmark (24% Series A+, 36% still operating at seed, 40% closed/inactive)",
+    "source": "Assumption (see sandbox_params.sources.json): 24% Series A+ is an unverified citation of a Carta 2022 seed-cohort figure whose horizon is unconfirmed; 36% still operating and 40% closed are assumptions that fill the remainder",
     "horizon_months": 36.0,
     "prior_rates": {
       "outcome": 0.24,
@@ -76,7 +76,7 @@
     "min_risk_set_size": 4
   },
   "scenario_tilts": {
-    "source": "PitchBook/Carta 2021-2024 Seed-to-Series-A step-up & graduation dispersion calibration",
+    "source": "Illustrative assumption (see sandbox_params.sources.json): no source confirms these stress multipliers",
     "tilts": {
       "normal": {
         "label": "Baseline (1.0x)",
@@ -96,7 +96,7 @@
     }
   },
   "follow_on_economics": {
-    "source": "Carta/Correlation Ventures Series A follow-on exit outcome tree with ANZ valuation bands and post-A dilution",
+    "source": "Assumption (see sandbox_params.sources.json): post-Series A exit tree, Pareto tail, valuation caps, dilution and time to exit are unsourced modelling inputs",
     "post_series_a_probs": {
       "breakout": 0.36,
       "modest_exit": 0.44,
@@ -126,7 +126,7 @@
     "valuation_stretch_post_money_m": 25.0
   },
   "fund_monte_carlo": {
-    "source": "Correlated Gaussian copula (rho=0.35) + right-truncated Pareto (alpha=1.45, $5B / 100x cap) calibrated to seed fund 15-25% loss rate and 1.5-1.9x median TVPI",
+    "source": "Assumption (see sandbox_params.sources.json): correlated Gaussian copula (rho=0.35) and right-truncated Pareto (alpha=1.45, $5B / 100x cap); values are unsourced modelling inputs, tuned so the simulated fund lands near a 15-25% loss rate and 1.5-1.9x median TVPI",
     "trials": 2000,
     "seed": 2026,
     "reserve_pool_m": 5.0,

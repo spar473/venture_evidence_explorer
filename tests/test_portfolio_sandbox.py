@@ -10,11 +10,12 @@ from backend.portfolio_sandbox import (
     VERSION,
     _build_fund_trial_matrix,
     apply_scenario_tilt,
-    compute_marginal_moic,
+    compute_conditional_moic,
     compute_quarterly_drift,
     confidence_adjusted_similarity,
     equal_pro_rata_allocations,
     field_score_b2,
+    landmark_conditional_prior,
     forecast_sandbox_snapshot,
     load_sandbox_dataset,
     log_age_similarity,
@@ -179,7 +180,7 @@ def test_landmarked_cif_and_prior_only_states():
         bootstrap_samples=80,
     )
     assert fc['risk_set_count'] == 4
-    assert fc['base_rates'] == pytest.approx(SANDBOX_PRIOR_RATES)
+    assert fc['base_rates'] == pytest.approx(landmark_conditional_prior(16.0))
     assert 'closed' in fc['prior_only_states']
     assert sum(fc['state_estimates'].values()) == pytest.approx(1.0)
     floor_comp = next(c for c in fc['comps'] if c['role'] == 'floor')
@@ -209,7 +210,7 @@ def test_subject_arr_fan_and_conditional_moic_and_reason_codes():
         'v_high_m': 102.0,
         'v_mid_m': 22.0,
     }
-    moic = compute_marginal_moic(priced_out_terms, seed=42)
+    moic = compute_conditional_moic(priced_out_terms, seed=42)
     assert 0.0 <= moic['p10'] <= moic['p50'] <= moic['p90']
     assert moic['mean'] > 0.0
     sig, rationale, codes = reserve_signal(
@@ -320,8 +321,16 @@ def test_fund_mc_requires_entry_post_and_crn_optimizer():
             {'quarter': '2026-Q4', 'arr_m': 0.85, 'snapshot': _make_comp('q4', burn=1.3)['snapshot']},
         ],
     }
-    drift = compute_quarterly_drift(company_stub, [_make_comp('c1'), _make_comp('c2'), _make_comp('c3')])
-    assert drift is not None and drift['delta_outcome'] >= 0.0
+    drift_comps = [_make_comp('c1'), _make_comp('c2'), _make_comp('c3')]
+    drift = compute_quarterly_drift(company_stub, drift_comps)
+    assert drift is not None
+    # Drift mixes the KPI change with three more months elapsed (a smaller remaining window).
+    # Holding the clock fixed isolates the KPI effect: the better quarter must not lower the odds.
+    same_clock = [
+        forecast_sandbox_snapshot(q['snapshot'], drift_comps, company_stub['deal_terms'], landmark_month=16.0)
+        for q in company_stub['quarters']
+    ]
+    assert same_clock[1]['state_estimates']['outcome'] >= same_clock[0]['state_estimates']['outcome']
 
 
 def test_calibrated_sandbox_dataset_loo_and_fund_mc_envelopes():
@@ -518,3 +527,52 @@ def test_invariant_prior_only_states_have_non_degenerate_90_interval():
     assert 'closed' in fc['prior_only_states']
     c_lo, c_hi = fc['state_intervals_90']['closure']
     assert (c_hi - c_lo) > 0.05
+
+
+def test_landmark_conditional_prior_moves_mass_to_operating_as_window_shrinks():
+    assert landmark_conditional_prior(0.0) == SANDBOX_PRIOR_RATES
+    previous = landmark_conditional_prior(0.0)
+    for landmark in (6.0, 12.0, 18.0, 24.0, 30.0, 35.0):
+        prior = landmark_conditional_prior(landmark)
+        assert sum(prior.values()) == pytest.approx(1.0)
+        assert prior['outcome'] < previous['outcome']
+        assert prior['closure'] < previous['closure']
+        assert prior['operating'] > previous['operating']
+        assert prior['outcome'] / prior['closure'] == pytest.approx(
+            SANDBOX_PRIOR_RATES['outcome'] / SANDBOX_PRIOR_RATES['closure']
+        )
+        previous = prior
+    at_30 = landmark_conditional_prior(30.0)
+    stay = SANDBOX_PRIOR_RATES['operating'] ** (6.0 / 36.0)
+    assert at_30['operating'] == pytest.approx(stay)
+    assert at_30['outcome'] < 0.07
+    assert landmark_conditional_prior(36.0) == pytest.approx({'outcome': 0.0, 'operating': 1.0, 'closure': 0.0})
+
+
+def test_prior_only_event_state_warns_and_blocks_follow_on():
+    strong_pool = [_make_comp(f'w{i}', cause='outcome', event_month=20.0 + i, rank=4) for i in range(8)] + [
+        _make_comp(f'op{i}', cause='censored', event_month=36.0, rank=2) for i in range(4)
+    ]
+    deal_terms = {
+        'initial_check_m': 0.75,
+        'entry_post_money_m': 6.0,
+        'follow_on_check_m': 1.5,
+        'next_post_money_m': 16.0,
+        'future_dilution': 0.2,
+        'v_high_m': 60.0,
+        'v_mid_m': 20.0,
+    }
+    fc = forecast_sandbox_snapshot(
+        _make_comp('subj')['snapshot'], strong_pool, deal_terms, landmark_month=12.0, bootstrap_samples=40
+    )
+    assert fc['prior_only_states'] == ['closed']
+    warning = fc['extrapolation_warning']
+    assert warning['active']
+    assert any('No close peer had a closure event' in reason for reason in warning['reasons'])
+    assert fc['signal'] != 'FOLLOW-ON'
+
+    states = {'outcome': 0.6, 'closure': 0.05, 'operating': 0.35}
+    moic = {'mean': 9.0}
+    calm = {'active': False, 'reasons': []}
+    assert reserve_signal(states, moic, deal_terms, calm)[0] == 'FOLLOW-ON'
+    assert reserve_signal(states, moic, deal_terms, calm, prior_only_states=['operating'])[0] == 'HOLD'

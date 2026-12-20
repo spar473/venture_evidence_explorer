@@ -474,7 +474,7 @@ def weighted_cif_3state(
 
 
 def apply_scenario_tilt(states: Mapping[str, float], macro_regime: MacroRegime) -> dict[str, float]:
-    """Apply PitchBook/Carta-calibrated Scenario Tilt multipliers and renormalize to the simplex."""
+    """Apply the assumed (unsourced, illustrative) Scenario Tilt multipliers and renormalize to the simplex."""
     m_out, m_clo = MACRO_REGIME_MULTIPLIERS[macro_regime]
     out = max(0.0, float(states['outcome'])) * m_out
     clo = max(0.0, float(states['closure'])) * m_clo
@@ -502,7 +502,7 @@ def compute_cohort_base_rates(
     return cif['outcome'], cif['closure']
 
 
-def compute_marginal_moic(
+def compute_conditional_moic(
     deal_terms: Mapping[str, Any],
     *,
     seed: int = SANDBOX_SEED,
@@ -571,6 +571,9 @@ def compute_marginal_moic(
             'write_off': q_writeoff,
         },
     }
+
+
+PRIOR_ONLY_EVENT_LABELS = {'series_a': 'Series A', 'closed': 'closure'}
 
 
 def reserve_signal(
@@ -656,7 +659,7 @@ def reserve_signal(
                 'category': 'valuation',
                 'polarity': 'negative',
                 'label': f'Priced out at ${next_post:g}M post',
-                'detail': f'${next_post:g}M Series A post-money exceeds ${stretch_post:g}M ANZ discipline cap and compresses upside.',
+                'detail': f'${next_post:g}M Series A post-money exceeds ${stretch_post:g}M valuation stretch threshold (assumption) and compresses upside.',
             }
         )
     if dilution > max_dil or follow_own < min_own:
@@ -686,7 +689,7 @@ def reserve_signal(
                 'category': 'support',
                 'polarity': 'warning',
                 'label': 'Prior-only outcome state',
-                'detail': f'Zero close peer events in ({", ".join(prior_only_states)}); anchored to Carta 2022 prior.',
+                'detail': f'Zero close peer events in ({", ".join(prior_only_states)}); anchored to the assumed prior (unverified Carta citation).',
             }
         )
 
@@ -699,7 +702,7 @@ def reserve_signal(
             rationale = f'Conditional Series A MOIC ({mean_moic:.2f}x) sits below the {floor_moic:.2f}x hurdle.'
         return 'WATCHLIST', rationale, reason_codes
 
-    if extrapolation_warning.get('active'):
+    if extrapolation_warning.get('active') or prior_only_states:
         return (
             'HOLD',
             'Profile sits outside close historical support; hold follow-on decision until peer evidence thickens.',
@@ -906,6 +909,39 @@ def _select_primary_comps(
     return selected, relaxed
 
 
+def landmark_conditional_prior(
+    landmark_month: float,
+    horizon: float = SANDBOX_HORIZON,
+    rates: Mapping[str, float] | None = None,
+) -> dict[str, float]:
+    """Prior for the remaining window (L, H], given the company is still operating at month L.
+
+    The register's prior rates are cumulative incidences over (0, H] measured from the seed round.
+    Reusing them unchanged at a late landmark claims as much Series A and closure mass in the last
+    few months as over the whole window. Assuming constant cause-specific hazards over (0, H], the
+    chance of staying operating through the remaining window is p_op ** ((H - L) / H), and the event
+    mass splits between Series A and closure in the same ratio as at L = 0. At L = 0 the rates are
+    returned unchanged; as L approaches H, all mass moves to operating (nothing left to happen).
+    """
+    base = SANDBOX_PRIOR_RATES if rates is None else rates
+    p_out = float(base['outcome'])
+    p_op = float(base['operating'])
+    p_clo = float(base['closure'])
+    if landmark_month <= 0.0 or horizon <= 0.0:
+        return {'outcome': p_out, 'operating': p_op, 'closure': p_clo}
+    remaining = max(0.0, (horizon - landmark_month) / horizon)
+    stay = p_op**remaining
+    event_mass = 1.0 - stay
+    event_total = p_out + p_clo
+    if event_total <= 0.0:
+        return {'outcome': 0.0, 'operating': 1.0, 'closure': 0.0}
+    return {
+        'outcome': event_mass * p_out / event_total,
+        'operating': stay,
+        'closure': event_mass * p_clo / event_total,
+    }
+
+
 def forecast_sandbox_snapshot(
     subject_snapshot: B2Snapshot,
     comps: Sequence[Mapping[str, Any]],
@@ -922,9 +958,10 @@ def forecast_sandbox_snapshot(
     seed: int = SANDBOX_SEED,
 ) -> dict[str, Any]:
     """Run full v2 landmarked sandbox forecast with Dirichlet bootstrap and subject ARR fan."""
-    prior_out = SANDBOX_PRIOR_RATES['outcome']
-    prior_op = SANDBOX_PRIOR_RATES['operating']
-    prior_clo = SANDBOX_PRIOR_RATES['closure']
+    prior = landmark_conditional_prior(landmark_month, horizon)
+    prior_out = prior['outcome']
+    prior_op = prior['operating']
+    prior_clo = prior['closure']
 
     risk_set = [comp for comp in comps if float(comp['event_month']) > landmark_month]
     scored: list[dict[str, Any]] = []
@@ -1061,6 +1098,12 @@ def forecast_sandbox_snapshot(
         reasons.append(
             f'Fewer than {SANDBOX_NAMED_COMP_MIN_COUNT} landmarked peers clear {round_half_up(SANDBOX_NAMED_COMP_MIN_SIMILARITY * 100)}% similarity.'
         )
+    unsupported_events = [PRIOR_ONLY_EVENT_LABELS[s] for s in prior_only_states if s in PRIOR_ONLY_EVENT_LABELS]
+    if unsupported_events:
+        reasons.append(
+            f'No close peer had a {" or ".join(unsupported_events)} event in '
+            f'(+{round_half_up(landmark_month)}m, +{round_half_up(horizon)}m]; those odds come from the assumed prior alone.'
+        )
 
     extrapolation_warning = {
         'active': len(reasons) > 0,
@@ -1071,7 +1114,7 @@ def forecast_sandbox_snapshot(
         'min_effective_sample_size': SANDBOX_MIN_N_EFF,
         'relaxed_named_comps': relaxed_named_comps,
     }
-    conditional_moic = compute_marginal_moic(deal_terms, seed=seed)
+    conditional_moic = compute_conditional_moic(deal_terms, seed=seed)
     expected_moic = float(conditional_moic['mean'])
     signal, rationale, reason_codes = reserve_signal(
         state_estimates,
@@ -1098,7 +1141,7 @@ def forecast_sandbox_snapshot(
         'p_series_a_from_today': state_estimates['outcome'],
         'conditional_follow_on_moic': conditional_moic,
         'extrapolation_warning': extrapolation_warning,
-        'marginal_moic': expected_moic,
+        'conditional_moic_mean': expected_moic,
         'signal': signal,
         'signal_rationale': rationale,
         'reason_codes': reason_codes,
@@ -1179,7 +1222,7 @@ def compute_quarterly_drift(
         'current_quarter': curr_q['quarter'],
         'delta_outcome': curr_forecast['state_estimates']['outcome'] - prev_forecast['state_estimates']['outcome'],
         'delta_closure': curr_forecast['state_estimates']['closure'] - prev_forecast['state_estimates']['closure'],
-        'delta_moic': curr_forecast['marginal_moic'] - prev_forecast['marginal_moic'],
+        'delta_moic': curr_forecast['conditional_moic_mean'] - prev_forecast['conditional_moic_mean'],
         'driver_summary': _drift_driver(prev_q['snapshot'], curr_q['snapshot']),
     }
 

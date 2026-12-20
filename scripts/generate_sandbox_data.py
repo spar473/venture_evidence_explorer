@@ -990,7 +990,7 @@ def generate_dataset() -> dict[str, Any]:
 
 def main() -> None:
     dataset = generate_dataset()
-    SANDBOX_DATA_PATH.write_text(json.dumps(dataset, indent=2) + '\n', encoding='utf-8')
+    SANDBOX_DATA_PATH.write_text(json.dumps(dataset, indent=2) + '\n', encoding='utf-8', newline='\n')
     sandbox_payload.cache_clear()
     payload = sandbox_payload(SANDBOX_DATA_PATH)
     loo: dict[str, Any] = payload['backtest_metrics']

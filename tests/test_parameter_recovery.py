@@ -22,3 +22,19 @@ def test_parameter_recovery_shrinks_error_with_sample_size():
     assert large['rmse_estimator'] < small['rmse_estimator']
     md = module.render_markdown(report)
     assert 'known simulated truth' in md
+
+
+def test_parameter_recovery_reports_mcse_and_narrative_matches_table():
+    module = load_study()
+    report = module.run_study(sizes=(32, 150), replicates=12, seed=99)
+    for row in report['results']:
+        assert row['bias_mcse'] > 0
+        assert row['rmse_estimator_mcse'] > 0
+        assert 0 <= row['interval_90_coverage_mcse'] <= 0.5
+    md = module.render_markdown(report)
+    assert 'Monte Carlo standard errors' in md
+    small, large = report['results']
+    if large['rmse_estimator'] < small['rmse_estimator']:
+        assert 'falling at every step' in md
+    assert 'Notice how small samples' not in md
+    assert module.DEFAULT_REPLICATES >= 400

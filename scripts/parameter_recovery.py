@@ -23,7 +23,8 @@ sys.path.insert(0, str(ROOT))
 from backend.precedent_outlook import FollowUpPeer, estimate_outlook, weighted_cif
 
 DEFAULT_SIZES = (32, 55, 150, 500)
-DEFAULT_REPLICATES = 40
+DEFAULT_REPLICATES = 400
+NOMINAL_COVERAGE = 0.90
 HORIZON = 36.0
 TRUE_OUTCOME_RATE = 0.018
 TRUE_CLOSURE_RATE = 0.013
@@ -57,6 +58,70 @@ def simulate_cohort(rng: Random, n: int, h_outcome: float = TRUE_OUTCOME_RATE) -
     return peers
 
 
+def _sd(values: list[float]) -> float:
+    if len(values) < 2:
+        return 0.0
+    mean = sum(values) / len(values)
+    return math.sqrt(sum((v - mean) ** 2 for v in values) / (len(values) - 1))
+
+
+def _reading(report: dict[str, Any]) -> list[str]:
+    """Narrative bullets computed from the table, so the prose cannot contradict the numbers."""
+    rows = [r for r in report['results'] if r['replicates_fitted']]
+    if not rows:
+        return ['- No replicate produced a fitted estimate.']
+    first, last = rows[0], rows[-1]
+    rmses = [r['rmse_estimator'] for r in rows]
+    monotone = all(a > b for a, b in zip(rmses, rmses[1:]))
+    bullets = [
+        f'- **RMSE** goes from `{first["rmse_estimator"]:.4f}` at n = {first["n"]} to '
+        f'`{last["rmse_estimator"]:.4f}` at n = {last["n"]}'
+        + (', falling at every step.' if monotone else ', but not at every step; see the table.')
+    ]
+    biased = [r for r in rows if abs(r['bias']) > 2.0 * r['bias_mcse']]
+    if biased:
+        bullets.append(
+            '- **Bias** is more than two Monte Carlo standard errors from zero at '
+            + ', '.join(f'n = {r["n"]} ({r["bias"]:+.4f})' for r in biased)
+            + '. The shrinkage prior pulls small samples toward it.'
+        )
+    else:
+        bullets.append('- **Bias** is within two Monte Carlo standard errors of zero at every n.')
+    nominal = f'{NOMINAL_COVERAGE * 100:.0f}%'
+    under = [r for r in rows if r['interval_90_coverage'] + 2.0 * r['interval_90_coverage_mcse'] < NOMINAL_COVERAGE]
+    over = [r for r in rows if r['interval_90_coverage'] - 2.0 * r['interval_90_coverage_mcse'] > NOMINAL_COVERAGE]
+    if under:
+        bullets.append(
+            f'- **90% interval coverage** is below the nominal {nominal}, by more than two standard errors, at '
+            + ', '.join(f'n = {r["n"]} ({r["interval_90_coverage"] * 100:.0f}%)' for r in under)
+            + '. Read those intervals as too narrow.'
+        )
+    if over:
+        bullets.append(
+            f'- **90% interval coverage** is above the nominal {nominal} at '
+            + ', '.join(f'n = {r["n"]} ({r["interval_90_coverage"] * 100:.0f}%)' for r in over)
+            + '. Those intervals are conservative.'
+        )
+    if not under and not over:
+        bullets.append(f'- **90% interval coverage** is within two standard errors of {nominal} at every n.')
+    beats = [r['n'] for r in rows if r['beats_unweighted_cif']]
+    bullets.append(
+        f'- **Against the plain unweighted CIF**, the estimator has lower RMSE at {len(beats)} of {len(rows)} sizes'
+        + (f' (n = {", ".join(str(n) for n in beats)}).' if beats else '.')
+        + ' Similarities here are random and unrelated to outcomes, so weighting cannot help; any gain comes from'
+        ' shrinkage.'
+    )
+    bullets.append(
+        '- **Scope.** This exercises `backend/precedent_outlook.estimate_outlook` (sum-of-weights shrinkage), not the'
+        ' Portfolio Sandbox engine in `backend/portfolio_sandbox.py`.'
+    )
+    bullets.append(
+        '- **No predictive claim:** generated hazards are stationary and independent; real venture cohorts have'
+        ' clustering, regime shifts and informative censoring.'
+    )
+    return bullets
+
+
 def run_study(
     sizes: tuple[int, ...] = DEFAULT_SIZES,
     replicates: int = DEFAULT_REPLICATES,
@@ -87,10 +152,16 @@ def run_study(
                 covered += 1
         k = len(estimates)
         bias = sum(e - truth for e in estimates) / k if k else 0.0
-        rmse = math.sqrt(sum((e - truth) ** 2 for e in estimates) / k) if k else 0.0
+        sq_err = [(e - truth) ** 2 for e in estimates]
+        mse = sum(sq_err) / k if k else 0.0
+        rmse = math.sqrt(mse)
         raw_rmse = math.sqrt(sum((e - truth) ** 2 for e in raw_cifs) / k) if k else 0.0
         coverage = covered / k if k else 0.0
         mean_width = sum(widths) / k if k else 0.0
+        # Monte Carlo standard errors: these say how much the table itself would move with another seed.
+        bias_se = _sd([e - truth for e in estimates]) / math.sqrt(k) if k > 1 else 0.0
+        rmse_se = (_sd(sq_err) / math.sqrt(k)) / (2.0 * rmse) if k > 1 and rmse > 0 else 0.0
+        coverage_se = math.sqrt(coverage * (1.0 - coverage) / k) if k else 0.0
         rows.append(
             {
                 'n': n,
@@ -100,10 +171,13 @@ def run_study(
                 'true_36m_cif': round(truth, 4),
                 'mean_estimate': round(sum(estimates) / k, 4) if k else None,
                 'bias': round(bias, 4),
+                'bias_mcse': round(bias_se, 4),
                 'rmse_estimator': round(rmse, 4),
+                'rmse_estimator_mcse': round(rmse_se, 4),
                 'rmse_unweighted_cif': round(raw_rmse, 4),
                 'beats_unweighted_cif': rmse < raw_rmse if k else False,
                 'interval_90_coverage': round(coverage, 4),
+                'interval_90_coverage_mcse': round(coverage_se, 4),
                 'mean_interval_90_width': round(mean_width, 4),
             }
         )
@@ -143,27 +217,23 @@ def render_markdown(report: dict[str, Any]) -> str:
         f'exit `{report["true_hazards"]["exit"]}`, '
         f'censoring `{report["true_hazards"]["censoring"]}`',
         '',
-        '| n | Fitted | Mean est. | Bias | Estimator RMSE | Unweighted CIF RMSE | 90% CI coverage | Mean 90% width |',
+        'Values in brackets are Monte Carlo standard errors across replicates.',
+        '',
+        '| n | Fitted | Mean est. | Bias (MCSE) | Estimator RMSE (MCSE) | Unweighted CIF RMSE | 90% CI coverage (MCSE) | Mean 90% width |',
         '|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for row in report['results']:
+        if not row['replicates_fitted']:
+            lines.append(f'| {row["n"]} | 0/{row["replicates_attempted"]} | – | – | – | – | – | – |')
+            continue
         lines.append(
             f'| {row["n"]} | {row["replicates_fitted"]}/{row["replicates_attempted"]} '
-            f'| {row["mean_estimate"]:.4f} | {row["bias"]:+.4f} '
-            f'| {row["rmse_estimator"]:.4f} | {row["rmse_unweighted_cif"]:.4f} '
-            f'| {row["interval_90_coverage"] * 100:.0f}% | {row["mean_interval_90_width"]:.4f} |'
+            f'| {row["mean_estimate"]:.4f} | {row["bias"]:+.4f} ({row["bias_mcse"]:.4f}) '
+            f'| {row["rmse_estimator"]:.4f} ({row["rmse_estimator_mcse"]:.4f}) | {row["rmse_unweighted_cif"]:.4f} '
+            f'| {row["interval_90_coverage"] * 100:.1f}% ({row["interval_90_coverage_mcse"] * 100:.1f}) '
+            f'| {row["mean_interval_90_width"]:.4f} |'
         )
-    lines.extend(
-        [
-            '',
-            '## Reading the table',
-            '',
-            '- **Bias and RMSE** shrink as `n` grows, confirming the estimator converges toward the simulated truth.',
-            '- **90% CI coverage** should stay near 90%. Notice how small samples under- or over-cover relative to `n = 150` and `n = 500`, which motivates the bootstrap comparison planned in roadmap 4.4.',
-            '- **No predictive claim:** generated hazards are stationary and independent; real venture cohorts have clustering, regime shifts and informative censoring.',
-            '',
-        ]
-    )
+    lines.extend(['', '## Reading the table', '', *_reading(report), ''])
     return '\n'.join(lines)
 
 

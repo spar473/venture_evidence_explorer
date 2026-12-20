@@ -23,6 +23,8 @@ Run the checks relevant to your change. For a pull request, describe the behavio
 (cd frontend && VEE_PYTHON="$PWD/../.venv/bin/python" npx playwright test)
 ```
 
+On Windows the virtual environment's executables live in `.venv\Scripts`, so run `.venv\Scripts\pyright --pythonpath .venv\Scripts\python.exe`. Running `pyright` without `--pythonpath` and without an activated venv reports unresolved `fastapi` imports. The path is deliberately not in `pyrightconfig.json`, because CI installs into the runner's Python rather than a `.venv`.
+
 When the API contract changes, run `.venv/bin/python scripts/export_contract.py` to regenerate OpenAPI and the frontend types together. See the [API documentation](docs/research_api.md) and [architecture](docs/architecture.md).
 
 ## Build the GitHub Pages demo

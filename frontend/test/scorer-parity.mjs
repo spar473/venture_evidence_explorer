@@ -375,7 +375,7 @@ print(json.dumps({
         tsFc.p_series_a_from_today.toFixed(12),
         pyFc.p_series_a_from_today.toFixed(12),
       );
-      assert.equal(tsFc.marginal_moic.toFixed(12), pyFc.marginal_moic.toFixed(12));
+      assert.equal(tsFc.conditional_moic_mean.toFixed(12), pyFc.conditional_moic_mean.toFixed(12));
       for (const k of ["p10", "p50", "p90", "mean", "expected_years_to_exit"]) {
         assert.equal(
           tsFc.conditional_follow_on_moic[k].toFixed(12),

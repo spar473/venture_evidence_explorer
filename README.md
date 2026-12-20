@@ -41,7 +41,7 @@ For real companies the app shows sourced facts, dated timelines and cohort count
 ## Limits you should know about
 
 - **The evidence gate is locked.** The real cohort has 55 confirmed companies and 2 verified Series A outcomes within 36 months, against a requirement of 150 and 30. Until it passes, the app shows no forecast for any real company.
-- **No human has reviewed the facts yet.** The 72 strict fields were extracted and checked by automated tooling. Human review is pending.
+- **No independent human has reviewed the facts yet.** The 72 strict fields were proposed by AI and checked by automated tooling. The author re-opened every showcase source on 20 Dec; that is author review, not independent review. [Who made and checked each record](DATA_USE.md#who-made-and-checked-each-record).
 - **Few outcomes are known.** 33 of the 55 outcomes are unknown and 10 more are lost to follow-up. The Cohort view shows these rather than hiding them.
 - **Simulated figures are tuned.** The generator that creates the invented companies is set to land on preset values, so metrics such as ROC-AUC or Brier skill on that data check the code, not the method. Parameter sources and their status are in [the register](data/sandbox_params.sources.json). At the time of writing none is fully sourced.
 

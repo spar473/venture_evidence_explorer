@@ -2524,6 +2524,19 @@
   font-size: var(--text-xs);
   color: var(--c-accent);
 }
+.vee-dossier-correction {
+  margin-block-start: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--c-ink-muted);
+}
+.vee-dossier-reveal {
+  margin-block-start: var(--space-3);
+  color: var(--vee-blue);
+  font-weight: 650;
+  padding: 5px 9px;
+  font-size: 12px;
+  min-height: 31px;
+}
 .vee-dossier-method {
   margin-block-start: var(--space-3);
   padding-block-start: var(--space-3);
