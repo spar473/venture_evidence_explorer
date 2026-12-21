@@ -17,6 +17,7 @@ from .precedent_similarity_general import VOCABULARY, categorical_score
 
 SANDBOX_PARAMS_PATH = ROOT / 'data/sandbox_params.json'
 SANDBOX_DATA_PATH = ROOT / 'data/portfolio_sandbox.json'
+SANDBOX_RECOVERY_PATH = ROOT / 'data/sandbox_recovery_summary.json'
 
 
 def load_sandbox_params(path: Path = SANDBOX_PARAMS_PATH) -> dict[str, Any]:
@@ -1877,6 +1878,19 @@ def load_sandbox_dataset(path: Path = SANDBOX_DATA_PATH) -> dict[str, Any]:
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+def load_sandbox_recovery_summary(path: Path = SANDBOX_RECOVERY_PATH) -> dict[str, Any]:
+    """Load the compact parameter-recovery summary displayed in the Sandbox UI."""
+    raw = json.loads(path.read_text(encoding='utf-8'))
+    return {
+        'seed': int(raw['seed']),
+        'replicates': int(raw['replicates']),
+        'bootstrap_samples': int(raw['bootstrap_samples']),
+        'horizon_months': int(raw['horizon_months']),
+        'chosen_bootstrap_scheme': str(raw['chosen_bootstrap_scheme']),
+        'n32_highlights': raw['n32_highlights'],
+    }
+
+
 @lru_cache(maxsize=2)
 def sandbox_payload(path: Path = SANDBOX_DATA_PATH) -> dict[str, Any]:
     """Return the Portfolio Sandbox dataset, baseline v2 forecasts, LOO metrics, and fund benchmarks."""
@@ -1921,6 +1935,7 @@ def sandbox_payload(path: Path = SANDBOX_DATA_PATH) -> dict[str, Any]:
         'historical_comps': comps,
         'forecasts': forecasts,
         'backtest_metrics': compute_loo_backtest(comps),
+        'recovery_summary': load_sandbox_recovery_summary(),
         'fund_benchmarks': {
             'optimal_crn': {
                 'allocations': opt_alloc,
