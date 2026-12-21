@@ -1635,17 +1635,26 @@ export function requireEntryPostMoneyM(dealTerms: DealTerms): number {
   return val;
 }
 
+export type FundMcOverrides = {
+  rho?: number;
+  alpha?: number;
+  exit_cap_val_m?: number;
+  exit_cap_multiple?: number;
+  breakout_prob?: number;
+};
+
 function buildFundTrialMatrix(
   entries: readonly FundPortfolioEntry[],
   trials: number,
   seed: number,
+  overrides?: FundMcOverrides,
 ): { seedPayoffs: number[][]; followMults: number[][] } {
-  const rho = _MC.macro_correlation_rho;
+  const rho = overrides?.rho ?? _MC.macro_correlation_rho;
   const sqrtRho = Math.sqrt(rho);
   const sqrtOneMinusRho = Math.sqrt(1 - rho);
-  const alpha = _MC.pareto_alpha;
-  const exitCapVal = _MC.exit_cap_val_m;
-  const exitCapMult = _MC.exit_cap_multiple;
+  const alpha = overrides?.alpha ?? _MC.pareto_alpha;
+  const exitCapVal = overrides?.exit_cap_val_m ?? _MC.exit_cap_val_m;
+  const exitCapMult = overrides?.exit_cap_multiple ?? _MC.exit_cap_multiple;
   const dSeedToA = _MC.seed_to_series_a_dilution;
   const dSeedOp = _MC.seed_operating_dilution;
   const opMult = _MC.operating_exit_multiple_on_entry;
@@ -1653,8 +1662,11 @@ function buildFundTrialMatrix(
   const preCloLoss = _MC.pre_closure_bridge_loss_fraction;
   const opBridgeFrac = _MC.operating_bridge_deploy_fraction;
 
-  const qBreak = _ECON.post_series_a_probs.breakout;
-  const qModest = _ECON.post_series_a_probs.modest_exit;
+  const probs = resolveExitTreeProbs(
+    overrides?.breakout_prob !== undefined ? { breakout: overrides.breakout_prob } : undefined,
+  );
+  const qBreak = probs.breakout;
+  const qModest = probs.modest_exit;
   const floorRatio = _ECON.breakout_floor_ratio_of_v_high;
   const modestSd = _ECON.modest_exit_dispersion_log_sd;
   const modestDilFactor = _ECON.modest_exit_dilution_factor;
@@ -1827,6 +1839,8 @@ export function simulateFundTvpi(
     reservePoolM?: number;
     hurdleTvpi?: number;
     downsideTvpi?: number;
+    overrides?: FundMcOverrides;
+    includeBins?: boolean;
   } = {},
 ): FundSimulationResult {
   const trials = options.trials ?? FUND_MONTE_CARLO_TRIALS;
@@ -1834,7 +1848,13 @@ export function simulateFundTvpi(
   const reservePoolM = options.reservePoolM ?? FUND_RESERVE_POOL_M;
   const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
   const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
-  const { seedPayoffs, followMults } = buildFundTrialMatrix(entries, trials, seed);
+  const includeBins = options.includeBins ?? true;
+  const { seedPayoffs, followMults } = buildFundTrialMatrix(
+    entries,
+    trials,
+    seed,
+    options.overrides,
+  );
   return evaluateFundMatrix(
     entries,
     allocations,
@@ -1843,7 +1863,7 @@ export function simulateFundTvpi(
     reservePoolM,
     hurdleTvpi,
     downsideTvpi,
-    true,
+    includeBins,
   );
 }
 

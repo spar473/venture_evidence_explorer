@@ -11,6 +11,7 @@ from backend.portfolio_sandbox import (
     _build_fund_trial_matrix,
     apply_scenario_tilt,
     compute_conditional_moic,
+    compute_fund_sensitivity,
     compute_quarterly_drift,
     confidence_adjusted_similarity,
     equal_pro_rata_allocations,
@@ -621,3 +622,31 @@ def test_exit_tree_override_rebalances_and_updates_moic_and_signal():
         reserve_signal(base['state_estimates'], watch, kora['deal_terms'], base['extrapolation_warning'])[0]
         == 'WATCHLIST'
     )
+
+
+def test_fund_sensitivity_uses_shared_engine_and_renormalises_exit_tree():
+    payload = sandbox_payload()
+    entries = [{'company': c, 'forecast': payload['forecasts'][c['company_id']]} for c in payload['portfolio']]
+    alloc = payload['fund_benchmarks']['optimal_crn']['allocations']
+
+    rows = compute_fund_sensitivity(entries, alloc)
+    assert [row['id'] for row in rows] == ['breakout', 'rho', 'alpha', 'cap']
+
+    base = simulate_fund_tvpi(entries, alloc, trials=800, seed=2026, include_bins=False)
+    for row in rows:
+        assert row['base_tvpi'] == pytest.approx(base['p50_tvpi'], abs=1e-12)
+        assert row['base_downside'] == pytest.approx(base['prob_lt_1x'], abs=1e-12)
+
+    low_bo = simulate_fund_tvpi(
+        entries, alloc, trials=800, seed=2026, overrides={'breakout_prob': 0.26}, include_bins=False
+    )
+    high_bo = simulate_fund_tvpi(
+        entries, alloc, trials=800, seed=2026, overrides={'breakout_prob': 0.46}, include_bins=False
+    )
+    breakout_row = rows[0]
+    assert breakout_row['low_tvpi'] == pytest.approx(low_bo['p50_tvpi'], abs=1e-12)
+    assert breakout_row['high_tvpi'] == pytest.approx(high_bo['p50_tvpi'], abs=1e-12)
+    assert breakout_row['low_tvpi'] == pytest.approx(1.4446, abs=1e-3)
+    assert breakout_row['high_tvpi'] == pytest.approx(1.6153, abs=1e-3)
+    assert breakout_row['low_tvpi'] > 1.41
+    assert breakout_row['high_tvpi'] < 1.65

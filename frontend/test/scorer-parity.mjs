@@ -16,6 +16,7 @@ function resolvePython() {
   return "python";
 }
 
+import { computeFundSensitivity } from "../src/analytics-views/fund-sensitivity.ts";
 import { normaliseSnapshot, scoreScenario, selectPrimaryRoles } from "../src/analytics-views/scorer.ts";
 import {
   B2_VERSION,
@@ -616,4 +617,49 @@ print(json.dumps({
   });
   assert.equal(tsFc.conditional_moic_mean.toFixed(12), py.forecast_mean.toFixed(12));
   assert.equal(tsFc.signal, py.forecast_signal);
+});
+
+test("fund sensitivity tornado matches Python mirror to 12 decimals", () => {
+  const payload = JSON.parse(
+    readFileSync(new URL("../public/analytics-data/views/sandbox.json", import.meta.url), "utf-8"),
+  );
+  const entries = payload.portfolio.map((company) => ({
+    company,
+    forecast: payload.forecasts[company.company_id],
+  }));
+  const alloc = payload.fund_benchmarks.optimal_crn.allocations;
+  const tsRows = computeFundSensitivity(entries, alloc);
+
+  const pyExe = resolvePython();
+  const script = `
+import json, sys
+from backend.portfolio_sandbox import compute_fund_sensitivity, sandbox_payload
+p = sandbox_payload()
+entries = [{"company": c, "forecast": p["forecasts"][c["company_id"]]} for c in p["portfolio"]]
+alloc = p["fund_benchmarks"]["optimal_crn"]["allocations"]
+print(json.dumps(compute_fund_sensitivity(entries, alloc)))
+`;
+  const proc = spawnSync(pyExe, ["-c", script], { cwd: REPO_ROOT, encoding: "utf-8" });
+  assert.equal(proc.status, 0, proc.stderr);
+  const pyRows = JSON.parse(proc.stdout);
+
+  assert.deepEqual(
+    tsRows.map((row) => row.id),
+    pyRows.map((row) => row.id),
+  );
+  for (let i = 0; i < pyRows.length; i += 1) {
+    const ts = tsRows[i];
+    const py = pyRows[i];
+    for (const [tsKey, pyKey] of [
+      ["lowTvpi", "low_tvpi"],
+      ["highTvpi", "high_tvpi"],
+      ["baseTvpi", "base_tvpi"],
+      ["lowDownside", "low_downside"],
+      ["highDownside", "high_downside"],
+      ["baseDownside", "base_downside"],
+      ["spread", "spread"],
+    ]) {
+      assert.equal(ts[tsKey].toFixed(12), py[pyKey].toFixed(12), `${py.id}.${tsKey}`);
+    }
+  }
 });

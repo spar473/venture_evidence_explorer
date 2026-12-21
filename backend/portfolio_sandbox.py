@@ -1272,14 +1272,18 @@ def _build_fund_trial_matrix(
     entries: Sequence[Mapping[str, Any]],
     trials: int,
     seed: int,
+    overrides: Mapping[str, float] | None = None,
 ) -> tuple[list[list[float]], list[list[float]]]:
     """Generate correlated Gaussian copula + right-truncated Pareto trial payoffs."""
-    rho = float(_MC['macro_correlation_rho'])
+    ov = overrides or {}
+    rho = float(ov['rho']) if ov.get('rho') is not None else float(_MC['macro_correlation_rho'])
     sqrt_rho = math.sqrt(rho)
     sqrt_one_minus_rho = math.sqrt(1.0 - rho)
-    alpha = float(_MC['pareto_alpha'])
-    exit_cap_val = float(_MC['exit_cap_val_m'])
-    exit_cap_mult = float(_MC['exit_cap_multiple'])
+    alpha = float(ov['alpha']) if ov.get('alpha') is not None else float(_MC['pareto_alpha'])
+    exit_cap_val = float(ov['exit_cap_val_m']) if ov.get('exit_cap_val_m') is not None else float(_MC['exit_cap_val_m'])
+    exit_cap_mult = (
+        float(ov['exit_cap_multiple']) if ov.get('exit_cap_multiple') is not None else float(_MC['exit_cap_multiple'])
+    )
     d_seed_to_a = float(_MC['seed_to_series_a_dilution'])
     d_seed_op = float(_MC['seed_operating_dilution'])
     op_mult = float(_MC['operating_exit_multiple_on_entry'])
@@ -1287,9 +1291,10 @@ def _build_fund_trial_matrix(
     pre_clo_loss = float(_MC['pre_closure_bridge_loss_fraction'])
     op_bridge_frac = float(_MC['operating_bridge_deploy_fraction'])
 
-    probs = _ECON['post_series_a_probs']
-    q_break = float(probs['breakout'])
-    q_modest = float(probs['modest_exit'])
+    exit_tree = {'breakout': float(ov['breakout_prob'])} if ov.get('breakout_prob') is not None else None
+    probs = resolve_exit_tree_probs(exit_tree)
+    q_break = probs['breakout']
+    q_modest = probs['modest_exit']
     floor_ratio = float(_ECON['breakout_floor_ratio_of_v_high'])
     modest_sd = float(_ECON['modest_exit_dispersion_log_sd'])
     modest_dil_factor = float(_ECON['modest_exit_dilution_factor'])
@@ -1449,9 +1454,11 @@ def simulate_fund_tvpi(
     reserve_pool_m: float = FUND_RESERVE_POOL_M,
     hurdle_tvpi: float = FUND_HURDLE_TVPI,
     downside_tvpi: float = FUND_DOWNSIDE_TVPI,
+    overrides: Mapping[str, float] | None = None,
+    include_bins: bool = True,
 ) -> dict[str, Any]:
     """Run correlated right-truncated Pareto fund Monte Carlo simulation."""
-    seed_payoffs, follow_mults = _build_fund_trial_matrix(entries, trials, seed)
+    seed_payoffs, follow_mults = _build_fund_trial_matrix(entries, trials, seed, overrides=overrides)
     return _evaluate_fund_matrix(
         entries,
         allocations,
@@ -1460,8 +1467,89 @@ def simulate_fund_tvpi(
         reserve_pool_m=reserve_pool_m,
         hurdle_tvpi=hurdle_tvpi,
         downside_tvpi=downside_tvpi,
-        include_bins=True,
+        include_bins=include_bins,
     )
+
+
+FUND_SENSITIVITY_SPECS: tuple[dict[str, Any], ...] = (
+    {
+        'id': 'breakout',
+        'label': 'Post-A breakout share',
+        'low_label': '26%',
+        'high_label': '46%',
+        'base_label': '36%',
+        'low': {'breakout_prob': 0.26},
+        'high': {'breakout_prob': 0.46},
+    },
+    {
+        'id': 'alpha',
+        'label': 'Pareto tail shape (α)',
+        'low_label': '1.80 (lighter)',
+        'high_label': '1.20 (heavier)',
+        'base_label': '1.45',
+        'low': {'alpha': 1.8},
+        'high': {'alpha': 1.2},
+    },
+    {
+        'id': 'cap',
+        'label': 'Exit valuation cap',
+        'low_label': '$2.5B / 50x',
+        'high_label': '$10B / 200x',
+        'base_label': '$5B / 100x',
+        'low': {'exit_cap_val_m': 2500.0, 'exit_cap_multiple': 50.0},
+        'high': {'exit_cap_val_m': 10000.0, 'exit_cap_multiple': 200.0},
+    },
+    {
+        'id': 'rho',
+        'label': 'Cross-deal correlation (ρ)',
+        'low_label': '0.00',
+        'high_label': '0.50',
+        'base_label': '0.35',
+        'low': {'rho': 0.0},
+        'high': {'rho': 0.5},
+    },
+)
+
+
+def compute_fund_sensitivity(
+    entries: Sequence[Mapping[str, Any]],
+    allocations: Mapping[str, float],
+    *,
+    trials: int = min(800, FUND_MONTE_CARLO_TRIALS),
+    seed: int = FUND_MONTE_CARLO_SEED,
+) -> list[dict[str, Any]]:
+    """One-at-a-time sensitivity tornado calling the shared fund Monte Carlo engine."""
+    base = simulate_fund_tvpi(entries, allocations, trials=trials, seed=seed, include_bins=False)
+    base_tvpi = float(base['p50_tvpi'])
+    base_downside = float(base['prob_lt_1x'])
+    rows: list[dict[str, Any]] = []
+    for spec in FUND_SENSITIVITY_SPECS:
+        low_res = simulate_fund_tvpi(
+            entries, allocations, trials=trials, seed=seed, overrides=spec['low'], include_bins=False
+        )
+        high_res = simulate_fund_tvpi(
+            entries, allocations, trials=trials, seed=seed, overrides=spec['high'], include_bins=False
+        )
+        low_tvpi = float(low_res['p50_tvpi'])
+        high_tvpi = float(high_res['p50_tvpi'])
+        rows.append(
+            {
+                'id': spec['id'],
+                'label': spec['label'],
+                'low_label': spec['low_label'],
+                'high_label': spec['high_label'],
+                'base_label': spec['base_label'],
+                'low_tvpi': low_tvpi,
+                'high_tvpi': high_tvpi,
+                'base_tvpi': base_tvpi,
+                'low_downside': float(low_res['prob_lt_1x']),
+                'high_downside': float(high_res['prob_lt_1x']),
+                'base_downside': base_downside,
+                'spread': max(abs(high_tvpi - low_tvpi), abs(high_tvpi - base_tvpi), abs(low_tvpi - base_tvpi)),
+            }
+        )
+    rows.sort(key=lambda row: (-row['spread'], row['id']))
+    return rows
 
 
 def equal_pro_rata_allocations(
