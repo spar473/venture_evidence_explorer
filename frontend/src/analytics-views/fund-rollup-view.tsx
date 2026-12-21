@@ -33,6 +33,11 @@ function signalColor(signal: ReserveSignal): string {
   return "#0f1b2d";
 }
 
+function formatSignedPp1(delta: number): string {
+  const pp = delta * 100;
+  return `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp`;
+}
+
 function formatSignedDelta(value: number, suffix: string, digits = 2): string {
   const sign = value >= 0 ? "+" : "";
   return `${sign}${value.toFixed(digits)}${suffix}`;
@@ -426,22 +431,26 @@ export function FundRollupView({
           </div>
         </div>
 
-        <div className="vee-sb-oos-strip" aria-label="Out-of-sample optimiser evaluation">
+        <div className="vee-sb-oos-strip" aria-label="Fresh-draw optimiser check">
           <strong>
-            Out-of-sample check (optimised on seed {oos.train_seed}, evaluated on{" "}
+            Fresh-draw check (optimised on seed {oos.train_seed}, evaluated on{" "}
             {oos.eval_seeds.length} fresh seeds {oos.eval_seeds[0]}–
             {oos.eval_seeds[oos.eval_seeds.length - 1]})
           </strong>
           <span>
-            vs. Equal Pro-Rata: P(&ge;3x) {formatSignedPp(oos.lift_vs_pro_rata.prob_gte_3x)} ±{" "}
+            Fresh simulation draws from the same assumed model. This checks the optimiser isn&apos;t
+            fitting simulation noise; it does not test whether the assumptions are right.
+          </span>
+          <span>
+            vs. Equal Pro-Rata: P(&ge;3x) {formatSignedPp1(oos.lift_vs_pro_rata.prob_gte_3x)} ±{" "}
             {(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp · E[TVPI]{" "}
             {formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} ±{" "}
-            {oos.lift_vs_pro_rata.expected_tvpi_se.toFixed(2)}x · CVaR 10%{" "}
+            {oos.lift_vs_pro_rata.expected_tvpi_se.toFixed(2)}x · CVaR 10% (higher is better){" "}
             {formatSignedDelta(oos.lift_vs_pro_rata.cvar_10_tvpi, "x")} ±{" "}
             {oos.lift_vs_pro_rata.cvar_10_tvpi_se.toFixed(2)}x
           </span>
           <span>
-            vs. Naive Top-Odds: P(&ge;3x) {formatSignedPp(oos.lift_vs_naive.prob_gte_3x)} ±{" "}
+            vs. Naive Top-Odds: P(&ge;3x) {formatSignedPp1(oos.lift_vs_naive.prob_gte_3x)} ±{" "}
             {(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp · E[TVPI]{" "}
             {formatSignedDelta(oos.lift_vs_naive.expected_tvpi, "x")} ±{" "}
             {oos.lift_vs_naive.expected_tvpi_se.toFixed(2)}x · CVaR 10%{" "}
@@ -451,7 +460,18 @@ export function FundRollupView({
         </div>
 
         <p className="vee-sb-fund-takeaway">
-          {`Out of sample (${oos.eval_seeds.length} fresh seeds), the optimised split beats Equal Pro-Rata by ${formatSignedPp(oos.lift_vs_pro_rata.prob_gte_3x)} ± ${(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp on P(≥3x) and ${formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} E[TVPI] (CVaR 10%: ${formatSignedDelta(oos.lift_vs_pro_rata.cvar_10_tvpi, "x")}), and sits ${formatSignedPp(oos.lift_vs_naive.prob_gte_3x)} ± ${(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp vs. Naive Top-Odds${Math.abs(oos.lift_vs_naive.prob_gte_3x) < 0.01 ? " — practically no better than backing the highest-odds companies." : "."}`}
+          {(() => {
+            const optCvar = oos.strategies.optimal_crn.cvar_10_tvpi;
+            const proCvar = oos.strategies.equal_pro_rata.cvar_10_tvpi;
+            const naiveCvar = oos.strategies.naive_top_odds.cvar_10_tvpi;
+            const cvarDirPro = oos.lift_vs_pro_rata.cvar_10_tvpi >= 0 ? "better" : "worse";
+            const cvarDirNaive = oos.lift_vs_naive.cvar_10_tvpi >= 0 ? "better" : "worse";
+            const naiveNote =
+              Math.abs(oos.lift_vs_naive.prob_gte_3x) < 0.01
+                ? " — practically no better than backing the highest-odds companies."
+                : ".";
+            return `On ${oos.eval_seeds.length} fresh simulation seeds, the optimised split beats Equal Pro-Rata by ${formatSignedPp1(oos.lift_vs_pro_rata.prob_gte_3x)} ± ${(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp on P(≥3x) and ${formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} E[TVPI], with a ${cvarDirPro} worst-10% average (CVaR 10% ${optCvar.toFixed(2)}x vs ${proCvar.toFixed(2)}x), and sits ${formatSignedPp1(oos.lift_vs_naive.prob_gte_3x)} ± ${(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp vs. Naive Top-Odds with a ${cvarDirNaive} worst-10% average (${optCvar.toFixed(2)}x vs ${naiveCvar.toFixed(2)}x)${naiveNote}`;
+          })()}
         </p>
       </section>
 

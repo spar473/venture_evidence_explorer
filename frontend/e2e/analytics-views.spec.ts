@@ -448,7 +448,8 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(page.locator(".vee-sb-fund-kpis")).toContainText("CVaR 10%");
   const oosStrip = page.locator(".vee-sb-oos-strip");
   await expect(oosStrip).toBeVisible();
-  await expect(oosStrip).toContainText("Out-of-sample check");
+  await expect(oosStrip).toContainText("Fresh-draw check");
+  await expect(oosStrip).toContainText("higher is better");
   await expect(oosStrip).toContainText("vs. Equal Pro-Rata");
   await expect(oosStrip).toContainText("vs. Naive Top-Odds");
   await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
