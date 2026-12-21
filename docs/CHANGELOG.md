@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased · Pre-freeze honesty fixes
+## 21 December 2026 · v0.9.3 · Pre-freeze honesty fixes
 
+- The Scouting card's post-Series A exit tree is now an editable assumption, labelled "Assumption (unsourced)". You can change the breakout, modest-exit and write-off odds, their valuations and post-A dilution; the odds rebalance to 100% and the conditional MOIC and reserve signal update live. Edits stay in the browser. The shipped defaults in `data/sandbox_params.json` are unchanged, and a parity test covers the override in both engines.
 - Company dossiers no longer show what happened after the playback date. Later events, the closure tag and open questions about later sources stay hidden until you press "Reveal what happened next". An e2e test checks this.
 - Removed unverified Carta, PitchBook and Correlation Ventures attributions from the parameter file, engine reason text and UI copy. Those values are now labelled as assumptions, matching `data/sandbox_params.sources.json`. A test fails if a publisher name returns without that status.
 - The Sandbox prior now depends on the landmark. The 36-month starting rates are converted to the remaining window under a constant-hazard assumption, so a late landmark no longer borrows a full 36 months of Series A and closure odds. When no close peer had a Series A or closure event in the window, the support warning fires, the range is labelled an assumption range, and the signal cannot be FOLLOW-ON. Remaining-window odds for the five invented companies fall 2.5 to 3.3 points. The fund simulation's chance of 3x or better falls by about 1.5 points for each allocation. No reserve signal changes, and the leave-one-out self-check is unchanged.
