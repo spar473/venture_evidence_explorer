@@ -13,16 +13,16 @@ Values in brackets are Monte Carlo standard errors across replicates.
 
 | n | Fitted | Mean est. | Bias (MCSE) | Estimator RMSE (MCSE) | Unweighted CIF RMSE | 90% CI coverage (MCSE) | Mean 90% width |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 32 | 400/400 | 0.3580 | -0.0052 (0.0041) | 0.0818 (0.0027) | 0.0948 | 86.2% (1.7) | 0.2516 |
-| 55 | 400/400 | 0.3575 | -0.0057 (0.0034) | 0.0682 (0.0021) | 0.0757 | 88.0% (1.6) | 0.2098 |
-| 150 | 400/400 | 0.3604 | -0.0028 (0.0022) | 0.0432 (0.0015) | 0.0431 | 88.2% (1.6) | 0.1377 |
-| 500 | 400/400 | 0.3627 | -0.0005 (0.0012) | 0.0248 (0.0010) | 0.0240 | 90.0% (1.5) | 0.0779 |
+| 32 | 400/400 | 0.3622 | -0.0010 (0.0044) | 0.0874 (0.0029) | 0.0948 | 87.5% (1.7) | 0.2697 |
+| 55 | 400/400 | 0.3600 | -0.0032 (0.0036) | 0.0710 (0.0022) | 0.0757 | 87.5% (1.7) | 0.2191 |
+| 150 | 400/400 | 0.3614 | -0.0018 (0.0022) | 0.0438 (0.0015) | 0.0431 | 88.2% (1.6) | 0.1400 |
+| 500 | 400/400 | 0.3630 | -0.0002 (0.0012) | 0.0249 (0.0010) | 0.0240 | 89.8% (1.5) | 0.0783 |
 
 ## Reading the table
 
-- **RMSE** goes from `0.0818` at n = 32 to `0.0248` at n = 500, falling at every step.
+- **RMSE** goes from `0.0874` at n = 32 to `0.0249` at n = 500, falling at every step.
 - **Bias** is within two Monte Carlo standard errors of zero at every n.
-- **90% interval coverage** is below the nominal 90%, by more than two standard errors, at n = 32 (86%). Read those intervals as too narrow.
+- **90% interval coverage** is within two standard errors of 90% at every n.
 - **Against the plain unweighted CIF**, the estimator has lower RMSE at 2 of 4 sizes (n = 32, 55). Similarities here are random and unrelated to outcomes, so weighting cannot help; any gain comes from shrinkage.
-- **Scope.** This exercises `backend/precedent_outlook.estimate_outlook` (sum-of-weights shrinkage), not the Portfolio Sandbox engine in `backend/portfolio_sandbox.py`.
+- **Scope.** This exercises `backend/precedent_outlook.estimate_outlook` (Kish `n_eff` shrinkage), not the Portfolio Sandbox engine in `backend/portfolio_sandbox.py`.
 - **No predictive claim:** generated hazards are stationary and independent; real venture cohorts have clustering, regime shifts and informative censoring.

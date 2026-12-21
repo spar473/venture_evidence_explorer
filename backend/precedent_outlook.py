@@ -55,6 +55,15 @@ def weighted_cif(peers, weights, horizon):
     return {cause: min(1.0, value) for cause, value in incidence.items()}
 
 
+def effective_sample_size(weights) -> float:
+    """Kish effective sample size: (sum w_i)^2 / sum(w_i^2)."""
+    total = fsum(weights)
+    if total <= 0:
+        return 0.0
+    denom = fsum((weight / total) ** 2 for weight in weights)
+    return 1.0 / denom if denom > 0 else 0.0
+
+
 def percentile(ordered, probability):
     index = probability * (len(ordered) - 1)
     lower = floor(index)
@@ -86,13 +95,12 @@ def estimate_outlook(
     if not weighted:
         return None
     peers, weights = zip(*weighted)
-    weight_sum = fsum(weights)
-    effective = 1 / fsum((weight / weight_sum) ** 2 for weight in weights)
+    effective = effective_sample_size(weights)
     if effective < 10 - 1e-12:
         return None
 
-    def shrunk(value, total):
-        return (total * value + prior_strength * base_rate) / (total + prior_strength)
+    def shrunk(value, eff_n):
+        return (eff_n * value + prior_strength * base_rate) / (eff_n + prior_strength)
 
     incidences = weighted_cif(peers, weights, horizon)
     rng = Random(seed)
@@ -102,11 +110,11 @@ def estimate_outlook(
         sample = [peers[i] for i in ids]
         sample_weights = [weights[i] for i in ids]
         cif = weighted_cif(sample, sample_weights, horizon)
-        replicates.append(shrunk(cif['outcome'], sum(sample_weights)))
+        replicates.append(shrunk(cif['outcome'], effective_sample_size(sample_weights)))
     replicates.sort()
     return OutlookEstimate(
         incidences=incidences,
-        shrunk_outcome=shrunk(incidences['outcome'], weight_sum),
+        shrunk_outcome=shrunk(incidences['outcome'], effective),
         interval_90=(percentile(replicates, 0.05), percentile(replicates, 0.95)),
         effective_sample_size=effective,
         horizon=horizon,

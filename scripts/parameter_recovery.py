@@ -112,7 +112,7 @@ def _reading(report: dict[str, Any]) -> list[str]:
         ' shrinkage.'
     )
     bullets.append(
-        '- **Scope.** This exercises `backend/precedent_outlook.estimate_outlook` (sum-of-weights shrinkage), not the'
+        '- **Scope.** This exercises `backend/precedent_outlook.estimate_outlook` (Kish `n_eff` shrinkage), not the'
         ' Portfolio Sandbox engine in `backend/portfolio_sandbox.py`.'
     )
     bullets.append(
