@@ -12,7 +12,7 @@ from backend.main import create_app
 
 
 def typescript(node):
-    if node == {}:
+    if set(node) <= {'title', 'description'}:
         return "unknown"  # Explicit unconstrained JSON payload, never silently any.
     if '$ref' in node:
         return node['$ref'].rsplit('/', 1)[-1]
