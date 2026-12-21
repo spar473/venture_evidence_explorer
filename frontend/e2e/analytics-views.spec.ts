@@ -638,11 +638,10 @@ test("showcase dossier renders all 10 companies with sourced timeline, playback 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=profile&asof=2021-11-09");
   await expect(page.getByRole("heading", { name: "Supie" })).toBeVisible();
-  const options = await page
-    .getByRole("combobox", { name: "Company", exact: true })
-    .locator("option")
-    .allTextContents();
-  expect(options).toHaveLength(10);
+  // Wait for showcase.json to fill the picker; a one-shot read can run before it loads.
+  await expect(
+    page.getByRole("combobox", { name: "Company", exact: true }).locator("option"),
+  ).toHaveCount(10);
   const supieDossier = page.getByRole("region", {
     name: "Supie sourced timeline and open questions",
   });
