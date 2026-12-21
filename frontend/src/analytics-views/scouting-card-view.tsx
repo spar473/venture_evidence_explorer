@@ -102,6 +102,42 @@ type WhatIfState = {
   macro_regime: MacroRegime;
 };
 
+type ExitTreeKey = "breakout" | "modest_exit" | "write_off";
+type ExitTreeProbsPct = Record<ExitTreeKey, number>;
+type ExitTreeEdits = {
+  probsPct?: ExitTreeProbsPct;
+  v_high_m?: number;
+  v_mid_m?: number;
+  future_dilution?: number;
+};
+
+const EXIT_TREE_KEYS: readonly ExitTreeKey[] = ["breakout", "modest_exit", "write_off"];
+
+const DEFAULT_EXIT_PROBS_PCT: ExitTreeProbsPct = {
+  breakout: Math.round(SANDBOX_PARAMS.follow_on_economics.post_series_a_probs.breakout * 100),
+  modest_exit: Math.round(SANDBOX_PARAMS.follow_on_economics.post_series_a_probs.modest_exit * 100),
+  write_off: Math.round(SANDBOX_PARAMS.follow_on_economics.post_series_a_probs.write_off * 100),
+};
+
+function rebalanceExitProbsPct(
+  current: ExitTreeProbsPct,
+  changed: ExitTreeKey,
+  rawPct: number,
+): ExitTreeProbsPct {
+  const value = Math.max(0, Math.min(100, Math.round(rawPct)));
+  const [first, second] = EXIT_TREE_KEYS.filter((k) => k !== changed);
+  const remainder = 100 - value;
+  const otherSum = current[first] + current[second];
+  const firstShare =
+    otherSum > 0 ? Math.round((remainder * current[first]) / otherSum) : Math.round(remainder / 2);
+  return {
+    ...current,
+    [changed]: value,
+    [first]: firstShare,
+    [second]: remainder - firstShare,
+  };
+}
+
 const BUYER_OPTIONS = [
   "clinician",
   "enterprise",
@@ -166,6 +202,7 @@ export function ScoutingCardView({
   const [highlightedCompId, setHighlightedCompId] = useState<string | null>(null);
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [whatIf, setWhatIf] = useState<WhatIfState>({ macro_regime: "normal" });
+  const [exitTreeEdits, setExitTreeEdits] = useState<ExitTreeEdits>({});
 
   useEffect(() => {
     if (
@@ -177,6 +214,7 @@ export function ScoutingCardView({
       setHighlightedCompId(null);
       setActivePreset(null);
       setWhatIf({ macro_regime: "normal" });
+      setExitTreeEdits({});
     }
   }, [initialCompanyId, payload.portfolio, selectedId]);
 
@@ -199,6 +237,14 @@ export function ScoutingCardView({
     whatIf.business_model !== undefined ||
     whatIf.next_post_money_m !== undefined;
 
+  const hasExitTreeEdits =
+    exitTreeEdits.probsPct !== undefined ||
+    exitTreeEdits.v_high_m !== undefined ||
+    exitTreeEdits.v_mid_m !== undefined ||
+    exitTreeEdits.future_dilution !== undefined;
+  const hasAnyOverride = hasWhatIf || hasExitTreeEdits;
+  const currentExitProbsPct = exitTreeEdits.probsPct ?? DEFAULT_EXIT_PROBS_PCT;
+
   const activeSnapshot: B2Snapshot = useMemo(() => {
     const base = latestQuarter.snapshot;
     return {
@@ -218,12 +264,23 @@ export function ScoutingCardView({
       ...(whatIf.next_post_money_m !== undefined
         ? { next_post_money_m: whatIf.next_post_money_m }
         : {}),
+      ...(exitTreeEdits.v_high_m !== undefined ? { v_high_m: exitTreeEdits.v_high_m } : {}),
+      ...(exitTreeEdits.v_mid_m !== undefined ? { v_mid_m: exitTreeEdits.v_mid_m } : {}),
+      ...(exitTreeEdits.future_dilution !== undefined
+        ? { future_dilution: exitTreeEdits.future_dilution }
+        : {}),
     }),
-    [company.deal_terms, whatIf.next_post_money_m],
+    [
+      company.deal_terms,
+      exitTreeEdits.future_dilution,
+      exitTreeEdits.v_high_m,
+      exitTreeEdits.v_mid_m,
+      whatIf.next_post_money_m,
+    ],
   );
 
   const activeForecast = useMemo(() => {
-    if (!hasWhatIf) return baselineForecast;
+    if (!hasAnyOverride) return baselineForecast;
     return forecastSandboxSnapshot(
       activeSnapshot,
       payload.historical_comps as unknown as Parameters<typeof forecastSandboxSnapshot>[1],
@@ -232,6 +289,13 @@ export function ScoutingCardView({
         landmarkMonth: company.current_month_on_clock,
         subjectArrM: latestQuarter.arr_m,
         macroRegime: whatIf.macro_regime,
+        exitTree: exitTreeEdits.probsPct
+          ? {
+              breakout: exitTreeEdits.probsPct.breakout / 100,
+              modest_exit: exitTreeEdits.probsPct.modest_exit / 100,
+              write_off: exitTreeEdits.probsPct.write_off / 100,
+            }
+          : undefined,
       },
     );
   }, [
@@ -239,7 +303,8 @@ export function ScoutingCardView({
     activeSnapshot,
     baselineForecast,
     company.current_month_on_clock,
-    hasWhatIf,
+    exitTreeEdits.probsPct,
+    hasAnyOverride,
     latestQuarter.arr_m,
     payload.historical_comps,
     whatIf.macro_regime,
@@ -256,7 +321,7 @@ export function ScoutingCardView({
   const fundContextSim = useMemo(() => {
     const entries: FundPortfolioEntry[] = payload.portfolio.map((c) => {
       const fc =
-        c.company_id === company.company_id && hasWhatIf
+        c.company_id === company.company_id && hasAnyOverride
           ? activeForecast
           : payload.forecasts[c.company_id];
       return {
@@ -272,26 +337,43 @@ export function ScoutingCardView({
         },
       };
     });
-    const alloc = hasWhatIf
+    const alloc = hasAnyOverride
       ? optimizeReserves(entries)
       : payload.fund_benchmarks.optimal_crn.allocations;
-    const sim = hasWhatIf
+    const sim = hasAnyOverride
       ? simulateFundTvpi(entries, alloc)
       : payload.fund_benchmarks.optimal_crn.simulation;
     return { alloc, sim };
-  }, [activeForecast, company.company_id, hasWhatIf, payload]);
+  }, [activeForecast, company.company_id, hasAnyOverride, payload]);
 
   function selectCompany(companyId: string) {
     setSelectedId(companyId);
     setHighlightedCompId(null);
     setActivePreset(null);
     setWhatIf({ macro_regime: "normal" });
+    setExitTreeEdits({});
     onSelectCompany?.(companyId);
   }
 
   function resetWhatIf() {
     setActivePreset(null);
     setWhatIf({ macro_regime: "normal" });
+    setExitTreeEdits({});
+  }
+
+  function parseBoundedNumber(raw: string, min: number, max: number): number | null {
+    if (raw === "") return null;
+    const val = Number(raw);
+    return Number.isFinite(val) ? Math.max(min, Math.min(max, val)) : null;
+  }
+
+  function updateExitProb(key: ExitTreeKey, raw: string) {
+    const val = parseBoundedNumber(raw, 0, 100);
+    if (val === null) return;
+    setExitTreeEdits((prev) => ({
+      ...prev,
+      probsPct: rebalanceExitProbsPct(prev.probsPct ?? DEFAULT_EXIT_PROBS_PCT, key, val),
+    }));
   }
 
   function applyPreset(presetId: string) {
@@ -536,8 +618,13 @@ export function ScoutingCardView({
             <div className="vee-sb-deal-meta">
               <span>Check: ${company.deal_terms.follow_on_check_m}M</span>
               <span>Next Post: ${currentPostMoney}M</span>
-              <span>Dilution: {formatProbWhole(company.deal_terms.future_dilution)}</span>
+              <span>Dilution: {formatProbWhole(activeDealTerms.future_dilution)}</span>
             </div>
+            <p className="vee-sb-decision-assumption">
+              Exit tree: {currentExitProbsPct.breakout}% / {currentExitProbsPct.modest_exit}% /{" "}
+              {currentExitProbsPct.write_off}%{" "}
+              <span className="vee-sb-assumption-badge">Assumption (unsourced)</span>
+            </p>
           </div>
         </div>
 
@@ -673,15 +760,136 @@ export function ScoutingCardView({
           </div>
 
           <div className="vee-sb-exit-tree">
-            <div>
-              <strong>Post-Series-A Exit Tree:</strong>{" "}
-              {formatProbWhole(condMoic.post_series_a_probs.breakout)} Pareto breakout ·{" "}
-              {formatProbWhole(condMoic.post_series_a_probs.modest_exit)} modest M&amp;A ·{" "}
-              {formatProbWhole(condMoic.post_series_a_probs.write_off)} write-off
+            <div className="vee-sb-exit-tree-head">
+              <h3>Post-Series A Exit Tree</h3>
+              <span className="vee-sb-assumption-badge">Assumption (unsourced)</span>
+              {hasExitTreeEdits && (
+                <button
+                  type="button"
+                  className="vee-sb-btn-link"
+                  onClick={() => setExitTreeEdits({})}
+                >
+                  Reset exit tree
+                </button>
+              )}
             </div>
-            <div>
-              <strong>Dilution &amp; Horizon:</strong> {formatProbWhole(condMoic.dilution)} post-A
-              dilution · ~{condMoic.expected_years_to_exit.toFixed(1)} yrs expected time to exit
+            <p className="vee-sb-exit-tree-note">
+              Browser-only edits from <code>sandbox_params.json</code> defaults. Probabilities
+              rebalance to 100% and recompute MOIC and the reserve signal live.
+            </p>
+            <div className="vee-sb-exit-tree-grid">
+              {(
+                [
+                  {
+                    key: "breakout",
+                    label: "Breakout (Pareto tail)",
+                    probAria: "Breakout probability (%)",
+                    valLabel: "Anchor $M",
+                    valAria: "Breakout valuation anchor ($M)",
+                    valField: "v_high_m",
+                    val: activeDealTerms.v_high_m,
+                    valMin: 10,
+                    valMax: 5000,
+                    valStep: 5,
+                    dil: `${formatProbWhole(activeDealTerms.future_dilution)} post-A`,
+                  },
+                  {
+                    key: "modest_exit",
+                    label: "Modest M&A",
+                    probAria: "Modest exit probability (%)",
+                    valLabel: "Valuation $M",
+                    valAria: "Modest exit valuation ($M)",
+                    valField: "v_mid_m",
+                    val: activeDealTerms.v_mid_m,
+                    valMin: 1,
+                    valMax: 1000,
+                    valStep: 1,
+                    dil: `${formatProbWhole(activeDealTerms.future_dilution * SANDBOX_PARAMS.follow_on_economics.modest_exit_dilution_factor)} (${SANDBOX_PARAMS.follow_on_economics.modest_exit_dilution_factor}×)`,
+                  },
+                  {
+                    key: "write_off",
+                    label: "Write-off",
+                    probAria: "Write-off probability (%)",
+                    dil: "—",
+                  },
+                ] as const
+              ).map((row) => (
+                <div className="vee-sb-exit-tree-row" key={row.key}>
+                  <strong>{row.label}</strong>
+                  <label className="vee-sb-exit-tree-field">
+                    <span>Prob %</span>
+                    <input
+                      type="number"
+                      className="vee-sb-exit-tree-input"
+                      aria-label={row.probAria}
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={currentExitProbsPct[row.key]}
+                      onChange={(e) => updateExitProb(row.key, e.currentTarget.value)}
+                    />
+                  </label>
+                  {"valField" in row ? (
+                    <label className="vee-sb-exit-tree-field">
+                      <span>{row.valLabel}</span>
+                      <input
+                        type="number"
+                        className="vee-sb-exit-tree-input"
+                        aria-label={row.valAria}
+                        min={row.valMin}
+                        max={row.valMax}
+                        step={row.valStep}
+                        value={row.val}
+                        onChange={(e) => {
+                          const v = parseBoundedNumber(
+                            e.currentTarget.value,
+                            row.valMin,
+                            row.valMax,
+                          );
+                          if (v !== null) setExitTreeEdits((p) => ({ ...p, [row.valField]: v }));
+                        }}
+                      />
+                    </label>
+                  ) : (
+                    <span className="vee-sb-exit-tree-static">$0M</span>
+                  )}
+                  <span className="vee-sb-exit-tree-dil">{row.dil}</span>
+                </div>
+              ))}
+            </div>
+            <div className="vee-sb-exit-tree-footer">
+              <label className="vee-sb-exit-tree-field">
+                <span>Post-Series A dilution %</span>
+                <input
+                  type="number"
+                  className="vee-sb-exit-tree-input"
+                  aria-label="Post-Series A dilution (%)"
+                  min={0}
+                  max={90}
+                  step={1}
+                  value={Math.round(activeDealTerms.future_dilution * 100)}
+                  onChange={(e) => {
+                    const v = parseBoundedNumber(e.currentTarget.value, 0, 90);
+                    if (v !== null) setExitTreeEdits((p) => ({ ...p, future_dilution: v / 100 }));
+                  }}
+                />
+              </label>
+              <span>
+                Pareto α = {SANDBOX_PARAMS.follow_on_economics.breakout_pareto_alpha} · floor{" "}
+                {SANDBOX_PARAMS.follow_on_economics.breakout_floor_ratio_of_v_high}× anchor · cap
+                min(${SANDBOX_PARAMS.follow_on_economics.breakout_max_exit_val_m.toLocaleString()}
+                M, {SANDBOX_PARAMS.follow_on_economics.breakout_max_multiple_on_a_post}× post) · ~
+                {condMoic.expected_years_to_exit.toFixed(1)} yrs to exit
+              </span>
+            </div>
+            <div className="vee-sb-exit-tree-status" role="status" aria-live="polite">
+              <span
+                className={`vee-sb-inline-signal ${signalClass(activeForecast.signal as ReserveSignal)}`}
+              >
+                {activeForecast.signal}
+              </span>
+              {signalFlipped && <span> (was {baselineForecast.signal})</span>}
+              <span> · {activeForecast.signal_rationale}</span>
             </div>
           </div>
         </section>

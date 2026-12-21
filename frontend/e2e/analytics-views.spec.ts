@@ -698,3 +698,39 @@ test("showcase dossier renders all 10 companies with sourced timeline, playback 
   }
   expect(await seriousViolations(page)).toEqual([]);
 });
+
+test("scouting card exit tree assumption edits recompute MOIC and reserve signal", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?view=sandbox");
+
+  const condCard = page.locator(".vee-sb-cond-card");
+  const decisionBox = page.locator(".vee-sb-decision-box");
+  const exitStatus = page.locator(".vee-sb-exit-tree-status");
+
+  await expect(condCard).toContainText("Assumption (unsourced)");
+  await expect(decisionBox).toContainText("FOLLOW-ON");
+  await expect(decisionBox).toContainText("3.54x");
+  await expect(condCard).toContainText("3.54x");
+
+  const breakoutInput = page.getByLabel("Breakout probability (%)");
+  await breakoutInput.fill("10");
+
+  await expect(page.getByLabel("Modest exit probability (%)")).toHaveValue("62");
+  await expect(page.getByLabel("Write-off probability (%)")).toHaveValue("28");
+  await expect(decisionBox).toContainText("1.89x");
+  await expect(condCard).toContainText("1.89x");
+  await expect(decisionBox).toContainText("HOLD");
+  await expect(exitStatus).toContainText("HOLD");
+  await expect(exitStatus).toContainText("was FOLLOW-ON");
+
+  await page.getByRole("button", { name: "Reset exit tree" }).click();
+  await expect(breakoutInput).toHaveValue("36");
+  await expect(decisionBox).toContainText("3.54x");
+  await expect(decisionBox).toContainText("FOLLOW-ON");
+  expect(await seriousViolations(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});

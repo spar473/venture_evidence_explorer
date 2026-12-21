@@ -771,15 +771,66 @@ export function applyMacroRegime(
   return applyScenarioTilt(states, macroRegime);
 }
 
-export function computeConditionalMoic(dealTerms: DealTerms, seed = SANDBOX_SEED): ConditionalMoic {
+export type ExitTreeOverrides = Partial<Record<"breakout" | "modest_exit" | "write_off", number>>;
+
+const EXIT_TREE_KEYS = ["breakout", "modest_exit", "write_off"] as const;
+
+export function resolveExitTreeProbs(
+  exitTree?: ExitTreeOverrides,
+): Record<(typeof EXIT_TREE_KEYS)[number], number> {
+  const raw = _ECON.post_series_a_probs;
+  const defaults = {
+    breakout: Number(raw.breakout),
+    modest_exit: Number(raw.modest_exit),
+    write_off: Number(raw.write_off),
+  };
+  if (!exitTree) return defaults;
+  const entries = EXIT_TREE_KEYS.filter((k) => exitTree[k] != null).map(
+    (k) => [k, Math.max(0, Number(exitTree[k]))] as const,
+  );
+  if (!entries.length) return defaults;
+  const provided = Object.fromEntries(entries) as ExitTreeOverrides;
+  const providedSum = entries.reduce((sum, [, v]) => sum + v, 0);
+  const missing = EXIT_TREE_KEYS.filter((k) => !(k in provided));
+  if (!missing.length) {
+    if (providedSum <= 0) return { breakout: 0, modest_exit: 0, write_off: 1 };
+    return Object.fromEntries(
+      EXIT_TREE_KEYS.map((k) => [k, (provided[k] ?? 0) / providedSum]),
+    ) as Record<(typeof EXIT_TREE_KEYS)[number], number>;
+  }
+  if (providedSum >= 1) {
+    return Object.fromEntries(
+      EXIT_TREE_KEYS.map((k) => [k, k in provided ? (provided[k] ?? 0) / providedSum : 0]),
+    ) as Record<(typeof EXIT_TREE_KEYS)[number], number>;
+  }
+  const remainder = 1 - providedSum;
+  const missSum = missing.reduce((sum, k) => sum + defaults[k], 0);
+  return Object.fromEntries(
+    EXIT_TREE_KEYS.map((k) => [
+      k,
+      k in provided
+        ? (provided[k] ?? 0)
+        : missSum > 0
+          ? remainder * (defaults[k] / missSum)
+          : remainder / missing.length,
+    ]),
+  ) as Record<(typeof EXIT_TREE_KEYS)[number], number>;
+}
+
+export function computeConditionalMoic(
+  dealTerms: DealTerms,
+  seed = SANDBOX_SEED,
+  exitTree?: ExitTreeOverrides,
+): ConditionalMoic {
   const nextPost = Math.max(0.1, Number(dealTerms.next_post_money_m));
   const dilution = minMaxDilution(Number(dealTerms.future_dilution));
   const vHigh = Number(dealTerms.v_high_m);
   const vMid = Number(dealTerms.v_mid_m);
 
-  const qBreak = _ECON.post_series_a_probs.breakout;
-  const qModest = _ECON.post_series_a_probs.modest_exit;
-  const qWriteoff = _ECON.post_series_a_probs.write_off;
+  const probs = resolveExitTreeProbs(exitTree);
+  const qBreak = probs.breakout;
+  const qModest = probs.modest_exit;
+  const qWriteoff = probs.write_off;
   const alpha = _ECON.breakout_pareto_alpha;
   const floorRatio = _ECON.breakout_floor_ratio_of_v_high;
   const maxExitVal = _ECON.breakout_max_exit_val_m;
@@ -1211,6 +1262,7 @@ export type ForecastOptions = {
   dirichletConcentration?: number;
   bootstrapSamples?: number;
   seed?: number;
+  exitTree?: ExitTreeOverrides;
 };
 
 const PRIOR_ONLY_EVENT_LABELS: Record<string, string> = { series_a: "Series A", closed: "closure" };
@@ -1436,7 +1488,7 @@ export function forecastSandboxSnapshot(
     min_effective_sample_size: SANDBOX_MIN_N_EFF,
     relaxed_named_comps: relaxedNamedComps,
   };
-  const conditionalMoic = computeConditionalMoic(dealTerms, seed);
+  const conditionalMoic = computeConditionalMoic(dealTerms, seed, options.exitTree);
   const expectedMoic = conditionalMoic.mean;
   const {
     signal,
