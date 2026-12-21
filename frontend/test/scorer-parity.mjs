@@ -22,6 +22,7 @@ import {
   FUND_MAX_PER_COMPANY_M,
   FUND_RESERVE_POOL_M,
   SANDBOX_PARAMS,
+  computeConditionalMoic,
   computeQuarterlyDrift,
   confidenceAdjustedSimilarity,
   equalProRataAllocations,
@@ -33,6 +34,7 @@ import {
   normaliseB2,
   optimizeReserves,
   requireEntryPostMoneyM,
+  resolveExitTreeProbs,
   sampleDirichlet,
   sampleGamma,
   sampleStandardNormal,
@@ -545,4 +547,73 @@ print(json.dumps(res))
       }
     }
   }
+});
+
+test("exit-tree overrides match Python to 12 decimals", () => {
+  const fullTree = { breakout: 0.1, modest_exit: 0.62, write_off: 0.28 };
+  const partialTree = { breakout: 0.1 };
+  const editedTerms = {
+    initial_check_m: 0.75,
+    entry_post_money_m: 4.5,
+    follow_on_check_m: 1.5,
+    next_post_money_m: 16.0,
+    future_dilution: 0.35,
+    v_high_m: 80.0,
+    v_mid_m: 28.0,
+  };
+  const pyExe = resolvePython();
+  const script = `
+import json, sys
+from backend.portfolio_sandbox import compute_conditional_moic, forecast_sandbox_snapshot, load_sandbox_dataset, resolve_exit_tree_probs
+full_tree, partial_tree, terms = json.loads(sys.argv[1]), json.loads(sys.argv[2]), json.loads(sys.argv[3])
+d = load_sandbox_dataset()
+kora = d["portfolio"][0]
+fc = forecast_sandbox_snapshot(
+    kora["quarters"][-1]["snapshot"],
+    d["historical_comps"],
+    terms,
+    landmark_month=kora["current_month_on_clock"],
+    subject_arr_m=kora["quarters"][-1]["arr_m"],
+    exit_tree=full_tree,
+)
+print(json.dumps({
+    "resolved_partial": resolve_exit_tree_probs(partial_tree),
+    "moic_full": compute_conditional_moic(terms, exit_tree=full_tree),
+    "moic_partial": compute_conditional_moic(terms, exit_tree=partial_tree),
+    "forecast_mean": fc["conditional_moic_mean"],
+    "forecast_signal": fc["signal"],
+    "historical_comps": d["historical_comps"],
+    "kora_snap": kora["quarters"][-1]["snapshot"],
+    "kora_month": kora["current_month_on_clock"],
+    "kora_arr": kora["quarters"][-1]["arr_m"],
+}))
+`;
+  const proc = spawnSync(
+    pyExe,
+    ["-c", script, JSON.stringify(fullTree), JSON.stringify(partialTree), JSON.stringify(editedTerms)],
+    { cwd: REPO_ROOT, encoding: "utf-8" },
+  );
+  assert.equal(proc.status, 0, proc.stderr);
+  const py = JSON.parse(proc.stdout);
+
+  const tsPartial = resolveExitTreeProbs(partialTree);
+  for (const k of ["breakout", "modest_exit", "write_off"]) {
+    assert.equal(tsPartial[k].toFixed(12), py.resolved_partial[k].toFixed(12), `partial ${k}`);
+  }
+  for (const [label, override] of [
+    ["moic_full", fullTree],
+    ["moic_partial", partialTree],
+  ]) {
+    const tsMoic = computeConditionalMoic(editedTerms, undefined, override);
+    for (const metric of ["p10", "p50", "p90", "mean", "expected_years_to_exit"]) {
+      assert.equal(tsMoic[metric].toFixed(12), py[label][metric].toFixed(12), `${label}.${metric}`);
+    }
+  }
+  const tsFc = forecastSandboxSnapshot(py.kora_snap, py.historical_comps, editedTerms, {
+    landmarkMonth: py.kora_month,
+    subjectArrM: py.kora_arr,
+    exitTree: fullTree,
+  });
+  assert.equal(tsFc.conditional_moic_mean.toFixed(12), py.forecast_mean.toFixed(12));
+  assert.equal(tsFc.signal, py.forecast_signal);
 });

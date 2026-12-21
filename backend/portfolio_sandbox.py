@@ -502,10 +502,42 @@ def compute_cohort_base_rates(
     return cif['outcome'], cif['closure']
 
 
+EXIT_TREE_KEYS = ('breakout', 'modest_exit', 'write_off')
+
+
+def resolve_exit_tree_probs(exit_tree: Mapping[str, float] | None = None) -> dict[str, float]:
+    """Return post-Series A exit-tree probabilities, applying optional overrides."""
+    raw_probs = _ECON['post_series_a_probs']
+    defaults = {k: float(raw_probs[k]) for k in EXIT_TREE_KEYS}
+    if not exit_tree:
+        return defaults
+    provided = {k: max(0.0, float(exit_tree[k])) for k in EXIT_TREE_KEYS if k in exit_tree and exit_tree[k] is not None}
+    if not provided:
+        return defaults
+    missing = [k for k in EXIT_TREE_KEYS if k not in provided]
+    provided_sum = sum(provided.values())
+    if not missing:
+        if provided_sum <= 0.0:
+            return {'breakout': 0.0, 'modest_exit': 0.0, 'write_off': 1.0}
+        return {k: provided[k] / provided_sum for k in EXIT_TREE_KEYS}
+    if provided_sum >= 1.0:
+        return {k: (provided[k] / provided_sum if k in provided else 0.0) for k in EXIT_TREE_KEYS}
+    remainder = 1.0 - provided_sum
+    missing_default_sum = sum(defaults[k] for k in missing)
+    if missing_default_sum > 0.0:
+        return {
+            k: (provided[k] if k in provided else remainder * (defaults[k] / missing_default_sum))
+            for k in EXIT_TREE_KEYS
+        }
+    share = remainder / len(missing)
+    return {k: (provided[k] if k in provided else share) for k in EXIT_TREE_KEYS}
+
+
 def compute_conditional_moic(
     deal_terms: Mapping[str, Any],
     *,
     seed: int = SANDBOX_SEED,
+    exit_tree: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Conditional follow-on MOIC distribution given Series A is offered at next_post_money_m."""
     next_post = max(0.1, float(deal_terms['next_post_money_m']))
@@ -513,10 +545,10 @@ def compute_conditional_moic(
     v_high = float(deal_terms['v_high_m'])
     v_mid = float(deal_terms['v_mid_m'])
 
-    probs = _ECON['post_series_a_probs']
-    q_break = float(probs['breakout'])
-    q_modest = float(probs['modest_exit'])
-    q_writeoff = float(probs['write_off'])
+    probs = resolve_exit_tree_probs(exit_tree)
+    q_break = probs['breakout']
+    q_modest = probs['modest_exit']
+    q_writeoff = probs['write_off']
     alpha = float(_ECON['breakout_pareto_alpha'])
     floor_ratio = float(_ECON['breakout_floor_ratio_of_v_high'])
     max_exit_val = float(_ECON['breakout_max_exit_val_m'])
@@ -956,6 +988,7 @@ def forecast_sandbox_snapshot(
     dirichlet_concentration: float = SANDBOX_DIRICHLET_CONC,
     bootstrap_samples: int = SANDBOX_BOOTSTRAP_SAMPLES,
     seed: int = SANDBOX_SEED,
+    exit_tree: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Run full v2 landmarked sandbox forecast with Dirichlet bootstrap and subject ARR fan."""
     prior = landmark_conditional_prior(landmark_month, horizon)
@@ -1114,7 +1147,7 @@ def forecast_sandbox_snapshot(
         'min_effective_sample_size': SANDBOX_MIN_N_EFF,
         'relaxed_named_comps': relaxed_named_comps,
     }
-    conditional_moic = compute_conditional_moic(deal_terms, seed=seed)
+    conditional_moic = compute_conditional_moic(deal_terms, seed=seed, exit_tree=exit_tree)
     expected_moic = float(conditional_moic['mean'])
     signal, rationale, reason_codes = reserve_signal(
         state_estimates,

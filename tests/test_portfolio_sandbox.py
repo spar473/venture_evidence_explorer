@@ -26,6 +26,7 @@ from backend.portfolio_sandbox import (
     project_subject_arr_fan,
     require_entry_post_money_m,
     reserve_signal,
+    resolve_exit_tree_probs,
     sandbox_payload,
     sample_truncated_pareto,
     score_b2,
@@ -576,3 +577,47 @@ def test_prior_only_event_state_warns_and_blocks_follow_on():
     calm = {'active': False, 'reasons': []}
     assert reserve_signal(states, moic, deal_terms, calm)[0] == 'FOLLOW-ON'
     assert reserve_signal(states, moic, deal_terms, calm, prior_only_states=['operating'])[0] == 'HOLD'
+
+
+def test_exit_tree_override_rebalances_and_updates_moic_and_signal():
+    defaults = PARAMS['follow_on_economics']['post_series_a_probs']
+    assert resolve_exit_tree_probs(None) == {k: float(v) for k, v in defaults.items()}
+
+    partial = resolve_exit_tree_probs({'breakout': 0.10})
+    assert partial['breakout'] == pytest.approx(0.10)
+    assert sum(partial.values()) == pytest.approx(1.0)
+    assert partial['modest_exit'] == pytest.approx(0.90 * (0.44 / 0.64))
+    assert partial['write_off'] == pytest.approx(0.90 * (0.20 / 0.64))
+
+    assert resolve_exit_tree_probs({'breakout': 0.0, 'modest_exit': 0.0, 'write_off': 0.0}) == {
+        'breakout': 0.0,
+        'modest_exit': 0.0,
+        'write_off': 1.0,
+    }
+
+    data = load_sandbox_dataset()
+    kora = data['portfolio'][0]
+    snap = kora['quarters'][-1]['snapshot']
+    base = forecast_sandbox_snapshot(
+        snap, data['historical_comps'], kora['deal_terms'], landmark_month=kora['current_month_on_clock']
+    )
+    lower = forecast_sandbox_snapshot(
+        snap,
+        data['historical_comps'],
+        kora['deal_terms'],
+        landmark_month=kora['current_month_on_clock'],
+        exit_tree={'breakout': 0.10, 'modest_exit': 0.62, 'write_off': 0.28},
+    )
+    assert base['signal'] == 'FOLLOW-ON'
+    assert base['conditional_moic_mean'] == pytest.approx(3.5397, abs=1e-3)
+    assert lower['conditional_moic_mean'] == pytest.approx(1.8881, abs=1e-3)
+    assert lower['signal'] == 'HOLD'
+
+    watch = compute_conditional_moic(
+        kora['deal_terms'], exit_tree={'breakout': 0.13, 'modest_exit': 0.17, 'write_off': 0.70}
+    )
+    assert watch['mean'] < 1.4
+    assert (
+        reserve_signal(base['state_estimates'], watch, kora['deal_terms'], base['extrapolation_warning'])[0]
+        == 'WATCHLIST'
+    )
