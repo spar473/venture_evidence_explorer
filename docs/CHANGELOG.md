@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `scripts/check_docs.py` now scans only Git-tracked Markdown files in the repo root and `docs/` (falling back to a directory glob if Git is unavailable), so untracked local notes no longer break local doc checks. No hosted-site behavior or numbers change.
+
 ## 21 December 2026 · v0.9.3 · Pre-freeze honesty fixes
 
 - The Scouting card's post-Series A exit tree is now an editable assumption, labelled "Assumption (unsourced)". You can change the breakout, modest-exit and write-off odds, their valuations and post-A dilution; the odds rebalance to 100% and the conditional MOIC and reserve signal update live. Edits stay in the browser. The shipped defaults in `data/sandbox_params.json` are unchanged, and a parity test covers the override in both engines.
