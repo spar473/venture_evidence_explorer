@@ -15,6 +15,14 @@ Ten venture/project identities, seven sources, 20 observations, seven awards, te
 
 The healthtech dossier links scoped pathway precedents to published claims, their passage locators and unresolved questions. Reference-document dates anchor the elapsed-time view. Historical comparison requires evidence that the cited version was available by the cutoff. The separate [next-phase plan](healthtech-pilot/NEXT_PHASE_PLAN.md) specifies a hand-picked import and trajectory fixture, followed by an outcome-blind inclusion run. Any later rates depend on the rule-based cohort, follow-up quality and the published analysis gates.
 
+## Shrinkage
+
+Both `backend/precedent_outlook.py` (`estimate_outlook`, `prior_strength = 4`) and the Portfolio Sandbox (`backend/portfolio_sandbox.py` and `frontend/src/analytics-views/portfolio-engine.ts`, `prior_strength = 6`) shrink kernel-weighted competing-risks cumulative incidence toward the prior using **Kish effective sample size**, `n_eff = (Σw_i)² / Σw_i²`:
+
+`p_shrunk = (n_eff · p_hat + prior_strength · p_prior) / (n_eff + prior_strength)`
+
+Sum-of-weights shrinkage (`Σw_i`) depends on weight scaling and overstates precision when weights are uneven; Kish `n_eff` is scale-invariant and discounts concentrated weights. `prior_strength` remains a fixed design choice until empirical-Bayes or hierarchical shrinkage (roadmap 4.3) can be learned once the real cohort passes its gate.
+
 ## What is real, simulated, assumed and tested
 
 One page for the flagship demo. The same summary appears at the top of the app's Method view.

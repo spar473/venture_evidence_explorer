@@ -1,6 +1,9 @@
+import re
+from pathlib import Path
+
 import pytest
 
-from backend.precedent_outlook import FollowUpPeer, estimate_outlook, weighted_cif
+from backend.precedent_outlook import FollowUpPeer, effective_sample_size, estimate_outlook, weighted_cif
 
 
 def test_weighted_aalen_johansen_handles_competing_events_and_tied_censoring():
@@ -37,8 +40,8 @@ def test_effective_sample_gate_shrinkage_and_reproducible_bootstrap():
         FollowUpPeer(1, -1, 'outcome')
 
 
-def test_shrinkage_uses_weight_sum_not_n_eff():
-    """Preregistration guard: NZ Strict Audit must match COMPS_METHOD.md §6 (sum w_i shrinkage)."""
+def test_shrinkage_uses_kish_n_eff():
+    """Unified shrinkage uses scale-invariant Kish n_eff, matching backend/portfolio_sandbox.py."""
     full_sim = (
         [FollowUpPeer(0.9, 1, 'outcome')] * 6
         + [FollowUpPeer(0.9, 2, 'closure')] * 3
@@ -54,8 +57,45 @@ def test_shrinkage_uses_weight_sum_not_n_eff():
     assert est_full is not None and est_half is not None
     assert est_full.effective_sample_size == pytest.approx(12.0)
     assert est_half.effective_sample_size == pytest.approx(12.0)
-    w_full = sum((p.similarity**2) for p in full_sim)
-    w_half = sum((p.similarity**2) for p in half_sim)
-    assert est_full.shrunk_outcome == pytest.approx((w_full * 0.5 + 4.0 * 0.2) / (w_full + 4.0))
-    assert est_half.shrunk_outcome == pytest.approx((w_half * 0.5 + 4.0 * 0.2) / (w_half + 4.0))
-    assert est_half.shrunk_outcome < est_full.shrunk_outcome
+    expected_equal = (12.0 * 0.5 + 4.0 * 0.2) / (12.0 + 4.0)
+    assert est_full.shrunk_outcome == pytest.approx(expected_equal)
+    assert est_half.shrunk_outcome == pytest.approx(expected_equal)
+
+    mixed = (
+        [FollowUpPeer(0.90, 1, 'outcome')] * 4
+        + [FollowUpPeer(0.90, 2, 'closure')] * 2
+        + [FollowUpPeer(0.70, 1, 'outcome')] * 2
+        + [FollowUpPeer(0.70, 2, 'closure')] * 1
+        + [FollowUpPeer(0.70, 3, 'censored')] * 3
+    )
+    est_mixed = estimate_outlook(
+        mixed, gate_ready=True, base_rate=0.2, prior_strength=4.0, bootstrap_samples=150, seed=7
+    )
+    assert est_mixed is not None
+    weights = [p.similarity**2 for p in mixed]
+    n_eff = effective_sample_size(weights)
+    w_sum = sum(weights)
+    assert 10.0 <= n_eff < len(mixed)
+    assert n_eff != pytest.approx(w_sum)
+    p_hat = est_mixed.incidences['outcome']
+    assert est_mixed.shrunk_outcome == pytest.approx((n_eff * p_hat + 4.0 * 0.2) / (n_eff + 4.0))
+    assert est_mixed.shrunk_outcome != pytest.approx((w_sum * p_hat + 4.0 * 0.2) / (w_sum + 4.0))
+
+
+def test_comps_method_and_method_docs_agree_on_shrinkage_denominator():
+    root = Path(__file__).resolve().parents[1]
+    comps_text = (root / 'docs' / 'design' / 'COMPS_METHOD.md').read_text(encoding='utf-8')
+    method_text = (root / 'docs' / 'METHOD.md').read_text(encoding='utf-8')
+
+    comps_section = comps_text.split('## 6.', 1)[1].split('## 7.', 1)[0]
+    method_section = method_text.split('## Shrinkage', 1)[1].split('\n## ', 1)[0]
+
+    comps_line = next(line for line in comps_section.splitlines() if '**Shrinkage toward the cohort base rate' in line)
+    method_line = next(line for line in method_section.splitlines() if 'p_shrunk =' in line)
+
+    denom_pattern = re.compile(r'/\s*\(([^+)]+)\s*\+')
+    comps_match = denom_pattern.search(comps_line)
+    method_match = denom_pattern.search(method_line)
+    assert comps_match is not None and method_match is not None
+    assert 'Kish' in comps_section and 'Kish' in method_section
+    assert comps_match.group(1).strip() == method_match.group(1).strip() == 'n_eff'

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unified shrinkage in `backend/precedent_outlook.py` onto Kish effective sample size (`n_eff = (Σw)² / Σw²`), matching the Portfolio Sandbox, documented the rule in `docs/METHOD.md`, and amended `docs/design/COMPS_METHOD.md` §6 (with a dated note recording the change from `Σwᵢ` to Kish `n_eff` and a test asserting both docs agree). Regenerated `docs/PARAMETER_RECOVERY.md` (400 replicates): at `n = 32`, bias moves `-0.0052` → `-0.0010`, RMSE `0.0818` → `0.0874`, 90% coverage `86.2%` → `87.5%` (now within 2 MCSE of 90% at every tested `n`). On the Method Lab's simulated charts (`?view=method`), Today's shrunk estimate moves `0.4064` → `0.4114` and Brier Skill Score moves `+25.8%` → `+25.9%`; C-index stays `0.73`. Real-company dossiers and Portfolio Sandbox numbers do not change.
 - `scripts/check_docs.py` now scans only Git-tracked Markdown files in the repo root and `docs/` (falling back to a directory glob if Git is unavailable), so untracked local notes no longer break local doc checks. No hosted-site behavior or numbers change.
 
 ## 21 December 2026 · v0.9.3 · Pre-freeze honesty fixes
