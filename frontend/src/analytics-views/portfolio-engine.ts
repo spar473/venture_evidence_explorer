@@ -1622,10 +1622,33 @@ export type FundSimulationResult = {
   p10_tvpi: number;
   p50_tvpi: number;
   p90_tvpi: number;
+  cvar_10_tvpi: number;
   prob_lt_1x: number;
   prob_gte_3x: number;
   bins: TvpiBin[];
 };
+
+export type OosMetrics = {
+  expected_tvpi: number;
+  expected_tvpi_se: number;
+  prob_gte_3x: number;
+  prob_gte_3x_se: number;
+  prob_lt_1x: number;
+  prob_lt_1x_se: number;
+  cvar_10_tvpi: number;
+  cvar_10_tvpi_se: number;
+};
+
+export type OosEvaluation = {
+  train_seed: number;
+  eval_seeds: number[];
+  trials_per_seed: number;
+  strategies: Record<string, OosMetrics>;
+  lift_vs_pro_rata: OosMetrics;
+  lift_vs_naive: OosMetrics;
+};
+
+export const FUND_OOS_SEED_COUNT = 10;
 
 export function requireEntryPostMoneyM(dealTerms: DealTerms): number {
   const val = dealTerms.entry_post_money_m;
@@ -1796,6 +1819,10 @@ function evaluateFundMatrix(
   }
 
   tvpis.sort((a, b) => a - b);
+  const tailCount = tvpis.length ? Math.max(1, Math.floor(0.1 * tvpis.length)) : 0;
+  let tailSum = 0;
+  for (let i = 0; i < tailCount; i += 1) tailSum += tvpis[i];
+  const cvar10Tvpi = tailCount ? tailSum / tailCount : 0;
   const bins: TvpiBin[] = includeBins
     ? counts.map((count, idx) => {
         const start = Number((idx * binWidth).toFixed(1));
@@ -1824,9 +1851,108 @@ function evaluateFundMatrix(
     p10_tvpi: tvpis.length ? percentile(tvpis, 0.1) : 0,
     p50_tvpi: tvpis.length ? percentile(tvpis, 0.5) : 0,
     p90_tvpi: tvpis.length ? percentile(tvpis, 0.9) : 0,
+    cvar_10_tvpi: cvar10Tvpi,
     prob_lt_1x: trials ? downsideHits / trials : 0,
     prob_gte_3x: trials ? hurdleHits / trials : 0,
     bins,
+  };
+}
+
+const OOS_METRICS = ["expected_tvpi", "prob_gte_3x", "prob_lt_1x", "cvar_10_tvpi"] as const;
+
+function meanSe(values: readonly number[]): [number, number] {
+  const n = values.length;
+  if (!n) return [0, 0];
+  let sum = 0;
+  for (const v of values) sum += v;
+  const mean = sum / n;
+  if (n === 1) return [mean, 0];
+  let sq = 0;
+  for (const v of values) sq += (v - mean) ** 2;
+  return [mean, Math.sqrt(sq / (n - 1) / n)];
+}
+
+function summarizeOos(runs: readonly Record<(typeof OOS_METRICS)[number], number>[]): OosMetrics {
+  const out = {} as OosMetrics;
+  for (const m of OOS_METRICS) {
+    const [mean, se] = meanSe(runs.map((r) => r[m]));
+    out[m] = mean;
+    out[`${m}_se`] = se;
+  }
+  return out;
+}
+
+export function evaluateOptimizerOos(
+  entries: readonly FundPortfolioEntry[],
+  optimalAlloc: Readonly<Record<string, number>>,
+  proRataAlloc: Readonly<Record<string, number>>,
+  naiveAlloc: Readonly<Record<string, number>>,
+  options: {
+    trainSeed?: number;
+    evalSeeds?: readonly number[];
+    trials?: number;
+    reservePoolM?: number;
+    hurdleTvpi?: number;
+    downsideTvpi?: number;
+  } = {},
+): OosEvaluation {
+  const trainSeed = options.trainSeed ?? FUND_MONTE_CARLO_SEED;
+  const evalSeeds = options.evalSeeds
+    ? [...options.evalSeeds]
+    : Array.from({ length: FUND_OOS_SEED_COUNT }, (_, i) => trainSeed + i + 1);
+  const trials = options.trials ?? FUND_MONTE_CARLO_TRIALS;
+  const reservePoolM = options.reservePoolM ?? FUND_RESERVE_POOL_M;
+  const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
+  const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
+  const allocMap: Record<string, Readonly<Record<string, number>>> = {
+    optimal_crn: optimalAlloc,
+    equal_pro_rata: proRataAlloc,
+    naive_top_odds: naiveAlloc,
+  };
+  const runs: Record<string, Record<(typeof OOS_METRICS)[number], number>[]> = {
+    optimal_crn: [],
+    equal_pro_rata: [],
+    naive_top_odds: [],
+  };
+  for (const seed of evalSeeds) {
+    const { seedPayoffs, followMults } = buildFundTrialMatrix(entries, trials, seed);
+    for (const [name, alloc] of Object.entries(allocMap)) {
+      const sim = evaluateFundMatrix(
+        entries,
+        alloc,
+        seedPayoffs,
+        followMults,
+        reservePoolM,
+        hurdleTvpi,
+        downsideTvpi,
+        false,
+      );
+      runs[name].push({
+        expected_tvpi: sim.expected_tvpi,
+        prob_gte_3x: sim.prob_gte_3x,
+        prob_lt_1x: sim.prob_lt_1x,
+        cvar_10_tvpi: sim.cvar_10_tvpi,
+      });
+    }
+  }
+  const pairedLift = (baseName: string): OosMetrics =>
+    summarizeOos(
+      evalSeeds.map((_, i) => ({
+        expected_tvpi: runs.optimal_crn[i].expected_tvpi - runs[baseName][i].expected_tvpi,
+        prob_gte_3x: runs.optimal_crn[i].prob_gte_3x - runs[baseName][i].prob_gte_3x,
+        prob_lt_1x: runs.optimal_crn[i].prob_lt_1x - runs[baseName][i].prob_lt_1x,
+        cvar_10_tvpi: runs.optimal_crn[i].cvar_10_tvpi - runs[baseName][i].cvar_10_tvpi,
+      })),
+    );
+  return {
+    train_seed: trainSeed,
+    eval_seeds: evalSeeds,
+    trials_per_seed: trials,
+    strategies: Object.fromEntries(
+      Object.entries(runs).map(([name, items]) => [name, summarizeOos(items)]),
+    ),
+    lift_vs_pro_rata: pairedLift("equal_pro_rata"),
+    lift_vs_naive: pairedLift("naive_top_odds"),
   };
 }
 

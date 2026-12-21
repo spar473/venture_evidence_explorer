@@ -27,6 +27,7 @@ import {
   computeQuarterlyDrift,
   confidenceAdjustedSimilarity,
   equalProRataAllocations,
+  evaluateOptimizerOos,
   forecastSandboxSnapshot,
   logAgeSimilarity,
   mulberry32,
@@ -532,6 +533,7 @@ print(json.dumps(res))
         "p10_tvpi",
         "p50_tvpi",
         "p90_tvpi",
+        "cvar_10_tvpi",
         "prob_lt_1x",
         "prob_gte_3x",
       ]) {
@@ -660,6 +662,49 @@ print(json.dumps(compute_fund_sensitivity(entries, alloc)))
       ["spread", "spread"],
     ]) {
       assert.equal(ts[tsKey].toFixed(12), py[pyKey].toFixed(12), `${py.id}.${tsKey}`);
+    }
+  }
+});
+
+test("out-of-sample optimizer evaluation and CVaR 10% match Python to 12 decimals", () => {
+  const payload = JSON.parse(
+    readFileSync(new URL("../public/analytics-data/views/sandbox.json", import.meta.url), "utf-8"),
+  );
+  const entries = payload.portfolio.map((company) => ({
+    company,
+    forecast: payload.forecasts[company.company_id],
+  }));
+  const tsOos = evaluateOptimizerOos(
+    entries,
+    payload.fund_benchmarks.optimal_crn.allocations,
+    payload.fund_benchmarks.equal_pro_rata.allocations,
+    payload.fund_benchmarks.naive_top_odds.allocations,
+  );
+  const pyOos = payload.optimizer_oos;
+  assert.equal(tsOos.train_seed, pyOos.train_seed);
+  assert.deepEqual(tsOos.eval_seeds, pyOos.eval_seeds);
+  const metrics = [
+    "expected_tvpi",
+    "expected_tvpi_se",
+    "prob_gte_3x",
+    "prob_gte_3x_se",
+    "prob_lt_1x",
+    "prob_lt_1x_se",
+    "cvar_10_tvpi",
+    "cvar_10_tvpi_se",
+  ];
+  for (const name of ["optimal_crn", "equal_pro_rata", "naive_top_odds"]) {
+    for (const m of metrics) {
+      assert.equal(
+        tsOos.strategies[name][m].toFixed(12),
+        pyOos.strategies[name][m].toFixed(12),
+        `strategies.${name}.${m}`,
+      );
+    }
+  }
+  for (const block of ["lift_vs_pro_rata", "lift_vs_naive"]) {
+    for (const m of metrics) {
+      assert.equal(tsOos[block][m].toFixed(12), pyOos[block][m].toFixed(12), `${block}.${m}`);
     }
   }
 });

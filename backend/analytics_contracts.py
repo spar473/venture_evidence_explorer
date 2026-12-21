@@ -421,6 +421,7 @@ class SandboxFundSimulation(BaseModel):
     p10_tvpi: float
     p50_tvpi: float
     p90_tvpi: float
+    cvar_10_tvpi: float
     prob_lt_1x: float
     prob_gte_3x: float
     bins: list[SandboxTvpiBin]
@@ -429,6 +430,26 @@ class SandboxFundSimulation(BaseModel):
 class SandboxFundBenchmark(BaseModel):
     allocations: dict[str, float]
     simulation: SandboxFundSimulation
+
+
+class SandboxOosMetrics(BaseModel):
+    expected_tvpi: float
+    expected_tvpi_se: float
+    prob_gte_3x: float
+    prob_gte_3x_se: float
+    prob_lt_1x: float
+    prob_lt_1x_se: float
+    cvar_10_tvpi: float
+    cvar_10_tvpi_se: float
+
+
+class SandboxOosEvaluation(BaseModel):
+    train_seed: int
+    eval_seeds: list[int]
+    trials_per_seed: int
+    strategies: dict[str, SandboxOosMetrics]
+    lift_vs_pro_rata: SandboxOosMetrics
+    lift_vs_naive: SandboxOosMetrics
 
 
 class PortfolioSandboxPayload(BaseModel):
@@ -443,6 +464,7 @@ class PortfolioSandboxPayload(BaseModel):
     forecasts: dict[str, SandboxCompanyForecast]
     backtest_metrics: SandboxBacktestMetrics
     fund_benchmarks: dict[str, SandboxFundBenchmark]
+    optimizer_oos: SandboxOosEvaluation
 
 
 class ShowcaseSource(BaseModel):

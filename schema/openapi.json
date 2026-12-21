@@ -5152,6 +5152,9 @@
             "title": "Label",
             "type": "string"
           },
+          "optimizer_oos": {
+            "$ref": "#/components/schemas/SandboxOosEvaluation"
+          },
           "params_version": {
             "title": "Params Version",
             "type": "string"
@@ -5184,7 +5187,8 @@
           "historical_comps",
           "forecasts",
           "backtest_metrics",
-          "fund_benchmarks"
+          "fund_benchmarks",
+          "optimizer_oos"
         ],
         "title": "PortfolioSandboxPayload",
         "type": "object"
@@ -8097,6 +8101,10 @@
             "title": "Bins",
             "type": "array"
           },
+          "cvar_10_tvpi": {
+            "title": "Cvar 10 Tvpi",
+            "type": "number"
+          },
           "expected_tvpi": {
             "title": "Expected Tvpi",
             "type": "number"
@@ -8157,6 +8165,7 @@
           "p10_tvpi",
           "p50_tvpi",
           "p90_tvpi",
+          "cvar_10_tvpi",
           "prob_lt_1x",
           "prob_gte_3x",
           "bins"
@@ -8256,6 +8265,96 @@
           "trajectory"
         ],
         "title": "SandboxHistoricalComp",
+        "type": "object"
+      },
+      "SandboxOosEvaluation": {
+        "properties": {
+          "eval_seeds": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Eval Seeds",
+            "type": "array"
+          },
+          "lift_vs_naive": {
+            "$ref": "#/components/schemas/SandboxOosMetrics"
+          },
+          "lift_vs_pro_rata": {
+            "$ref": "#/components/schemas/SandboxOosMetrics"
+          },
+          "strategies": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SandboxOosMetrics"
+            },
+            "title": "Strategies",
+            "type": "object"
+          },
+          "train_seed": {
+            "title": "Train Seed",
+            "type": "integer"
+          },
+          "trials_per_seed": {
+            "title": "Trials Per Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "train_seed",
+          "eval_seeds",
+          "trials_per_seed",
+          "strategies",
+          "lift_vs_pro_rata",
+          "lift_vs_naive"
+        ],
+        "title": "SandboxOosEvaluation",
+        "type": "object"
+      },
+      "SandboxOosMetrics": {
+        "properties": {
+          "cvar_10_tvpi": {
+            "title": "Cvar 10 Tvpi",
+            "type": "number"
+          },
+          "cvar_10_tvpi_se": {
+            "title": "Cvar 10 Tvpi Se",
+            "type": "number"
+          },
+          "expected_tvpi": {
+            "title": "Expected Tvpi",
+            "type": "number"
+          },
+          "expected_tvpi_se": {
+            "title": "Expected Tvpi Se",
+            "type": "number"
+          },
+          "prob_gte_3x": {
+            "title": "Prob Gte 3X",
+            "type": "number"
+          },
+          "prob_gte_3x_se": {
+            "title": "Prob Gte 3X Se",
+            "type": "number"
+          },
+          "prob_lt_1x": {
+            "title": "Prob Lt 1X",
+            "type": "number"
+          },
+          "prob_lt_1x_se": {
+            "title": "Prob Lt 1X Se",
+            "type": "number"
+          }
+        },
+        "required": [
+          "expected_tvpi",
+          "expected_tvpi_se",
+          "prob_gte_3x",
+          "prob_gte_3x_se",
+          "prob_lt_1x",
+          "prob_lt_1x_se",
+          "cvar_10_tvpi",
+          "cvar_10_tvpi_se"
+        ],
+        "title": "SandboxOosMetrics",
         "type": "object"
       },
       "SandboxProjectedPoint": {

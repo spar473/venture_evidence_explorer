@@ -445,6 +445,12 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
   await expect(page.locator(".vee-sb-fund-kpi")).toHaveCount(5);
   await expect(page.locator(".vee-sb-fund-kpis")).toContainText("P(TVPI < 1.0x)");
+  await expect(page.locator(".vee-sb-fund-kpis")).toContainText("CVaR 10%");
+  const oosStrip = page.locator(".vee-sb-oos-strip");
+  await expect(oosStrip).toBeVisible();
+  await expect(oosStrip).toContainText("Out-of-sample check");
+  await expect(oosStrip).toContainText("vs. Equal Pro-Rata");
+  await expect(oosStrip).toContainText("vs. Naive Top-Odds");
   await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
   await expect(page.locator(".vee-tornado-row")).toHaveCount(4);
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });

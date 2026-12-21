@@ -398,6 +398,18 @@ def test_calibrated_sandbox_dataset_loo_and_fund_mc_envelopes():
     assert opt_sim['prob_lt_1x'] <= float(PARAMS['fund_monte_carlo']['max_downside_prob_guardrail']) + 1e-12
     assert opt_sim['prob_gte_3x'] > pro_sim['prob_gte_3x']
     assert opt_sim['prob_gte_3x'] >= naive_sim['prob_gte_3x']
+    for sim in (opt_sim, pro_sim, naive_sim):
+        assert 0.0 < sim['cvar_10_tvpi'] <= sim['p10_tvpi']
+
+    oos = payload['optimizer_oos']
+    assert oos['train_seed'] == 2026
+    assert len(oos['eval_seeds']) == 10
+    assert oos['train_seed'] not in oos['eval_seeds']
+    assert oos['lift_vs_pro_rata']['prob_gte_3x'] > 0.02
+    assert oos['lift_vs_pro_rata']['prob_gte_3x_se'] > 0.0
+    assert abs(oos['lift_vs_naive']['prob_gte_3x']) < 0.01
+    assert oos['lift_vs_naive']['prob_gte_3x_se'] > 0.0
+    assert oos['strategies']['optimal_crn']['cvar_10_tvpi'] > 0.0
 
 
 def test_invariant_landmarking_excludes_events_at_or_before_t0():
