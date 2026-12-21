@@ -537,6 +537,13 @@ test("all six analytics views load cleanly with zero 404s or console errors", as
     await page.goto(url);
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
+  if (process.env.VEE_STATIC) {
+    const csp = await page
+      .locator('meta[http-equiv="Content-Security-Policy"]')
+      .getAttribute("content");
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toMatch(/script-src 'self' 'sha256-[A-Za-z0-9+/=]+'/);
+  }
   expect(failedRequests).toEqual([]);
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

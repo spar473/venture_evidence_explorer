@@ -12,6 +12,10 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pydantic import HttpUrl, TypeAdapter
+
+_HTTP_URL = TypeAdapter(HttpUrl)
+
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = ROOT / 'research' / 'healthtech-pilot'
 
@@ -98,6 +102,16 @@ def _load(name: str) -> dict[str, Any]:
     return json.loads((PILOT / name).read_text(encoding='utf-8'))
 
 
+def validate_https_url(raw: Any) -> str:
+    """Allow only valid https source URLs on the showcase payload."""
+    if not isinstance(raw, str) or not raw:
+        raise ValueError('Source URL must be a non-empty https URL')
+    parsed = _HTTP_URL.validate_python(raw)
+    if parsed.scheme != 'https':
+        raise ValueError(f'Source URL must use https: {raw!r}')
+    return str(parsed)
+
+
 def _format_source(
     source_id: str,
     sources: dict[str, dict[str, Any]],
@@ -109,7 +123,7 @@ def _format_source(
         'source_id': source_id,
         'title': src.get('title') or source_id,
         'publisher': src.get('publisher') or 'Unknown publisher',
-        'url': src.get('url') or '',
+        'url': validate_https_url(src.get('url')),
         'kind': src.get('kind') or 'source',
         'published_on': src.get('published_on'),
         'retrieved_on': src.get('retrieved_on'),
