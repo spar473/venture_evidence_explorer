@@ -91,7 +91,8 @@ Choose only from inside the top-k. **No reaching outside the peer set** for a be
 Dropping censored peers (still observed, or lost to follow-up) biases this estimator. The implemented version is a **kernel-weighted competing-risks estimator**: an Aalen–Johansen cumulative incidence over the k peers, with weights wᵢ, treating closure and exit as competing events and censoring at last verified activity.
 
 - **Effective sample size:** n_eff = (Σ wᵢ)² / Σ wᵢ². Abstain if n_eff < 10.
-- **Shrinkage toward the cohort base rate p₀:** p̃ = (Σ wᵢ yᵢ + m·p₀) / (Σ wᵢ + m). The prior strength m is tuned on training vintages.
+- **Shrinkage toward the cohort base rate p₀:** p̃ = (n_eff·p̂ + m·p₀) / (n_eff + m), using Kish n_eff = (Σwᵢ)²/Σwᵢ². The prior strength m is tuned on training vintages.
+  - Amended 22 Dec 2026: denominator changed from Σwᵢ to Kish n_eff (audit finding VEE-008), to match the Sandbox and stop uneven weights overstating precision. The gate has never passed and no real-company probability has been displayed, so no outcome data informed this change. Previous rule: p̃ = (Σwᵢyᵢ + m·p₀)/(Σwᵢ + m).
 - **Uncertainty:** a bootstrap over peers (or a Beta posterior), reported as a 90% interval.
 
 ## 7. Validation (before any display)

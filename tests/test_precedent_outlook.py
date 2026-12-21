@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from backend.precedent_outlook import FollowUpPeer, effective_sample_size, estimate_outlook, weighted_cif
@@ -77,3 +80,22 @@ def test_shrinkage_uses_kish_n_eff():
     p_hat = est_mixed.incidences['outcome']
     assert est_mixed.shrunk_outcome == pytest.approx((n_eff * p_hat + 4.0 * 0.2) / (n_eff + 4.0))
     assert est_mixed.shrunk_outcome != pytest.approx((w_sum * p_hat + 4.0 * 0.2) / (w_sum + 4.0))
+
+
+def test_comps_method_and_method_docs_agree_on_shrinkage_denominator():
+    root = Path(__file__).resolve().parents[1]
+    comps_text = (root / 'docs' / 'design' / 'COMPS_METHOD.md').read_text(encoding='utf-8')
+    method_text = (root / 'docs' / 'METHOD.md').read_text(encoding='utf-8')
+
+    comps_section = comps_text.split('## 6.', 1)[1].split('## 7.', 1)[0]
+    method_section = method_text.split('## Shrinkage', 1)[1].split('\n## ', 1)[0]
+
+    comps_line = next(line for line in comps_section.splitlines() if '**Shrinkage toward the cohort base rate' in line)
+    method_line = next(line for line in method_section.splitlines() if 'p_shrunk =' in line)
+
+    denom_pattern = re.compile(r'/\s*\(([^+)]+)\s*\+')
+    comps_match = denom_pattern.search(comps_line)
+    method_match = denom_pattern.search(method_line)
+    assert comps_match is not None and method_match is not None
+    assert 'Kish' in comps_section and 'Kish' in method_section
+    assert comps_match.group(1).strip() == method_match.group(1).strip() == 'n_eff'
