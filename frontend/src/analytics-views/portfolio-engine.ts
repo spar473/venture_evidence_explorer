@@ -1258,6 +1258,11 @@ function selectPrimaryComps(
   return { selected, relaxed };
 }
 
+export type BootstrapScheme =
+  "resample_topk_dirichlet" | "fixed_topk_bayesian" | "fixed_topk_bayesian_dirichlet";
+
+export const DEFAULT_BOOTSTRAP_SCHEME: BootstrapScheme = "resample_topk_dirichlet";
+
 export type ForecastOptions = {
   landmarkMonth?: number;
   subjectArrM?: number;
@@ -1267,6 +1272,7 @@ export type ForecastOptions = {
   priorStrength?: number;
   dirichletConcentration?: number;
   bootstrapSamples?: number;
+  bootstrapScheme?: BootstrapScheme;
   seed?: number;
   exitTree?: ExitTreeOverrides;
 };
@@ -1335,6 +1341,7 @@ export function forecastSandboxSnapshot(
   const priorStrength = options.priorStrength ?? SANDBOX_PRIOR_STRENGTH;
   const dirichletConc = options.dirichletConcentration ?? SANDBOX_DIRICHLET_CONC;
   const bootstrapSamples = options.bootstrapSamples ?? SANDBOX_BOOTSTRAP_SAMPLES;
+  const bootstrapScheme = options.bootstrapScheme ?? DEFAULT_BOOTSTRAP_SCHEME;
   const seed = options.seed ?? SANDBOX_SEED;
 
   const prior = landmarkConditionalPrior(landmarkMonth, horizon);
@@ -1411,18 +1418,30 @@ export function forecastSandboxSnapshot(
     const nRisk = scored.length;
     const alphas = [dirichletConc * priorOut, dirichletConc * priorOp, dirichletConc * priorClo];
     for (let b = 0; b < bootstrapSamples; b += 1) {
-      const drawnIds: number[] = [];
-      for (let j = 0; j < nRisk; j += 1) drawnIds.push(Math.floor(rng() * nRisk));
-      drawnIds.sort((a, b2) => a - b2);
-      const drawTop = drawnIds.slice(0, SANDBOX_TOP_K).map((idx) => scored[idx]);
-      const piB = sampleDirichlet(alphas, rng);
-      const drawComps: HistoricalComp[] = [];
-      const drawWeights: number[] = [];
-      for (const item of drawTop) {
-        if (item.adjusted_similarity > 0) {
-          drawComps.push(item.comp);
-          drawWeights.push(item.adjusted_similarity ** gamma);
+      let drawComps: HistoricalComp[];
+      let drawWeights: number[];
+      let piB: readonly number[];
+      if (bootstrapScheme === "resample_topk_dirichlet") {
+        const drawnIds: number[] = [];
+        for (let j = 0; j < nRisk; j += 1) drawnIds.push(Math.floor(rng() * nRisk));
+        drawnIds.sort((a, b2) => a - b2);
+        const drawTop = drawnIds.slice(0, SANDBOX_TOP_K).map((idx) => scored[idx]);
+        piB = sampleDirichlet(alphas, rng);
+        drawComps = [];
+        drawWeights = [];
+        for (const item of drawTop) {
+          if (item.adjusted_similarity > 0) {
+            drawComps.push(item.comp);
+            drawWeights.push(item.adjusted_similarity ** gamma);
+          }
         }
+      } else {
+        drawComps = activeComps;
+        drawWeights = weights.map((w) => w * -Math.log(Math.max(1e-12, 1.0 - rng())));
+        piB =
+          bootstrapScheme === "fixed_topk_bayesian_dirichlet"
+            ? sampleDirichlet(alphas, rng)
+            : [priorOut, priorOp, priorClo];
       }
       const rep = drawComps.length
         ? shrinkWithPrior(
