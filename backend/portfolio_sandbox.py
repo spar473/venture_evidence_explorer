@@ -974,6 +974,25 @@ def landmark_conditional_prior(
     }
 
 
+def comp_snapshot_at_landmark(comp: Mapping[str, Any], landmark_month: float) -> B2Snapshot:
+    """Return the comp snapshot known at landmark L without reading any entry dated after L."""
+    series = comp.get('snapshots')
+    if series is not None and len(series) > 0:
+        best_entry: Mapping[str, Any] | None = None
+        best_month = -math.inf
+        for entry in series:
+            month = float(entry['month'])
+            if month <= landmark_month + 1e-12 and month >= best_month:
+                best_month = month
+                best_entry = entry
+        if best_entry is None:
+            raise ValueError(
+                f'Historical comp {comp.get("company_id", "<unknown>")} has no snapshot at or before month {landmark_month}'
+            )
+        return best_entry['snapshot']
+    return comp['snapshot']
+
+
 def forecast_sandbox_snapshot(
     subject_snapshot: B2Snapshot,
     comps: Sequence[Mapping[str, Any]],
@@ -999,7 +1018,7 @@ def forecast_sandbox_snapshot(
     risk_set = [comp for comp in comps if float(comp['event_month']) > landmark_month]
     scored: list[dict[str, Any]] = []
     for comp in risk_set:
-        pair = score_b2(subject_snapshot, comp['snapshot'])
+        pair = score_b2(subject_snapshot, comp_snapshot_at_landmark(comp, landmark_month))
         scored.append(
             {
                 'comp': comp,
@@ -1767,7 +1786,7 @@ def compute_loo_backtest(comps: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     for idx, comp in enumerate(comps):
         train = [c for j, c in enumerate(comps) if j != idx]
         fc = forecast_sandbox_snapshot(
-            comp['snapshot'],
+            comp_snapshot_at_landmark(comp, 0.0),
             train,
             dummy_terms,
             landmark_month=0.0,
@@ -1809,7 +1828,7 @@ def compute_loo_backtest(comps: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         if not train:
             continue
         fc = forecast_sandbox_snapshot(
-            comp['snapshot'],
+            comp_snapshot_at_landmark(comp, landmark),
             train,
             dummy_terms,
             landmark_month=landmark,

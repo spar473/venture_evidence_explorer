@@ -192,6 +192,11 @@ export type ArrFan = {
   points: ArrFanPoint[];
 };
 
+export type HistoricalCompSnapshot = {
+  month: number;
+  snapshot: B2Snapshot;
+};
+
 export type HistoricalComp = {
   company_id: string;
   display_name: string;
@@ -204,6 +209,7 @@ export type HistoricalComp = {
   event_month: number;
   valuation_m: number;
   snapshot: B2Snapshot;
+  snapshots?: HistoricalCompSnapshot[];
   trajectory: TrajectoryPoint[];
 };
 
@@ -1294,6 +1300,28 @@ export function landmarkConditionalPrior(
   };
 }
 
+export function compSnapshotAtLandmark(comp: HistoricalComp, landmarkMonth: number): B2Snapshot {
+  const series = comp.snapshots;
+  if (series && series.length > 0) {
+    let bestEntry: HistoricalCompSnapshot | null = null;
+    let bestMonth = -Infinity;
+    for (const entry of series) {
+      const month = Number(entry.month);
+      if (month <= landmarkMonth + 1e-12 && month >= bestMonth) {
+        bestMonth = month;
+        bestEntry = entry;
+      }
+    }
+    if (!bestEntry) {
+      throw new Error(
+        `Historical comp ${comp.company_id} has no snapshot at or before month ${landmarkMonth}`,
+      );
+    }
+    return bestEntry.snapshot;
+  }
+  return comp.snapshot;
+}
+
 export function forecastSandboxSnapshot(
   subjectSnapshot: B2Snapshot,
   comps: readonly HistoricalComp[],
@@ -1317,7 +1345,7 @@ export function forecastSandboxSnapshot(
   const riskSet = comps.filter((comp) => Number(comp.event_month) > landmarkMonth);
   const scored: RankedCompItem[] = riskSet
     .map((comp) => {
-      const pair = scoreB2(subjectSnapshot, comp.snapshot);
+      const pair = scoreB2(subjectSnapshot, compSnapshotAtLandmark(comp, landmarkMonth));
       return {
         comp,
         pair,

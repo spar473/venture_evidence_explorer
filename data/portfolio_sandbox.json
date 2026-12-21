@@ -456,19 +456,101 @@
         "product_type": "workflow",
         "buyer": "radiologist",
         "business_model": "saas",
-        "burn_multiple": 1.3,
-        "yoy_growth": 1.93,
-        "ndr_pct": 121.9,
-        "delta_burn_2q": -0.33,
-        "growth_accel_2q": 0.23,
+        "burn_multiple": 1.46,
+        "yoy_growth": 1.82,
+        "ndr_pct": 119.5,
+        "delta_burn_2q": -0.2,
+        "growth_accel_2q": 0.14,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 2,
-        "months_since_founding": 22,
+        "months_since_founding": 10,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "radiologist",
+            "business_model": "saas",
+            "burn_multiple": 1.46,
+            "yoy_growth": 1.82,
+            "ndr_pct": 119.5,
+            "delta_burn_2q": -0.2,
+            "growth_accel_2q": 0.14,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "radiologist",
+            "business_model": "saas",
+            "burn_multiple": 1.38,
+            "yoy_growth": 1.87,
+            "ndr_pct": 120.7,
+            "delta_burn_2q": -0.26,
+            "growth_accel_2q": 0.18,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "radiologist",
+            "business_model": "saas",
+            "burn_multiple": 1.3,
+            "yoy_growth": 1.93,
+            "ndr_pct": 121.9,
+            "delta_burn_2q": -0.33,
+            "growth_accel_2q": 0.23,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "radiologist",
+            "business_model": "saas",
+            "burn_multiple": 1.22,
+            "yoy_growth": 1.99,
+            "ndr_pct": 123.1,
+            "delta_burn_2q": -0.33,
+            "growth_accel_2q": 0.23,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 28,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -511,19 +593,101 @@
         "product_type": "workflow",
         "buyer": "general_practitioner",
         "business_model": "saas",
-        "burn_multiple": 1.48,
-        "yoy_growth": 1.7,
-        "ndr_pct": 118.9,
-        "delta_burn_2q": -0.27,
-        "growth_accel_2q": 0.13,
+        "burn_multiple": 1.61,
+        "yoy_growth": 1.64,
+        "ndr_pct": 116.5,
+        "delta_burn_2q": -0.16,
+        "growth_accel_2q": 0.08,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 2,
-        "months_since_founding": 22,
+        "months_since_founding": 10,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "general_practitioner",
+            "business_model": "saas",
+            "burn_multiple": 1.61,
+            "yoy_growth": 1.64,
+            "ndr_pct": 116.5,
+            "delta_burn_2q": -0.16,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "general_practitioner",
+            "business_model": "saas",
+            "burn_multiple": 1.54,
+            "yoy_growth": 1.67,
+            "ndr_pct": 117.7,
+            "delta_burn_2q": -0.22,
+            "growth_accel_2q": 0.1,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "general_practitioner",
+            "business_model": "saas",
+            "burn_multiple": 1.48,
+            "yoy_growth": 1.7,
+            "ndr_pct": 118.9,
+            "delta_burn_2q": -0.27,
+            "growth_accel_2q": 0.13,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "general_practitioner",
+            "business_model": "saas",
+            "burn_multiple": 1.42,
+            "yoy_growth": 1.73,
+            "ndr_pct": 120.1,
+            "delta_burn_2q": -0.27,
+            "growth_accel_2q": 0.13,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 28,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -566,19 +730,121 @@
         "product_type": "workflow",
         "buyer": "optometrist",
         "business_model": "saas",
-        "burn_multiple": 2.3,
-        "yoy_growth": 0.86,
-        "ndr_pct": 107.5,
-        "delta_burn_2q": 0.04,
-        "growth_accel_2q": 0.08,
+        "burn_multiple": 2.28,
+        "yoy_growth": 0.82,
+        "ndr_pct": 105.1,
+        "delta_burn_2q": 0.02,
+        "growth_accel_2q": 0.05,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 25,
+        "months_since_founding": 13,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "optometrist",
+            "business_model": "saas",
+            "burn_multiple": 2.28,
+            "yoy_growth": 0.82,
+            "ndr_pct": 105.1,
+            "delta_burn_2q": 0.02,
+            "growth_accel_2q": 0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 13,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "optometrist",
+            "business_model": "saas",
+            "burn_multiple": 2.29,
+            "yoy_growth": 0.84,
+            "ndr_pct": 106.3,
+            "delta_burn_2q": 0.03,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 19,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "optometrist",
+            "business_model": "saas",
+            "burn_multiple": 2.3,
+            "yoy_growth": 0.86,
+            "ndr_pct": 107.5,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 25,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "optometrist",
+            "business_model": "saas",
+            "burn_multiple": 2.31,
+            "yoy_growth": 0.88,
+            "ndr_pct": 108.7,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 31,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "optometrist",
+            "business_model": "saas",
+            "burn_multiple": 2.32,
+            "yoy_growth": 0.9,
+            "ndr_pct": 109.9,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 37,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -621,19 +887,121 @@
         "product_type": "analytics",
         "buyer": "surgeon",
         "business_model": "saas",
-        "burn_multiple": 1.55,
-        "yoy_growth": 1.54,
-        "ndr_pct": 118.3,
-        "delta_burn_2q": -0.47,
-        "growth_accel_2q": 0.15,
+        "burn_multiple": 1.78,
+        "yoy_growth": 1.47,
+        "ndr_pct": 115.9,
+        "delta_burn_2q": -0.28,
+        "growth_accel_2q": 0.09,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 16,
+        "months_since_founding": 4,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "surgeon",
+            "business_model": "saas",
+            "burn_multiple": 1.78,
+            "yoy_growth": 1.47,
+            "ndr_pct": 115.9,
+            "delta_burn_2q": -0.28,
+            "growth_accel_2q": 0.09,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 4,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "surgeon",
+            "business_model": "saas",
+            "burn_multiple": 1.66,
+            "yoy_growth": 1.5,
+            "ndr_pct": 117.1,
+            "delta_burn_2q": -0.38,
+            "growth_accel_2q": 0.12,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "surgeon",
+            "business_model": "saas",
+            "burn_multiple": 1.55,
+            "yoy_growth": 1.54,
+            "ndr_pct": 118.3,
+            "delta_burn_2q": -0.47,
+            "growth_accel_2q": 0.15,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "surgeon",
+            "business_model": "saas",
+            "burn_multiple": 1.44,
+            "yoy_growth": 1.58,
+            "ndr_pct": 119.5,
+            "delta_burn_2q": -0.47,
+            "growth_accel_2q": 0.15,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "surgeon",
+            "business_model": "saas",
+            "burn_multiple": 1.32,
+            "yoy_growth": 1.61,
+            "ndr_pct": 120.7,
+            "delta_burn_2q": -0.47,
+            "growth_accel_2q": 0.15,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 28,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -676,19 +1044,141 @@
         "product_type": "workflow",
         "buyer": "clinician",
         "business_model": "saas",
-        "burn_multiple": 1.76,
-        "yoy_growth": 1.46,
-        "ndr_pct": 123.7,
-        "delta_burn_2q": -0.59,
-        "growth_accel_2q": 0.18,
+        "burn_multiple": 2.04,
+        "yoy_growth": 1.37,
+        "ndr_pct": 121.3,
+        "delta_burn_2q": -0.35,
+        "growth_accel_2q": 0.11,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 23,
+        "months_since_founding": 11,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.04,
+            "yoy_growth": 1.37,
+            "ndr_pct": 121.3,
+            "delta_burn_2q": -0.35,
+            "growth_accel_2q": 0.11,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 11,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 1.9,
+            "yoy_growth": 1.42,
+            "ndr_pct": 122.5,
+            "delta_burn_2q": -0.47,
+            "growth_accel_2q": 0.14,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 17,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 1.76,
+            "yoy_growth": 1.46,
+            "ndr_pct": 123.7,
+            "delta_burn_2q": -0.59,
+            "growth_accel_2q": 0.18,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 23,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 1.62,
+            "yoy_growth": 1.5,
+            "ndr_pct": 124.9,
+            "delta_burn_2q": -0.59,
+            "growth_accel_2q": 0.18,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 29,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 1.48,
+            "yoy_growth": 1.55,
+            "ndr_pct": 126.1,
+            "delta_burn_2q": -0.59,
+            "growth_accel_2q": 0.18,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 35,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 1.34,
+            "yoy_growth": 1.59,
+            "ndr_pct": 127.3,
+            "delta_burn_2q": -0.59,
+            "growth_accel_2q": 0.18,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 41,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -731,19 +1221,81 @@
         "product_type": "analytics",
         "buyer": "clinician",
         "business_model": "saas",
-        "burn_multiple": 3.1,
-        "yoy_growth": 0.61,
-        "ndr_pct": 94.4,
-        "delta_burn_2q": 0.42,
-        "growth_accel_2q": -0.14,
+        "burn_multiple": 2.9,
+        "yoy_growth": 0.68,
+        "ndr_pct": 96.8,
+        "delta_burn_2q": 0.25,
+        "growth_accel_2q": -0.08,
         "prototype": "yes",
         "paid_pilot": "no",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 23,
+        "months_since_founding": 11,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.9,
+            "yoy_growth": 0.68,
+            "ndr_pct": 96.8,
+            "delta_burn_2q": 0.25,
+            "growth_accel_2q": -0.08,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 11,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 3.0,
+            "yoy_growth": 0.64,
+            "ndr_pct": 95.6,
+            "delta_burn_2q": 0.34,
+            "growth_accel_2q": -0.11,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 17,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 3.1,
+            "yoy_growth": 0.61,
+            "ndr_pct": 94.4,
+            "delta_burn_2q": 0.42,
+            "growth_accel_2q": -0.14,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 23,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -786,19 +1338,141 @@
         "product_type": "workflow",
         "buyer": "clinician",
         "business_model": "saas",
-        "burn_multiple": 2.52,
-        "yoy_growth": 1.15,
-        "ndr_pct": 102.2,
-        "delta_burn_2q": 0.04,
-        "growth_accel_2q": -0.02,
+        "burn_multiple": 2.5,
+        "yoy_growth": 1.16,
+        "ndr_pct": 104.6,
+        "delta_burn_2q": 0.02,
+        "growth_accel_2q": -0.01,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 25,
+        "months_since_founding": 13,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.5,
+            "yoy_growth": 1.16,
+            "ndr_pct": 104.6,
+            "delta_burn_2q": 0.02,
+            "growth_accel_2q": -0.01,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 13,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.51,
+            "yoy_growth": 1.15,
+            "ndr_pct": 103.4,
+            "delta_burn_2q": 0.03,
+            "growth_accel_2q": -0.02,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 19,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.52,
+            "yoy_growth": 1.15,
+            "ndr_pct": 102.2,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": -0.02,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 25,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.53,
+            "yoy_growth": 1.15,
+            "ndr_pct": 101.0,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": -0.02,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 31,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.54,
+            "yoy_growth": 1.14,
+            "ndr_pct": 99.8,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": -0.02,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 37,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "saas",
+            "burn_multiple": 2.55,
+            "yoy_growth": 1.14,
+            "ndr_pct": 98.6,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": -0.02,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 43,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -841,19 +1515,81 @@
         "product_type": "workflow",
         "buyer": "clinician",
         "business_model": "subscription",
-        "burn_multiple": 3.59,
-        "yoy_growth": 0.78,
-        "ndr_pct": 93.1,
-        "delta_burn_2q": 0.45,
-        "growth_accel_2q": -0.4,
+        "burn_multiple": 3.37,
+        "yoy_growth": 0.97,
+        "ndr_pct": 95.5,
+        "delta_burn_2q": 0.27,
+        "growth_accel_2q": -0.24,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 16,
+        "months_since_founding": 4,
         "round_size_band": "2m_to_lt5m",
         "sector": "healthtech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "subscription",
+            "burn_multiple": 3.37,
+            "yoy_growth": 0.97,
+            "ndr_pct": 95.5,
+            "delta_burn_2q": 0.27,
+            "growth_accel_2q": -0.24,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 4,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "subscription",
+            "burn_multiple": 3.48,
+            "yoy_growth": 0.88,
+            "ndr_pct": 94.3,
+            "delta_burn_2q": 0.36,
+            "growth_accel_2q": -0.32,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "clinician",
+            "business_model": "subscription",
+            "burn_multiple": 3.59,
+            "yoy_growth": 0.78,
+            "ndr_pct": 93.1,
+            "delta_burn_2q": 0.45,
+            "growth_accel_2q": -0.4,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "healthtech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -896,19 +1632,121 @@
         "product_type": "workflow",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.27,
-        "yoy_growth": 1.55,
-        "ndr_pct": 118.6,
-        "delta_burn_2q": -0.27,
-        "growth_accel_2q": 0.34,
+        "burn_multiple": 1.4,
+        "yoy_growth": 1.39,
+        "ndr_pct": 116.2,
+        "delta_burn_2q": -0.16,
+        "growth_accel_2q": 0.2,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 2,
-        "months_since_founding": 19,
+        "months_since_founding": 7,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.4,
+            "yoy_growth": 1.39,
+            "ndr_pct": 116.2,
+            "delta_burn_2q": -0.16,
+            "growth_accel_2q": 0.2,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 7,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.33,
+            "yoy_growth": 1.47,
+            "ndr_pct": 117.4,
+            "delta_burn_2q": -0.22,
+            "growth_accel_2q": 0.27,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 13,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.27,
+            "yoy_growth": 1.55,
+            "ndr_pct": 118.6,
+            "delta_burn_2q": -0.27,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 19,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.21,
+            "yoy_growth": 1.63,
+            "ndr_pct": 119.8,
+            "delta_burn_2q": -0.27,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 25,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.14,
+            "yoy_growth": 1.71,
+            "ndr_pct": 121.0,
+            "delta_burn_2q": -0.27,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 31,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -951,19 +1789,101 @@
         "product_type": "workflow",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.3,
-        "yoy_growth": 1.91,
-        "ndr_pct": 121.3,
-        "delta_burn_2q": -0.18,
-        "growth_accel_2q": 0.16,
+        "burn_multiple": 1.39,
+        "yoy_growth": 1.83,
+        "ndr_pct": 118.9,
+        "delta_burn_2q": -0.11,
+        "growth_accel_2q": 0.1,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 2,
-        "months_since_founding": 16,
+        "months_since_founding": 4,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.39,
+            "yoy_growth": 1.83,
+            "ndr_pct": 118.9,
+            "delta_burn_2q": -0.11,
+            "growth_accel_2q": 0.1,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 4,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.34,
+            "yoy_growth": 1.87,
+            "ndr_pct": 120.1,
+            "delta_burn_2q": -0.14,
+            "growth_accel_2q": 0.13,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.3,
+            "yoy_growth": 1.91,
+            "ndr_pct": 121.3,
+            "delta_burn_2q": -0.18,
+            "growth_accel_2q": 0.16,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.26,
+            "yoy_growth": 1.95,
+            "ndr_pct": 122.5,
+            "delta_burn_2q": -0.18,
+            "growth_accel_2q": 0.16,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1006,19 +1926,141 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.66,
-        "yoy_growth": 1.93,
-        "ndr_pct": 121.6,
-        "delta_burn_2q": -0.49,
-        "growth_accel_2q": 0.33,
+        "burn_multiple": 1.9,
+        "yoy_growth": 1.77,
+        "ndr_pct": 119.2,
+        "delta_burn_2q": -0.29,
+        "growth_accel_2q": 0.2,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 19,
+        "months_since_founding": 7,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.9,
+            "yoy_growth": 1.77,
+            "ndr_pct": 119.2,
+            "delta_burn_2q": -0.29,
+            "growth_accel_2q": 0.2,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 7,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.78,
+            "yoy_growth": 1.85,
+            "ndr_pct": 120.4,
+            "delta_burn_2q": -0.39,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 13,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.66,
+            "yoy_growth": 1.93,
+            "ndr_pct": 121.6,
+            "delta_burn_2q": -0.49,
+            "growth_accel_2q": 0.33,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 19,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.54,
+            "yoy_growth": 2.01,
+            "ndr_pct": 122.8,
+            "delta_burn_2q": -0.49,
+            "growth_accel_2q": 0.33,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 25,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.42,
+            "yoy_growth": 2.09,
+            "ndr_pct": 124.0,
+            "delta_burn_2q": -0.49,
+            "growth_accel_2q": 0.33,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 31,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.31,
+            "yoy_growth": 2.17,
+            "ndr_pct": 125.2,
+            "delta_burn_2q": -0.49,
+            "growth_accel_2q": 0.33,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 37,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1061,19 +2103,141 @@
         "product_type": "workflow",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.96,
-        "yoy_growth": 1.34,
-        "ndr_pct": 111.6,
-        "delta_burn_2q": 0.11,
-        "growth_accel_2q": 0.09,
+        "burn_multiple": 1.91,
+        "yoy_growth": 1.3,
+        "ndr_pct": 109.2,
+        "delta_burn_2q": 0.07,
+        "growth_accel_2q": 0.05,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 20,
+        "months_since_founding": 8,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.91,
+            "yoy_growth": 1.3,
+            "ndr_pct": 109.2,
+            "delta_burn_2q": 0.07,
+            "growth_accel_2q": 0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 8,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.93,
+            "yoy_growth": 1.32,
+            "ndr_pct": 110.4,
+            "delta_burn_2q": 0.09,
+            "growth_accel_2q": 0.07,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 14,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.96,
+            "yoy_growth": 1.34,
+            "ndr_pct": 111.6,
+            "delta_burn_2q": 0.11,
+            "growth_accel_2q": 0.09,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 20,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.99,
+            "yoy_growth": 1.36,
+            "ndr_pct": 112.8,
+            "delta_burn_2q": 0.11,
+            "growth_accel_2q": 0.09,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 26,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.01,
+            "yoy_growth": 1.38,
+            "ndr_pct": 114.0,
+            "delta_burn_2q": 0.11,
+            "growth_accel_2q": 0.09,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 32,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.04,
+            "yoy_growth": 1.4,
+            "ndr_pct": 115.2,
+            "delta_burn_2q": 0.11,
+            "growth_accel_2q": 0.09,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 38,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1116,19 +2280,121 @@
         "product_type": "workflow",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.84,
-        "yoy_growth": 1.49,
-        "ndr_pct": 116.7,
-        "delta_burn_2q": -0.35,
-        "growth_accel_2q": 0.26,
+        "burn_multiple": 2.01,
+        "yoy_growth": 1.37,
+        "ndr_pct": 114.3,
+        "delta_burn_2q": -0.21,
+        "growth_accel_2q": 0.16,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 22,
+        "months_since_founding": 10,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.01,
+            "yoy_growth": 1.37,
+            "ndr_pct": 114.3,
+            "delta_burn_2q": -0.21,
+            "growth_accel_2q": 0.16,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.92,
+            "yoy_growth": 1.43,
+            "ndr_pct": 115.5,
+            "delta_burn_2q": -0.28,
+            "growth_accel_2q": 0.21,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.84,
+            "yoy_growth": 1.49,
+            "ndr_pct": 116.7,
+            "delta_burn_2q": -0.35,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.76,
+            "yoy_growth": 1.55,
+            "ndr_pct": 117.9,
+            "delta_burn_2q": -0.35,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 28,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.67,
+            "yoy_growth": 1.61,
+            "ndr_pct": 119.1,
+            "delta_burn_2q": -0.35,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 34,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1171,19 +2437,141 @@
         "product_type": "workflow",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.9,
-        "yoy_growth": 1.03,
-        "ndr_pct": 102.6,
-        "delta_burn_2q": -0.02,
-        "growth_accel_2q": -0.07,
+        "burn_multiple": 1.91,
+        "yoy_growth": 1.06,
+        "ndr_pct": 105.0,
+        "delta_burn_2q": -0.01,
+        "growth_accel_2q": -0.04,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 26,
+        "months_since_founding": 14,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.91,
+            "yoy_growth": 1.06,
+            "ndr_pct": 105.0,
+            "delta_burn_2q": -0.01,
+            "growth_accel_2q": -0.04,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 14,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.9,
+            "yoy_growth": 1.05,
+            "ndr_pct": 103.8,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 20,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.9,
+            "yoy_growth": 1.03,
+            "ndr_pct": 102.6,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.07,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 26,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.9,
+            "yoy_growth": 1.01,
+            "ndr_pct": 101.4,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.07,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 32,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.89,
+            "yoy_growth": 1.0,
+            "ndr_pct": 100.2,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.07,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 38,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.89,
+            "yoy_growth": 0.98,
+            "ndr_pct": 99.0,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.07,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 44,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1226,19 +2614,121 @@
         "product_type": "workflow",
         "buyer": "small_business",
         "business_model": "saas",
-        "burn_multiple": 3.22,
-        "yoy_growth": 0.49,
-        "ndr_pct": 98.1,
-        "delta_burn_2q": 0.81,
-        "growth_accel_2q": -0.06,
+        "burn_multiple": 2.83,
+        "yoy_growth": 0.52,
+        "ndr_pct": 100.5,
+        "delta_burn_2q": 0.49,
+        "growth_accel_2q": -0.04,
         "prototype": "yes",
         "paid_pilot": "no",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 16,
+        "months_since_founding": 4,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.83,
+            "yoy_growth": 0.52,
+            "ndr_pct": 100.5,
+            "delta_burn_2q": 0.49,
+            "growth_accel_2q": -0.04,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 4,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 3.03,
+            "yoy_growth": 0.5,
+            "ndr_pct": 99.3,
+            "delta_burn_2q": 0.65,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 3.22,
+            "yoy_growth": 0.49,
+            "ndr_pct": 98.1,
+            "delta_burn_2q": 0.81,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 3.41,
+            "yoy_growth": 0.48,
+            "ndr_pct": 96.9,
+            "delta_burn_2q": 0.81,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 3.61,
+            "yoy_growth": 0.46,
+            "ndr_pct": 95.7,
+            "delta_burn_2q": 0.81,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 28,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1281,19 +2771,121 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "subscription",
-        "burn_multiple": 2.67,
-        "yoy_growth": 0.39,
-        "ndr_pct": 87.5,
-        "delta_burn_2q": 0.37,
-        "growth_accel_2q": -0.31,
+        "burn_multiple": 2.49,
+        "yoy_growth": 0.54,
+        "ndr_pct": 89.9,
+        "delta_burn_2q": 0.22,
+        "growth_accel_2q": -0.19,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 25,
+        "months_since_founding": 13,
         "round_size_band": "2m_to_lt5m",
         "sector": "enterprise_software"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "subscription",
+            "burn_multiple": 2.49,
+            "yoy_growth": 0.54,
+            "ndr_pct": 89.9,
+            "delta_burn_2q": 0.22,
+            "growth_accel_2q": -0.19,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 13,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "subscription",
+            "burn_multiple": 2.58,
+            "yoy_growth": 0.46,
+            "ndr_pct": 88.7,
+            "delta_burn_2q": 0.3,
+            "growth_accel_2q": -0.25,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 19,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "subscription",
+            "burn_multiple": 2.67,
+            "yoy_growth": 0.39,
+            "ndr_pct": 87.5,
+            "delta_burn_2q": 0.37,
+            "growth_accel_2q": -0.31,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 25,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "subscription",
+            "burn_multiple": 2.76,
+            "yoy_growth": 0.32,
+            "ndr_pct": 86.3,
+            "delta_burn_2q": 0.37,
+            "growth_accel_2q": -0.31,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 31,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "subscription",
+            "burn_multiple": 2.85,
+            "yoy_growth": 0.24,
+            "ndr_pct": 85.1,
+            "delta_burn_2q": 0.37,
+            "growth_accel_2q": -0.31,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 37,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "enterprise_software"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1336,19 +2928,121 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.5,
-        "yoy_growth": 1.98,
-        "ndr_pct": 120.2,
-        "delta_burn_2q": -0.37,
-        "growth_accel_2q": 0.26,
+        "burn_multiple": 1.68,
+        "yoy_growth": 1.86,
+        "ndr_pct": 117.8,
+        "delta_burn_2q": -0.22,
+        "growth_accel_2q": 0.16,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 16,
+        "months_since_founding": 4,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.68,
+            "yoy_growth": 1.86,
+            "ndr_pct": 117.8,
+            "delta_burn_2q": -0.22,
+            "growth_accel_2q": 0.16,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 4,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.59,
+            "yoy_growth": 1.92,
+            "ndr_pct": 119.0,
+            "delta_burn_2q": -0.3,
+            "growth_accel_2q": 0.21,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.5,
+            "yoy_growth": 1.98,
+            "ndr_pct": 120.2,
+            "delta_burn_2q": -0.37,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.41,
+            "yoy_growth": 2.04,
+            "ndr_pct": 121.4,
+            "delta_burn_2q": -0.37,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 22,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.32,
+            "yoy_growth": 2.1,
+            "ndr_pct": 122.6,
+            "delta_burn_2q": -0.37,
+            "growth_accel_2q": 0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 28,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1391,19 +3085,101 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 2.09,
-        "yoy_growth": 0.84,
-        "ndr_pct": 103.6,
-        "delta_burn_2q": -0.13,
-        "growth_accel_2q": 0.08,
+        "burn_multiple": 2.15,
+        "yoy_growth": 0.8,
+        "ndr_pct": 101.2,
+        "delta_burn_2q": -0.08,
+        "growth_accel_2q": 0.05,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 27,
+        "months_since_founding": 15,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.15,
+            "yoy_growth": 0.8,
+            "ndr_pct": 101.2,
+            "delta_burn_2q": -0.08,
+            "growth_accel_2q": 0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 15,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.12,
+            "yoy_growth": 0.82,
+            "ndr_pct": 102.4,
+            "delta_burn_2q": -0.1,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 21,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.09,
+            "yoy_growth": 0.84,
+            "ndr_pct": 103.6,
+            "delta_burn_2q": -0.13,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 27,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.06,
+            "yoy_growth": 0.86,
+            "ndr_pct": 104.8,
+            "delta_burn_2q": -0.13,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 33,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1446,19 +3222,141 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.84,
-        "yoy_growth": 1.62,
-        "ndr_pct": 115.0,
-        "delta_burn_2q": -0.4,
-        "growth_accel_2q": 0.34,
+        "burn_multiple": 2.03,
+        "yoy_growth": 1.46,
+        "ndr_pct": 112.6,
+        "delta_burn_2q": -0.24,
+        "growth_accel_2q": 0.2,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 2,
-        "months_since_founding": 23,
+        "months_since_founding": 11,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.03,
+            "yoy_growth": 1.46,
+            "ndr_pct": 112.6,
+            "delta_burn_2q": -0.24,
+            "growth_accel_2q": 0.2,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 11,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.94,
+            "yoy_growth": 1.54,
+            "ndr_pct": 113.8,
+            "delta_burn_2q": -0.32,
+            "growth_accel_2q": 0.27,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 17,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.84,
+            "yoy_growth": 1.62,
+            "ndr_pct": 115.0,
+            "delta_burn_2q": -0.4,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 23,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.74,
+            "yoy_growth": 1.7,
+            "ndr_pct": 116.2,
+            "delta_burn_2q": -0.4,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 29,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.65,
+            "yoy_growth": 1.78,
+            "ndr_pct": 117.4,
+            "delta_burn_2q": -0.4,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 35,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.55,
+            "yoy_growth": 1.86,
+            "ndr_pct": 118.6,
+            "delta_burn_2q": -0.4,
+            "growth_accel_2q": 0.34,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 41,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1501,19 +3399,141 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 2.11,
-        "yoy_growth": 0.99,
-        "ndr_pct": 106.5,
-        "delta_burn_2q": -0.03,
-        "growth_accel_2q": -0.06,
+        "burn_multiple": 2.12,
+        "yoy_growth": 1.02,
+        "ndr_pct": 108.9,
+        "delta_burn_2q": -0.02,
+        "growth_accel_2q": -0.04,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 24,
+        "months_since_founding": 12,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.12,
+            "yoy_growth": 1.02,
+            "ndr_pct": 108.9,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.04,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 12,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.12,
+            "yoy_growth": 1.0,
+            "ndr_pct": 107.7,
+            "delta_burn_2q": -0.02,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 18,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.11,
+            "yoy_growth": 0.99,
+            "ndr_pct": 106.5,
+            "delta_burn_2q": -0.03,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 24,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.1,
+            "yoy_growth": 0.98,
+            "ndr_pct": 105.3,
+            "delta_burn_2q": -0.03,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 30,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.1,
+            "yoy_growth": 0.96,
+            "ndr_pct": 104.1,
+            "delta_burn_2q": -0.03,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 36,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 2.09,
+            "yoy_growth": 0.95,
+            "ndr_pct": 102.9,
+            "delta_burn_2q": -0.03,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 42,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1556,19 +3576,81 @@
         "product_type": "workflow",
         "buyer": "small_business",
         "business_model": "saas",
-        "burn_multiple": 3.23,
-        "yoy_growth": 0.46,
-        "ndr_pct": 92.4,
-        "delta_burn_2q": 0.86,
-        "growth_accel_2q": -0.24,
+        "burn_multiple": 2.82,
+        "yoy_growth": 0.58,
+        "ndr_pct": 94.8,
+        "delta_burn_2q": 0.52,
+        "growth_accel_2q": -0.14,
         "prototype": "yes",
         "paid_pilot": "no",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 16,
+        "months_since_founding": 4,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.82,
+            "yoy_growth": 0.58,
+            "ndr_pct": 94.8,
+            "delta_burn_2q": 0.52,
+            "growth_accel_2q": -0.14,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 4,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 3.02,
+            "yoy_growth": 0.52,
+            "ndr_pct": 93.6,
+            "delta_burn_2q": 0.69,
+            "growth_accel_2q": -0.19,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 10,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "workflow",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 3.23,
+            "yoy_growth": 0.46,
+            "ndr_pct": 92.4,
+            "delta_burn_2q": 0.86,
+            "growth_accel_2q": -0.24,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 16,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1611,19 +3693,101 @@
         "product_type": "analytics",
         "buyer": "enterprise",
         "business_model": "saas",
-        "burn_multiple": 1.21,
-        "yoy_growth": 1.5,
-        "ndr_pct": 115.6,
-        "delta_burn_2q": -0.45,
-        "growth_accel_2q": 0.29,
+        "burn_multiple": 1.43,
+        "yoy_growth": 1.36,
+        "ndr_pct": 113.2,
+        "delta_burn_2q": -0.27,
+        "growth_accel_2q": 0.17,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 2,
-        "months_since_founding": 19,
+        "months_since_founding": 7,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.43,
+            "yoy_growth": 1.36,
+            "ndr_pct": 113.2,
+            "delta_burn_2q": -0.27,
+            "growth_accel_2q": 0.17,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 7,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.32,
+            "yoy_growth": 1.43,
+            "ndr_pct": 114.4,
+            "delta_burn_2q": -0.36,
+            "growth_accel_2q": 0.23,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 13,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.21,
+            "yoy_growth": 1.5,
+            "ndr_pct": 115.6,
+            "delta_burn_2q": -0.45,
+            "growth_accel_2q": 0.29,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 19,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "enterprise",
+            "business_model": "saas",
+            "burn_multiple": 1.1,
+            "yoy_growth": 1.57,
+            "ndr_pct": 116.8,
+            "delta_burn_2q": -0.45,
+            "growth_accel_2q": 0.29,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 2,
+            "months_since_founding": 25,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1666,19 +3830,81 @@
         "product_type": "analytics",
         "buyer": "small_business",
         "business_model": "subscription",
-        "burn_multiple": 3.13,
-        "yoy_growth": 0.95,
-        "ndr_pct": 93.5,
-        "delta_burn_2q": 0.31,
-        "growth_accel_2q": -0.27,
+        "burn_multiple": 2.98,
+        "yoy_growth": 1.08,
+        "ndr_pct": 95.9,
+        "delta_burn_2q": 0.19,
+        "growth_accel_2q": -0.16,
         "prototype": "yes",
         "paid_pilot": "no",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 18,
+        "months_since_founding": 6,
         "round_size_band": "2m_to_lt5m",
         "sector": "fintech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "subscription",
+            "burn_multiple": 2.98,
+            "yoy_growth": 1.08,
+            "ndr_pct": 95.9,
+            "delta_burn_2q": 0.19,
+            "growth_accel_2q": -0.16,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 6,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "subscription",
+            "burn_multiple": 3.06,
+            "yoy_growth": 1.01,
+            "ndr_pct": 94.7,
+            "delta_burn_2q": 0.25,
+            "growth_accel_2q": -0.22,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 12,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "subscription",
+            "burn_multiple": 3.13,
+            "yoy_growth": 0.95,
+            "ndr_pct": 93.5,
+            "delta_burn_2q": 0.31,
+            "growth_accel_2q": -0.27,
+            "prototype": "yes",
+            "paid_pilot": "no",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 18,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "fintech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1721,19 +3947,101 @@
         "product_type": "marketplace",
         "buyer": "household",
         "business_model": "marketplace_commission",
-        "burn_multiple": 3.37,
-        "yoy_growth": 0.8,
-        "ndr_pct": 85.3,
-        "delta_burn_2q": 0.66,
-        "growth_accel_2q": -0.24,
+        "burn_multiple": 3.05,
+        "yoy_growth": 0.92,
+        "ndr_pct": 87.7,
+        "delta_burn_2q": 0.4,
+        "growth_accel_2q": -0.14,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 25,
+        "months_since_founding": 13,
         "round_size_band": "0.5m_to_lt2m",
         "sector": "retail_ecommerce"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.05,
+            "yoy_growth": 0.92,
+            "ndr_pct": 87.7,
+            "delta_burn_2q": 0.4,
+            "growth_accel_2q": -0.14,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 13,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.21,
+            "yoy_growth": 0.86,
+            "ndr_pct": 86.5,
+            "delta_burn_2q": 0.53,
+            "growth_accel_2q": -0.19,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 19,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.37,
+            "yoy_growth": 0.8,
+            "ndr_pct": 85.3,
+            "delta_burn_2q": 0.66,
+            "growth_accel_2q": -0.24,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 25,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.53,
+            "yoy_growth": 0.74,
+            "ndr_pct": 84.1,
+            "delta_burn_2q": 0.66,
+            "growth_accel_2q": -0.24,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 31,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1776,19 +4084,81 @@
         "product_type": "marketplace",
         "buyer": "household",
         "business_model": "marketplace_commission",
-        "burn_multiple": 2.93,
-        "yoy_growth": 0.48,
-        "ndr_pct": 97.2,
-        "delta_burn_2q": 0.76,
-        "growth_accel_2q": -0.33,
+        "burn_multiple": 2.57,
+        "yoy_growth": 0.64,
+        "ndr_pct": 99.6,
+        "delta_burn_2q": 0.46,
+        "growth_accel_2q": -0.2,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 23,
+        "months_since_founding": 11,
         "round_size_band": "0.5m_to_lt2m",
         "sector": "retail_ecommerce"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.57,
+            "yoy_growth": 0.64,
+            "ndr_pct": 99.6,
+            "delta_burn_2q": 0.46,
+            "growth_accel_2q": -0.2,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 11,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.75,
+            "yoy_growth": 0.56,
+            "ndr_pct": 98.4,
+            "delta_burn_2q": 0.61,
+            "growth_accel_2q": -0.26,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 17,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.93,
+            "yoy_growth": 0.48,
+            "ndr_pct": 97.2,
+            "delta_burn_2q": 0.76,
+            "growth_accel_2q": -0.33,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 23,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1831,19 +4201,81 @@
         "product_type": "marketplace",
         "buyer": "household",
         "business_model": "marketplace_commission",
-        "burn_multiple": 3.27,
-        "yoy_growth": 0.67,
-        "ndr_pct": 93.5,
-        "delta_burn_2q": 0.56,
-        "growth_accel_2q": -0.28,
+        "burn_multiple": 3.0,
+        "yoy_growth": 0.8,
+        "ndr_pct": 95.9,
+        "delta_burn_2q": 0.34,
+        "growth_accel_2q": -0.17,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 23,
+        "months_since_founding": 11,
         "round_size_band": "0.5m_to_lt2m",
         "sector": "retail_ecommerce"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.0,
+            "yoy_growth": 0.8,
+            "ndr_pct": 95.9,
+            "delta_burn_2q": 0.34,
+            "growth_accel_2q": -0.17,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 11,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.14,
+            "yoy_growth": 0.74,
+            "ndr_pct": 94.7,
+            "delta_burn_2q": 0.45,
+            "growth_accel_2q": -0.22,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 17,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.27,
+            "yoy_growth": 0.67,
+            "ndr_pct": 93.5,
+            "delta_burn_2q": 0.56,
+            "growth_accel_2q": -0.28,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 23,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1886,19 +4318,141 @@
         "product_type": "marketplace",
         "buyer": "household",
         "business_model": "marketplace_commission",
-        "burn_multiple": 2.42,
-        "yoy_growth": 1.07,
-        "ndr_pct": 103.4,
-        "delta_burn_2q": -0.13,
-        "growth_accel_2q": 0.06,
+        "burn_multiple": 2.48,
+        "yoy_growth": 1.04,
+        "ndr_pct": 101.0,
+        "delta_burn_2q": -0.08,
+        "growth_accel_2q": 0.04,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 17,
+        "months_since_founding": 5,
         "round_size_band": "0.5m_to_lt2m",
         "sector": "retail_ecommerce"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.48,
+            "yoy_growth": 1.04,
+            "ndr_pct": 101.0,
+            "delta_burn_2q": -0.08,
+            "growth_accel_2q": 0.04,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 5,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.45,
+            "yoy_growth": 1.06,
+            "ndr_pct": 102.2,
+            "delta_burn_2q": -0.1,
+            "growth_accel_2q": 0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 11,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.42,
+            "yoy_growth": 1.07,
+            "ndr_pct": 103.4,
+            "delta_burn_2q": -0.13,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 17,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.39,
+            "yoy_growth": 1.08,
+            "ndr_pct": 104.6,
+            "delta_burn_2q": -0.13,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 23,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.36,
+            "yoy_growth": 1.1,
+            "ndr_pct": 105.8,
+            "delta_burn_2q": -0.13,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 29,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.33,
+            "yoy_growth": 1.11,
+            "ndr_pct": 107.0,
+            "delta_burn_2q": -0.13,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 35,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1941,19 +4495,141 @@
         "product_type": "marketplace",
         "buyer": "small_business",
         "business_model": "marketplace_commission",
-        "burn_multiple": 2.56,
+        "burn_multiple": 2.53,
         "yoy_growth": 1.0,
-        "ndr_pct": 107.3,
-        "delta_burn_2q": 0.06,
+        "ndr_pct": 104.9,
+        "delta_burn_2q": 0.04,
         "growth_accel_2q": -0.0,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 19,
+        "months_since_founding": 7,
         "round_size_band": "0.5m_to_lt2m",
         "sector": "retail_ecommerce"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "small_business",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.53,
+            "yoy_growth": 1.0,
+            "ndr_pct": 104.9,
+            "delta_burn_2q": 0.04,
+            "growth_accel_2q": -0.0,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 7,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "small_business",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.55,
+            "yoy_growth": 1.0,
+            "ndr_pct": 106.1,
+            "delta_burn_2q": 0.05,
+            "growth_accel_2q": -0.0,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 13,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "small_business",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.56,
+            "yoy_growth": 1.0,
+            "ndr_pct": 107.3,
+            "delta_burn_2q": 0.06,
+            "growth_accel_2q": -0.0,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 19,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "small_business",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.57,
+            "yoy_growth": 1.0,
+            "ndr_pct": 108.5,
+            "delta_burn_2q": 0.06,
+            "growth_accel_2q": -0.0,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 25,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "small_business",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.59,
+            "yoy_growth": 1.0,
+            "ndr_pct": 109.7,
+            "delta_burn_2q": 0.06,
+            "growth_accel_2q": -0.0,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 31,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "small_business",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.6,
+            "yoy_growth": 1.0,
+            "ndr_pct": 110.9,
+            "delta_burn_2q": 0.06,
+            "growth_accel_2q": -0.0,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 37,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -1996,19 +4672,121 @@
         "product_type": "marketplace",
         "buyer": "household",
         "business_model": "marketplace_commission",
-        "burn_multiple": 3.17,
-        "yoy_growth": 0.89,
-        "ndr_pct": 86.6,
-        "delta_burn_2q": 0.52,
-        "growth_accel_2q": -0.37,
+        "burn_multiple": 2.92,
+        "yoy_growth": 1.07,
+        "ndr_pct": 89.0,
+        "delta_burn_2q": 0.31,
+        "growth_accel_2q": -0.22,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 1,
-        "months_since_founding": 23,
+        "months_since_founding": 11,
         "round_size_band": "0.5m_to_lt2m",
         "sector": "retail_ecommerce"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 2.92,
+            "yoy_growth": 1.07,
+            "ndr_pct": 89.0,
+            "delta_burn_2q": 0.31,
+            "growth_accel_2q": -0.22,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 11,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.05,
+            "yoy_growth": 0.98,
+            "ndr_pct": 87.8,
+            "delta_burn_2q": 0.42,
+            "growth_accel_2q": -0.3,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 17,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.17,
+            "yoy_growth": 0.89,
+            "ndr_pct": 86.6,
+            "delta_burn_2q": 0.52,
+            "growth_accel_2q": -0.37,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 23,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.29,
+            "yoy_growth": 0.8,
+            "ndr_pct": 85.4,
+            "delta_burn_2q": 0.52,
+            "growth_accel_2q": -0.37,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 29,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "marketplace",
+            "buyer": "household",
+            "business_model": "marketplace_commission",
+            "burn_multiple": 3.42,
+            "yoy_growth": 0.71,
+            "ndr_pct": 84.2,
+            "delta_burn_2q": 0.52,
+            "growth_accel_2q": -0.37,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 1,
+            "months_since_founding": 35,
+            "round_size_band": "0.5m_to_lt2m",
+            "sector": "retail_ecommerce"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -2051,19 +4829,141 @@
         "product_type": "analytics",
         "buyer": "small_business",
         "business_model": "saas",
-        "burn_multiple": 2.58,
-        "yoy_growth": 0.83,
-        "ndr_pct": 106.9,
-        "delta_burn_2q": 0.17,
-        "growth_accel_2q": 0.1,
+        "burn_multiple": 2.5,
+        "yoy_growth": 0.78,
+        "ndr_pct": 104.5,
+        "delta_burn_2q": 0.1,
+        "growth_accel_2q": 0.06,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 21,
+        "months_since_founding": 9,
         "round_size_band": "2m_to_lt5m",
         "sector": "agritech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.5,
+            "yoy_growth": 0.78,
+            "ndr_pct": 104.5,
+            "delta_burn_2q": 0.1,
+            "growth_accel_2q": 0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 9,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.54,
+            "yoy_growth": 0.81,
+            "ndr_pct": 105.7,
+            "delta_burn_2q": 0.14,
+            "growth_accel_2q": 0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 15,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.58,
+            "yoy_growth": 0.83,
+            "ndr_pct": 106.9,
+            "delta_burn_2q": 0.17,
+            "growth_accel_2q": 0.1,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 21,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.62,
+            "yoy_growth": 0.85,
+            "ndr_pct": 108.1,
+            "delta_burn_2q": 0.17,
+            "growth_accel_2q": 0.1,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 27,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.66,
+            "yoy_growth": 0.88,
+            "ndr_pct": 109.3,
+            "delta_burn_2q": 0.17,
+            "growth_accel_2q": 0.1,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 33,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "analytics",
+            "buyer": "small_business",
+            "business_model": "saas",
+            "burn_multiple": 2.7,
+            "yoy_growth": 0.9,
+            "ndr_pct": 110.5,
+            "delta_burn_2q": 0.17,
+            "growth_accel_2q": 0.1,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 39,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -2106,19 +5006,141 @@
         "product_type": "industrial_equipment",
         "buyer": "small_business",
         "business_model": "hardware_sale",
-        "burn_multiple": 1.92,
-        "yoy_growth": 1.02,
-        "ndr_pct": 100.8,
-        "delta_burn_2q": 0.19,
-        "growth_accel_2q": -0.05,
+        "burn_multiple": 1.83,
+        "yoy_growth": 1.04,
+        "ndr_pct": 103.2,
+        "delta_burn_2q": 0.11,
+        "growth_accel_2q": -0.03,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 18,
+        "months_since_founding": 6,
         "round_size_band": "2m_to_lt5m",
         "sector": "agritech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 1.83,
+            "yoy_growth": 1.04,
+            "ndr_pct": 103.2,
+            "delta_burn_2q": 0.11,
+            "growth_accel_2q": -0.03,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 6,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 1.87,
+            "yoy_growth": 1.03,
+            "ndr_pct": 102.0,
+            "delta_burn_2q": 0.15,
+            "growth_accel_2q": -0.04,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 12,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 1.92,
+            "yoy_growth": 1.02,
+            "ndr_pct": 100.8,
+            "delta_burn_2q": 0.19,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 18,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 18.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 1.97,
+            "yoy_growth": 1.01,
+            "ndr_pct": 99.6,
+            "delta_burn_2q": 0.19,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 24,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 24.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 2.01,
+            "yoy_growth": 1.0,
+            "ndr_pct": 98.4,
+            "delta_burn_2q": 0.19,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 30,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 30.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 2.06,
+            "yoy_growth": 0.98,
+            "ndr_pct": 97.2,
+            "delta_burn_2q": 0.19,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 36,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,
@@ -2161,19 +5183,81 @@
         "product_type": "industrial_equipment",
         "buyer": "small_business",
         "business_model": "hardware_sale",
-        "burn_multiple": 3.28,
-        "yoy_growth": 0.39,
-        "ndr_pct": 93.6,
-        "delta_burn_2q": 0.39,
-        "growth_accel_2q": -0.08,
+        "burn_multiple": 3.09,
+        "yoy_growth": 0.43,
+        "ndr_pct": 96.0,
+        "delta_burn_2q": 0.23,
+        "growth_accel_2q": -0.05,
         "prototype": "yes",
         "paid_pilot": "yes",
         "full_time_team": "yes",
         "founder_prior_signal": 0,
-        "months_since_founding": 24,
+        "months_since_founding": 12,
         "round_size_band": "2m_to_lt5m",
         "sector": "agritech"
       },
+      "snapshots": [
+        {
+          "month": 0.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 3.09,
+            "yoy_growth": 0.43,
+            "ndr_pct": 96.0,
+            "delta_burn_2q": 0.23,
+            "growth_accel_2q": -0.05,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 12,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 6.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 3.19,
+            "yoy_growth": 0.41,
+            "ndr_pct": 94.8,
+            "delta_burn_2q": 0.31,
+            "growth_accel_2q": -0.06,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 18,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        },
+        {
+          "month": 12.0,
+          "snapshot": {
+            "product_type": "industrial_equipment",
+            "buyer": "small_business",
+            "business_model": "hardware_sale",
+            "burn_multiple": 3.28,
+            "yoy_growth": 0.39,
+            "ndr_pct": 93.6,
+            "delta_burn_2q": 0.39,
+            "growth_accel_2q": -0.08,
+            "prototype": "yes",
+            "paid_pilot": "yes",
+            "full_time_team": "yes",
+            "founder_prior_signal": 0,
+            "months_since_founding": 24,
+            "round_size_band": "2m_to_lt5m",
+            "sector": "agritech"
+          }
+        }
+      ],
       "trajectory": [
         {
           "month": 0,

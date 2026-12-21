@@ -501,6 +501,44 @@ def _build_comp(
             {'month': 36, 'arr_m': 0.05, 'label': 'Inactive', 'kind': 'closure'},
         ]
 
+    paid_pilot = 'yes' if arch != 'clo' else rng.choice(['yes', 'no'])
+
+    def _clamp(val: float, lo: float, hi: float) -> float:
+        return max(lo, min(hi, val))
+
+    def _snapshot_at(month: int) -> dict[str, str | int | float]:
+        q_offset = (month - 12) / 3.0
+        # Gentle drift backward/forward from the month-12 anchor so landmarked snapshots
+        # evolve plausibly without peeking past the comp's event month.
+        burn_m = round(_clamp(burn + 0.12 * q_offset * delta_burn, 0.70, 4.80), 2)
+        yoy_m = round(_clamp(yoy + 0.12 * q_offset * accel, 0.10, 3.00), 2)
+        ndr_dir = 1.0 if accel >= 0.0 else -1.0
+        ndr_m = round(_clamp(ndr + 0.6 * q_offset * ndr_dir, 75.0, 140.0), 1)
+        atten = 0.6 if month == 0 else (0.8 if month == 6 else 1.0)
+        dburn_m = round(delta_burn * atten, 2)
+        accel_m = round(accel * atten, 2)
+        paid_pilot_m = 'yes' if (month >= 6 and arch != 'clo') else paid_pilot
+        return {
+            'product_type': ptype,
+            'buyer': buyer,
+            'business_model': bmodel,
+            'burn_multiple': burn_m,
+            'yoy_growth': yoy_m,
+            'ndr_pct': ndr_m,
+            'delta_burn_2q': dburn_m,
+            'growth_accel_2q': accel_m,
+            'prototype': 'yes',
+            'paid_pilot': paid_pilot_m,
+            'full_time_team': 'yes',
+            'founder_prior_signal': founder_sig,
+            'months_since_founding': max(3, age - 12 + month),
+            'round_size_band': band,
+            'sector': sector,
+        }
+
+    snapshot_months = [m for m in (0, 6, 12, 18, 24, 30) if m == 0 or m < event_month]
+    snapshots = [{'month': float(m), 'snapshot': _snapshot_at(m)} for m in snapshot_months]
+
     return {
         'company_id': cid,
         'display_name': name,
@@ -512,23 +550,8 @@ def _build_comp(
         'outcome_label': outcome_label,
         'event_month': event_month,
         'valuation_m': valuation_m,
-        'snapshot': {
-            'product_type': ptype,
-            'buyer': buyer,
-            'business_model': bmodel,
-            'burn_multiple': burn,
-            'yoy_growth': yoy,
-            'ndr_pct': ndr,
-            'delta_burn_2q': delta_burn,
-            'growth_accel_2q': accel,
-            'prototype': 'yes',
-            'paid_pilot': 'yes' if arch != 'clo' else rng.choice(['yes', 'no']),
-            'full_time_team': 'yes',
-            'founder_prior_signal': founder_sig,
-            'months_since_founding': age,
-            'round_size_band': band,
-            'sector': sector,
-        },
+        'snapshot': snapshots[0]['snapshot'],
+        'snapshots': snapshots,
         'trajectory': trajectory,
     }
 
