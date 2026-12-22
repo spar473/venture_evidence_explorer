@@ -18,14 +18,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: requirements.lock.txt
       - run: python -m pip install -r requirements.lock.txt
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -39,6 +39,7 @@ jobs:
           PYTHON: python
       - run: npm run build:static
         working-directory: frontend
+      - run: python scripts/check_bundle_budget.py
       - run: test -f frontend/dist-static/analytics-data/views/sandbox.json
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
@@ -46,7 +47,7 @@ jobs:
         working-directory: frontend
         env:
           VEE_STATIC: '1'
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.ref == 'refs/heads/main'
         with:
           path: frontend/dist-static
@@ -63,6 +64,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/configure-pages@v5
-      - uses: actions/deploy-pages@v4
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         id: deployment
