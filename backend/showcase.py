@@ -97,6 +97,17 @@ SHOWCASE_SPEC: tuple[dict[str, Any], ...] = (
 
 SHOWCASE_IDS = frozenset(row['company_id'] for row in SHOWCASE_SPEC)
 
+# Roadmap 1A rule 2: publish an Icehouse investment link only if Icehouse's own portfolio page lists the company.
+# Checked 23 Dec 2026 at https://www.icehouseventures.co.nz/portfolio. Supie is not listed there.
+ICEHOUSE_LISTED_IDS = frozenset({'discovery_halter', 'firstaml', 'tracksuit'})
+
+
+def _published_investor(company_id: str, investor: str | None) -> str | None:
+    """Withhold an Icehouse link that Icehouse does not list; the evidence file keeps the reported name."""
+    if investor and 'icehouse' in investor.lower() and company_id not in ICEHOUSE_LISTED_IDS:
+        return None
+    return investor
+
 
 def _load(name: str) -> dict[str, Any]:
     return json.loads((PILOT / name).read_text(encoding='utf-8'))
@@ -228,7 +239,9 @@ def showcase_payload() -> dict[str, Any]:
                         'claim': ev['claim'],
                         'passage': ev.get('passage'),
                         'round_label': ev.get('round_label'),
-                        'institutional_investor': ev.get('institutional_investor'),
+                        'institutional_investor': _published_investor(
+                            spec['company_id'], ev.get('institutional_investor')
+                        ),
                         'instrument': ev.get('instrument'),
                         'origin': origin,
                         'source': _format_source(ev['source_id'], sources, witnesses),
