@@ -450,7 +450,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(page.locator(".vee-sb-fund-kpi")).toHaveCount(5);
   await expect(page.locator(".vee-sb-fund-kpis")).toContainText("P(TVPI < 1.0x)");
   await expect(page.locator(".vee-sb-fund-kpis")).toContainText("CVaR 10%");
-  const oosStrip = page.locator(".vee-sb-oos-strip");
+  const oosStrip = page.locator('.vee-sb-oos-strip[aria-label="Fresh-draw optimiser check"]');
   await expect(oosStrip).toBeVisible();
   await expect(oosStrip).toContainText("Fresh-draw check");
   await expect(oosStrip).toContainText("higher is better");
@@ -458,6 +458,20 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(oosStrip).toContainText("vs. Naive Top-Odds");
   await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
   await expect(page.locator(".vee-tornado-row")).toHaveCount(5);
+  await expect(page.locator(".vee-sb-sensitivity")).toContainText("Copula tail (Student-t ν)");
+  await expect(page.getByRole("region", { name: "Time-adjusted return metrics" })).toContainText(
+    "Median IRR",
+  );
+  await expect(page.getByRole("region", { name: "Time-adjusted return metrics" })).toContainText(
+    "Expected DPI",
+  );
+  await page.getByRole("button", { name: "Bridge at landmark L (100% loss on closure)" }).click();
+  await expect(page.getByRole("region", { name: "Time-adjusted return metrics" })).toContainText(
+    "100% loss on closure",
+  );
+  await expect(page.locator(".vee-sb-fund-kpis")).toContainText("CVaR 10%: 0.4");
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: "Deploy at Series A" }).click();
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
   await expect(scatter).toContainText("priced out at $29.5M post");
@@ -812,7 +826,9 @@ test("bring-your-own portfolio CSV runs entirely client-side with zero network c
 
   await page.getByRole("link", { name: "Fund reserve rollup" }).click();
   await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
-  await expect(page.locator(".vee-sb-oos-strip")).toContainText("Fresh-draw check");
+  await expect(
+    page.locator('.vee-sb-oos-strip[aria-label="Fresh-draw optimiser check"]'),
+  ).toContainText("Fresh-draw check");
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(3);
   expect(await seriousViolations(page)).toEqual([]);
