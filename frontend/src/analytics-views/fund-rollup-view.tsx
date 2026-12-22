@@ -8,6 +8,7 @@ import {
   FUND_RESERVE_POOL_M,
   SANDBOX_PARAMS,
   equalProRataAllocations,
+  evaluateOptimizerOos,
   forecastSandboxSnapshot,
   formatProbWhole,
   formatSignedPp,
@@ -30,6 +31,11 @@ function signalColor(signal: ReserveSignal): string {
   if (signal === "FOLLOW-ON") return "#1240e0";
   if (signal === "WATCHLIST") return "#e8590c";
   return "#0f1b2d";
+}
+
+function formatSignedPp1(delta: number): string {
+  const pp = delta * 100;
+  return `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp`;
 }
 
 function formatSignedDelta(value: number, suffix: string, digits = 2): string {
@@ -116,6 +122,13 @@ export function FundRollupView({
   const optimalSim = useMemo(
     () => simulateFundTvpi(entries, optimalAllocations),
     [entries, optimalAllocations],
+  );
+  const oos = useMemo(
+    () =>
+      macroRegime === "normal"
+        ? payload.optimizer_oos
+        : evaluateOptimizerOos(entries, optimalAllocations, proRataAllocations, naiveAllocations),
+    [entries, macroRegime, naiveAllocations, optimalAllocations, payload, proRataAllocations],
   );
 
   const totalAllocated = useMemo(
@@ -357,7 +370,7 @@ export function FundRollupView({
             </span>
             <strong>{formatProbWhole(sim.prob_lt_1x)}</strong>
             <small className={liftDownside <= 0 ? "pos" : "neg"}>
-              {formatSignedPp(liftDownside)} vs. pro-rata
+              {formatSignedPp(liftDownside)} vs. pro-rata · CVaR 10%: {sim.cvar_10_tvpi.toFixed(2)}x
             </small>
           </div>
           <div className="vee-sb-fund-kpi">
@@ -396,29 +409,69 @@ export function FundRollupView({
             </strong>
             <span>
               P(&ge;3x): {formatProbWhole(optimalSim.prob_gte_3x)} · P(&lt;1x):{" "}
-              {formatProbWhole(optimalSim.prob_lt_1x)} · P50: {optimalSim.p50_tvpi.toFixed(2)}x
+              {formatProbWhole(optimalSim.prob_lt_1x)} · P50: {optimalSim.p50_tvpi.toFixed(2)}x ·
+              CVaR 10%: {optimalSim.cvar_10_tvpi.toFixed(2)}x
             </span>
           </div>
           <div className="vee-sb-bench-card">
             <strong>Equal Pro-Rata ($1.0M each)</strong>
             <span>
               P(&ge;3x): {formatProbWhole(proRataSim.prob_gte_3x)} · P(&lt;1x):{" "}
-              {formatProbWhole(proRataSim.prob_lt_1x)} · P50: {proRataSim.p50_tvpi.toFixed(2)}x
+              {formatProbWhole(proRataSim.prob_lt_1x)} · P50: {proRataSim.p50_tvpi.toFixed(2)}x ·
+              CVaR 10%: {proRataSim.cvar_10_tvpi.toFixed(2)}x
             </span>
           </div>
           <div className="vee-sb-bench-card">
             <strong>Naive Top-Odds (Ignores Valuation)</strong>
             <span>
               P(&ge;3x): {formatProbWhole(naiveSim.prob_gte_3x)} · P(&lt;1x):{" "}
-              {formatProbWhole(naiveSim.prob_lt_1x)} · P50: {naiveSim.p50_tvpi.toFixed(2)}x
+              {formatProbWhole(naiveSim.prob_lt_1x)} · P50: {naiveSim.p50_tvpi.toFixed(2)}x · CVaR
+              10%: {naiveSim.cvar_10_tvpi.toFixed(2)}x
             </span>
           </div>
         </div>
 
+        <div className="vee-sb-oos-strip" aria-label="Fresh-draw optimiser check">
+          <strong>
+            Fresh-draw check (optimised on seed {oos.train_seed}, evaluated on{" "}
+            {oos.eval_seeds.length} fresh seeds {oos.eval_seeds[0]}–
+            {oos.eval_seeds[oos.eval_seeds.length - 1]})
+          </strong>
+          <span>
+            Fresh simulation draws from the same assumed model. This checks the optimiser isn&apos;t
+            fitting simulation noise; it does not test whether the assumptions are right.
+          </span>
+          <span>
+            vs. Equal Pro-Rata: P(&ge;3x) {formatSignedPp1(oos.lift_vs_pro_rata.prob_gte_3x)} ±{" "}
+            {(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp · E[TVPI]{" "}
+            {formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} ±{" "}
+            {oos.lift_vs_pro_rata.expected_tvpi_se.toFixed(2)}x · CVaR 10% (higher is better){" "}
+            {formatSignedDelta(oos.lift_vs_pro_rata.cvar_10_tvpi, "x")} ±{" "}
+            {oos.lift_vs_pro_rata.cvar_10_tvpi_se.toFixed(2)}x
+          </span>
+          <span>
+            vs. Naive Top-Odds: P(&ge;3x) {formatSignedPp1(oos.lift_vs_naive.prob_gte_3x)} ±{" "}
+            {(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp · E[TVPI]{" "}
+            {formatSignedDelta(oos.lift_vs_naive.expected_tvpi, "x")} ±{" "}
+            {oos.lift_vs_naive.expected_tvpi_se.toFixed(2)}x · CVaR 10%{" "}
+            {formatSignedDelta(oos.lift_vs_naive.cvar_10_tvpi, "x")} ±{" "}
+            {oos.lift_vs_naive.cvar_10_tvpi_se.toFixed(2)}x
+          </span>
+        </div>
+
         <p className="vee-sb-fund-takeaway">
-          {liftExpected >= 0.01
-            ? `The optimised reserve split lifts Expected TVPI by ${formatSignedDelta(liftExpected, "x")} and adds ${formatSignedPp(liftHurdle)} odds of clearing 3.0x vs. equal pro-rata while keeping P(<1x) at ${formatProbWhole(sim.prob_lt_1x)}.`
-            : "Adjust the $5.0M reserve pool below or click Auto-optimise reserves to compare concentrated follow-ons against Equal Pro-Rata and Naive Top-Odds."}
+          {(() => {
+            const optCvar = oos.strategies.optimal_crn.cvar_10_tvpi;
+            const proCvar = oos.strategies.equal_pro_rata.cvar_10_tvpi;
+            const naiveCvar = oos.strategies.naive_top_odds.cvar_10_tvpi;
+            const cvarDirPro = oos.lift_vs_pro_rata.cvar_10_tvpi >= 0 ? "better" : "worse";
+            const cvarDirNaive = oos.lift_vs_naive.cvar_10_tvpi >= 0 ? "better" : "worse";
+            const naiveNote =
+              Math.abs(oos.lift_vs_naive.prob_gte_3x) < 0.01
+                ? " — practically no better than backing the highest-odds companies."
+                : ".";
+            return `On ${oos.eval_seeds.length} fresh simulation seeds, the optimised split beats Equal Pro-Rata by ${formatSignedPp1(oos.lift_vs_pro_rata.prob_gte_3x)} ± ${(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp on P(≥3x) and ${formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} E[TVPI], with a ${cvarDirPro} worst-10% average (CVaR 10% ${optCvar.toFixed(2)}x vs ${proCvar.toFixed(2)}x), and sits ${formatSignedPp1(oos.lift_vs_naive.prob_gte_3x)} ± ${(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp vs. Naive Top-Odds with a ${cvarDirNaive} worst-10% average (${optCvar.toFixed(2)}x vs ${naiveCvar.toFixed(2)}x)${naiveNote}`;
+          })()}
         </p>
       </section>
 
@@ -877,8 +930,8 @@ export function FundRollupView({
               Assumption sensitivity (median TVPI) <TierBadge tier="simulated" compact />
             </h2>
             <p className="vee-sb-subtext">
-              One-at-a-time shifts on the current reserve split (800 matched draws). The optimiser
-              lift is in-sample under these assumed parameters, not a forecast.
+              One-at-a-time shifts on the current reserve split (800 matched draws). All figures are
+              simulated under assumed parameters, not a forecast.
             </p>
           </div>
         </div>

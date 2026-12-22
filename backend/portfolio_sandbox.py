@@ -1418,6 +1418,8 @@ def _evaluate_fund_matrix(
             counts[bin_idx] += 1
 
     tvpis.sort()
+    tail_count = max(1, int(math.floor(0.10 * len(tvpis)))) if tvpis else 0
+    cvar_10_tvpi = math.fsum(tvpis[:tail_count]) / tail_count if tail_count else 0.0
     bins = []
     if include_bins:
         for idx, count in enumerate(counts):
@@ -1439,6 +1441,7 @@ def _evaluate_fund_matrix(
         'p10_tvpi': percentile(tvpis, 0.10) if tvpis else 0.0,
         'p50_tvpi': percentile(tvpis, 0.50) if tvpis else 0.0,
         'p90_tvpi': percentile(tvpis, 0.90) if tvpis else 0.0,
+        'cvar_10_tvpi': cvar_10_tvpi,
         'prob_lt_1x': downside_hits / trials if trials else 0.0,
         'prob_gte_3x': hurdle_hits / trials if trials else 0.0,
         'bins': bins,
@@ -1550,6 +1553,87 @@ def compute_fund_sensitivity(
         )
     rows.sort(key=lambda row: (-row['spread'], row['id']))
     return rows
+
+
+FUND_OOS_SEED_COUNT = 10
+_OOS_METRICS = ('expected_tvpi', 'prob_gte_3x', 'prob_lt_1x', 'cvar_10_tvpi')
+
+
+def _mean_se(values: Sequence[float]) -> tuple[float, float]:
+    n = len(values)
+    if n == 0:
+        return 0.0, 0.0
+    mean = math.fsum(values) / n
+    if n == 1:
+        return mean, 0.0
+    var = math.fsum((v - mean) ** 2 for v in values) / (n - 1)
+    return mean, math.sqrt(var / n)
+
+
+def _summarize_oos(runs: Sequence[Mapping[str, float]]) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for metric in _OOS_METRICS:
+        mean, se = _mean_se([float(run[metric]) for run in runs])
+        out[metric] = mean
+        out[f'{metric}_se'] = se
+    return out
+
+
+def evaluate_optimizer_oos(
+    entries: Sequence[Mapping[str, Any]],
+    optimal_alloc: Mapping[str, float],
+    pro_rata_alloc: Mapping[str, float],
+    naive_alloc: Mapping[str, float],
+    *,
+    train_seed: int = FUND_MONTE_CARLO_SEED,
+    eval_seeds: Sequence[int] | None = None,
+    trials: int = FUND_MONTE_CARLO_TRIALS,
+    reserve_pool_m: float = FUND_RESERVE_POOL_M,
+    hurdle_tvpi: float = FUND_HURDLE_TVPI,
+    downside_tvpi: float = FUND_DOWNSIDE_TVPI,
+) -> dict[str, Any]:
+    """Evaluate allocations on fresh out-of-sample seeds paired with common random numbers."""
+    seeds = (
+        [int(s) for s in eval_seeds]
+        if eval_seeds is not None
+        else [int(train_seed) + i for i in range(1, FUND_OOS_SEED_COUNT + 1)]
+    )
+    alloc_map = {
+        'optimal_crn': optimal_alloc,
+        'equal_pro_rata': pro_rata_alloc,
+        'naive_top_odds': naive_alloc,
+    }
+    runs: dict[str, list[dict[str, float]]] = {name: [] for name in alloc_map}
+    for seed in seeds:
+        seed_payoffs, follow_mults = _build_fund_trial_matrix(entries, trials, seed)
+        for name, alloc in alloc_map.items():
+            sim = _evaluate_fund_matrix(
+                entries,
+                alloc,
+                seed_payoffs,
+                follow_mults,
+                reserve_pool_m=reserve_pool_m,
+                hurdle_tvpi=hurdle_tvpi,
+                downside_tvpi=downside_tvpi,
+                include_bins=False,
+            )
+            runs[name].append({metric: float(sim[metric]) for metric in _OOS_METRICS})
+
+    def paired_lift(base_name: str) -> dict[str, float]:
+        diffs = [
+            {metric: runs['optimal_crn'][i][metric] - runs[base_name][i][metric] for metric in _OOS_METRICS}
+            for i in range(len(seeds))
+        ]
+        return _summarize_oos(diffs)
+
+    return {
+        'train_seed': int(train_seed),
+        'eval_seeds': seeds,
+        'trials_per_seed': int(trials),
+        'strategies': {name: _summarize_oos(items) for name, items in runs.items()},
+        'lift_vs_pro_rata': paired_lift('equal_pro_rata'),
+        'lift_vs_naive': paired_lift('naive_top_odds'),
+    }
 
 
 def equal_pro_rata_allocations(
@@ -1816,4 +1900,5 @@ def sandbox_payload(path: Path = SANDBOX_DATA_PATH) -> dict[str, Any]:
                 'simulation': simulate_fund_tvpi(entries, naive_alloc),
             },
         },
+        'optimizer_oos': evaluate_optimizer_oos(entries, opt_alloc, pro_rata_alloc, naive_alloc),
     }
