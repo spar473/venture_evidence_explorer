@@ -2841,3 +2841,111 @@
 .vee-sensitivity-table {
   margin-block-start: 0;
 }
+
+.vee-byo-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.vee-byo-panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-block-end: 16px;
+}
+.vee-byo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+.vee-byo-head h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.vee-byo-note {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 0.875rem;
+}
+.vee-byo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+.vee-byo-file-label,
+.vee-byo-textarea-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.vee-byo-textarea-label textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  padding: 8px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface-sunken);
+  color: var(--c-ink);
+  resize: vertical;
+}
+.vee-byo-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vee-byo-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vee-byo-btn:hover {
+  background: var(--c-surface-sunken);
+}
+.vee-byo-btn-primary {
+  background: #0f1b2d;
+  border-color: #0f1b2d;
+  color: #ffffff;
+}
+.vee-byo-btn-primary:hover {
+  background: #1d3150;
+}
+.vee-byo-schema {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--c-muted);
+}
+.vee-byo-alert {
+  margin-block-start: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+.vee-byo-alert ul {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+.vee-byo-alert-error {
+  border: 1px solid #9b1c1c;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+.vee-byo-alert-warn {
+  border: 1px solid #92400e;
+  background: #fffbeb;
+  color: #78350f;
+}

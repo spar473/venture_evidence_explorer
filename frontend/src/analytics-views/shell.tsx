@@ -35,6 +35,9 @@ const ScenarioLab = lazy(() =>
 const MethodLab = lazy(() =>
   import("./method-view").then(({ MethodLab }) => ({ default: MethodLab })),
 );
+const ByoCsvPanel = lazy(() =>
+  import("./byo-csv-panel").then(({ ByoCsvPanel }) => ({ default: ByoCsvPanel })),
+);
 
 const views = {
   sandbox: "Scouting card",
@@ -168,6 +171,16 @@ export function AnalyticsViews() {
   const sandboxResource = useAnalytics<PortfolioSandboxPayload>(
     inSandboxMode ? "/views/sandbox" : null,
   );
+  const [byoState, setByoState] = useState<{
+    filename: string;
+    payload: PortfolioSandboxPayload;
+    warnings: string[];
+  } | null>(null);
+  const [byoOpen, setByoOpen] = useState(false);
+  const effectiveSandboxPayload = byoState?.payload ?? sandboxResource?.data;
+  const sandboxKey = byoState
+    ? `byo:${byoState.filename}:${byoState.payload.portfolio.length}`
+    : "demo";
   const cohortResource = useAnalytics<Cohort>(inSandboxMode ? null : "/views/cohort");
   const cohort = cohortResource?.data;
   const showcaseResource = useAnalytics<ShowcasePayload>(
@@ -325,9 +338,33 @@ export function AnalyticsViews() {
             <strong>Portfolio Sandbox</strong>
             <TierBadge tier="simulated" />
             <span>
-              Calibrated synthetic ANZ seed cohort · Landmarked operating-KPI comps & reserve
-              simulator
+              {byoState
+                ? `${byoState.filename} (${byoState.payload.portfolio.length} companies · browser-only, scored against simulated comps)`
+                : "Calibrated synthetic ANZ seed cohort · Landmarked operating-KPI comps & reserve simulator"}
             </span>
+            <div className="vee-byo-banner-actions">
+              <button
+                type="button"
+                className="vee-byo-btn"
+                aria-expanded={byoOpen}
+                onClick={() => setByoOpen((prev) => !prev)}
+              >
+                Upload portfolio CSV
+              </button>
+              {byoState && (
+                <button
+                  type="button"
+                  className="vee-byo-btn"
+                  onClick={() => {
+                    setByoState(null);
+                    setByoOpen(false);
+                    set({ view, company: "" }, true);
+                  }}
+                >
+                  Reset to demo portfolio
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="vee-banner">
@@ -346,40 +383,57 @@ export function AnalyticsViews() {
           {inSandboxMode ? (
             viewError ? (
               <ErrorState message={viewError} />
-            ) : !sandboxResource?.data ? (
+            ) : !sandboxResource?.data || !effectiveSandboxPayload ? (
               <LoadingState label="Loading the simulated portfolio…" />
             ) : (
-              <Suspense
-                fallback={
-                  <LoadingState
-                    label={
-                      view === "rollup"
-                        ? "Loading the reserve rollup…"
-                        : "Loading the scouting card…"
-                    }
-                  />
-                }
-              >
-                {view === "rollup" ? (
-                  <FundRollupView
-                    payload={sandboxResource.data}
-                    onSelectCompany={(id) => {
-                      set({ view: "sandbox", company: id });
-                      window.scrollTo(0, 0);
-                    }}
-                  />
-                ) : (
-                  <ScoutingCardView
-                    payload={sandboxResource.data}
-                    initialCompanyId={params.get("company")}
-                    onSelectCompany={(id) => set({ view: "sandbox", company: id }, true)}
-                    onOpenRollup={() => {
-                      set({ view: "rollup" });
-                      window.scrollTo(0, 0);
-                    }}
-                  />
+              <>
+                {byoOpen && (
+                  <Suspense fallback={<LoadingState label="Loading CSV importer…" />}>
+                    <ByoCsvPanel
+                      basePayload={sandboxResource.data}
+                      onLoadPortfolio={(filename, nextPayload, warnings) => {
+                        setByoState({ filename, payload: nextPayload, warnings });
+                        setByoOpen(false);
+                        set({ view, company: nextPayload.portfolio[0]?.company_id ?? "" }, true);
+                      }}
+                      onClose={() => setByoOpen(false)}
+                    />
+                  </Suspense>
                 )}
-              </Suspense>
+                <Suspense
+                  fallback={
+                    <LoadingState
+                      label={
+                        view === "rollup"
+                          ? "Loading the reserve rollup…"
+                          : "Loading the scouting card…"
+                      }
+                    />
+                  }
+                >
+                  {view === "rollup" ? (
+                    <FundRollupView
+                      key={sandboxKey}
+                      payload={effectiveSandboxPayload}
+                      onSelectCompany={(id) => {
+                        set({ view: "sandbox", company: id });
+                        window.scrollTo(0, 0);
+                      }}
+                    />
+                  ) : (
+                    <ScoutingCardView
+                      key={sandboxKey}
+                      payload={effectiveSandboxPayload}
+                      initialCompanyId={params.get("company")}
+                      onSelectCompany={(id) => set({ view: "sandbox", company: id }, true)}
+                      onOpenRollup={() => {
+                        set({ view: "rollup" });
+                        window.scrollTo(0, 0);
+                      }}
+                    />
+                  )}
+                </Suspense>
+              </>
             )
           ) : loadingProfile ? (
             <div

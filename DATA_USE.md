@@ -39,6 +39,7 @@ This table is the single statement of provenance; the README links here.
 - **No bulk or automated extraction** from Dealroom, Crunchbase, PitchBook, LinkedIn or any other subscription or terms-restricted database. A LinkedIn post may be cited only if it was read by hand, with its URL and date recorded.
 - **No scraping of sites that refuse automated access.** For example, PwC's PDFs are checked by hand in a browser.
 - **No private or confidential data** in the public-source cohort. Partner or portfolio data, if added, goes in separate permissioned packets under the same witness rules.
+- **Bring-your-own portfolio CSV (client-side only).** The Portfolio Sandbox CSV importer runs entirely in the browser: uploaded or pasted rows are parsed in memory, never transmitted over the network, and never stored on a server. Imported companies are scored against the 32 simulated comps and assumed priors, so results remain labelled `SIMULATED`.
 - **No inferred facts presented as stated.** A label or value that goes beyond its source is recorded as inferred, or as unknown. Unknown is never turned into "No".
 
 ## Requesting a correction or removal
