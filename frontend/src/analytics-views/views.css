@@ -1108,6 +1108,11 @@
 .vee-sb-moic-block {
   text-align: right;
 }
+/* No signal badge beside it (imported companies). */
+.vee-sb-moic-block:first-child {
+  text-align: left;
+  align-items: flex-start;
+}
 .vee-sb-moic-label {
   display: block;
   font-size: 11px;

@@ -56,9 +56,12 @@ function formatSignedDelta(value: number, suffix: string, digits = 2): string {
 
 export function FundRollupView({
   payload,
+  showSignals,
   onSelectCompany,
 }: {
   payload: PortfolioSandboxPayload;
+  /** False for imported companies, which may be real (docs/decisions.md, items 12 and 17). */
+  showSignals: boolean;
   onSelectCompany: (companyId: string) => void;
 }) {
   const [macroRegime, setMacroRegime] = useState<MacroRegime>("normal");
@@ -257,7 +260,7 @@ export function FundRollupView({
         const cx = sx(forecast.state_estimates.closure);
         const cy = sy(forecast.state_estimates.outcome);
         const r = alloc <= 0 ? 9 : 11 + (alloc / FUND_MAX_PER_COMPANY_M) * 12;
-        const pricedOut = reasonCodes.some((rc) => rc.code === "R4");
+        const pricedOut = showSignals && reasonCodes.some((rc) => rc.code === "R4");
         return { company, forecast, alloc, cx, cy, r, pricedOut };
       })
       .sort((a, b) => a.cy - b.cy || a.cx - b.cx);
@@ -329,7 +332,7 @@ export function FundRollupView({
       placed.push({ ...node, lx, ly, anchor });
     }
     return placed.sort((a, b) => b.r - a.r || a.cy - b.cy);
-  }, [allocations, entries]);
+  }, [allocations, entries, showSignals]);
 
   const loo = payload.backtest_metrics;
 
@@ -750,7 +753,8 @@ export function FundRollupView({
             <div>
               <h2>Portfolio Risk / Return Map</h2>
               <p className="vee-sb-subtext">
-                Bubble size = follow-on reserve. Priced-out startups (R4) are annotated explicitly.
+                Bubble size = reserve allocated.
+                {showSignals && " Priced-out startups (R4) are annotated explicitly."}
               </p>
             </div>
           </div>
@@ -841,7 +845,7 @@ export function FundRollupView({
 
               {bubbleNodes.map(
                 ({ company, forecast, alloc, cx, cy, r, pricedOut, lx, ly, anchor }) => {
-                  const color = signalColor(forecast.signal);
+                  const color = showSignals ? signalColor(forecast.signal) : "#0f1b2d";
                   const hollow = alloc <= 0;
                   return (
                     <g key={company.company_id}>
@@ -866,7 +870,7 @@ export function FundRollupView({
                         strokeDasharray={hollow ? "3 2" : undefined}
                         role="button"
                         tabIndex={0}
-                        aria-label={`Open ${company.display_name} Scouting Card (${forecast.signal}, $${alloc.toFixed(1)}M reserve, ${formatProbWhole(forecast.state_estimates.outcome)} Series A odds${pricedOut ? `, priced out at $${company.deal_terms.next_post_money_m}M post` : ""})`}
+                        aria-label={`Open ${company.display_name} Scouting Card (${showSignals ? `${forecast.signal}, ` : ""}$${alloc.toFixed(1)}M reserve, ${formatProbWhole(forecast.state_estimates.outcome)} Series A odds${pricedOut ? `, priced out at $${company.deal_terms.next_post_money_m}M post` : ""})`}
                         onClick={() => onSelectCompany(company.company_id)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -951,7 +955,7 @@ export function FundRollupView({
             const canInc =
               alloc + FUND_ALLOC_STEP_M <= FUND_MAX_PER_COMPANY_M + 1e-9 &&
               remainingBudget >= FUND_ALLOC_STEP_M - 1e-9;
-            const pricedOut = reasonCodes.some((rc) => rc.code === "R4");
+            const pricedOut = showSignals && reasonCodes.some((rc) => rc.code === "R4");
             return (
               <div className="vee-sb-alloc-row" key={company.company_id}>
                 <div className="vee-sb-alloc-info">
@@ -962,9 +966,11 @@ export function FundRollupView({
                   >
                     {company.display_name}
                   </button>
-                  <span className={`vee-sb-pill-tag ${signalClass(forecast.signal)}`}>
-                    {forecast.signal}
-                  </span>
+                  {showSignals && (
+                    <span className={`vee-sb-pill-tag ${signalClass(forecast.signal)}`}>
+                      {forecast.signal}
+                    </span>
+                  )}
                   <span className="vee-sb-alloc-metrics">
                     Cond. MOIC <strong>{forecast.conditional_moic_mean.toFixed(2)}x</strong> ·{" "}
                     {formatProbWhole(forecast.state_estimates.outcome)} A+ ·{" "}

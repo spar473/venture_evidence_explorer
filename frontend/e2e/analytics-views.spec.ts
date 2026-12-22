@@ -821,6 +821,24 @@ test("bring-your-own portfolio CSV runs entirely client-side with zero network c
   );
   await expect(page.getByRole("tab")).toHaveCount(3);
   await page.getByRole("tab", { name: /Kauri Cloud/ }).click();
+  // Decision 17: an imported company may be real, so no signal or signal wording may appear,
+  // including in colours, accessible names and tooltips.
+  const expectNoSignals = async () => {
+    const surface = page.locator(".vee-sandbox-surface");
+    await expect(surface).toBeVisible();
+    const html = await surface.innerHTML();
+    expect(html).not.toMatch(/FOLLOW-ON|WATCHLIST|\bHOLD\b/);
+    expect(html).not.toMatch(
+      /posture|follow-on candidate|selective hold|priced.out|vee-sb-(signal|pill-tag|inline-signal)/i,
+    );
+  };
+  for (const name of [/Aroha Bio/, /Tui Robotics/, /Kauri Cloud/]) {
+    await page.getByRole("tab", { name }).click();
+    await expectNoSignals();
+  }
+  await expect(page.locator(".vee-sb-decision-box")).toContainText(
+    "No reserve signal is shown for imported companies",
+  );
   // The URL reaches the host on reload, so it must not carry an imported name.
   expect(page.url()).toContain("company=byo-2");
   expect(page.url().toLowerCase()).not.toContain("kauri");
@@ -834,6 +852,7 @@ test("bring-your-own portfolio CSV runs entirely client-side with zero network c
   ).toContainText("Fresh-draw check");
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(3);
+  await expectNoSignals();
   expect(await seriousViolations(page)).toEqual([]);
 
   // A second import with the same filename and row count must replace the first one fully,
@@ -862,6 +881,7 @@ test("bring-your-own portfolio CSV runs entirely client-side with zero network c
 
   await page.getByRole("button", { name: "Reset to demo portfolio" }).click();
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
+  await expect(page.locator(".vee-sb-alloc-list .vee-sb-pill-tag")).toHaveCount(5);
 
   expect(blocked).toEqual([]);
   expect(errors).toEqual([]);
