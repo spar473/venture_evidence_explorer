@@ -12,8 +12,9 @@ from typing import Any, Literal
 
 from .database import ROOT
 from .precedent_contracts import DimensionScore
-from .precedent_outlook import percentile
+from .precedent_outlook import Cause, percentile
 from .precedent_similarity_general import VOCABULARY, categorical_score
+from .survival_eval import SurvivalOutcome, fit_censoring_km, ipcw_brier_score, loo_base_rate_predictions
 
 SANDBOX_PARAMS_PATH = ROOT / 'data/sandbox_params.json'
 SANDBOX_DATA_PATH = ROOT / 'data/portfolio_sandbox.json'
@@ -1992,8 +1993,20 @@ def optimize_reserves(
     return allocations
 
 
+def _to_cause(raw: Any) -> Cause:
+    if raw == 'outcome':
+        return 'outcome'
+    if raw == 'closure':
+        return 'closure'
+    if raw == 'exit':
+        return 'exit'
+    if raw == 'censored':
+        return 'censored'
+    raise ValueError(f'Unknown follow-up cause: {raw!r}')
+
+
 def compute_loo_backtest(comps: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Leave-one-out calibration metrics (ROC-AUC, Brier Skill Score, 80% ARR fan coverage)."""
+    """Leave-one-out calibration metrics (ROC-AUC, IPCW Brier Skill Score, 80% ARR fan coverage)."""
     dummy_terms = {
         'initial_check_m': 0.75,
         'entry_post_money_m': 6.0,
@@ -2005,6 +2018,7 @@ def compute_loo_backtest(comps: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
     labels: list[int] = []
     preds: list[float] = []
+    outcomes: list[SurvivalOutcome] = []
     for idx, comp in enumerate(comps):
         train = [c for j, c in enumerate(comps) if j != idx]
         fc = forecast_sandbox_snapshot(
@@ -2015,8 +2029,16 @@ def compute_loo_backtest(comps: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             subject_arr_m=float(comp['trajectory'][0]['arr_m']) if comp.get('trajectory') else 0.3,
             bootstrap_samples=0,
         )
-        labels.append(1 if comp['outcome_cause'] == 'outcome' else 0)
+        cause = _to_cause(comp['outcome_cause'])
+        labels.append(1 if cause == 'outcome' else 0)
         preds.append(float(fc['state_estimates']['outcome']))
+        outcomes.append(
+            SurvivalOutcome(
+                duration=float(comp['event_month']),
+                cause=cause,
+                company_id=str(comp.get('company_id', '')),
+            )
+        )
 
     pos = [p for y, p in zip(labels, preds, strict=True) if y == 1]
     neg = [p for y, p in zip(labels, preds, strict=True) if y == 0]
@@ -2034,8 +2056,12 @@ def compute_loo_backtest(comps: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     n = len(labels)
     base_rate = sum(labels) / n if n else 0.0
-    brier_model = sum((p - y) ** 2 for y, p in zip(labels, preds, strict=True)) / n if n else 0.0
-    brier_base = sum((base_rate - y) ** 2 for y in labels) / n if n else 0.0
+    censoring_km = fit_censoring_km(outcomes)
+    loo_base_preds = loo_base_rate_predictions(outcomes, horizon=SANDBOX_HORIZON)
+    model_brier = ipcw_brier_score(preds, outcomes, horizon=SANDBOX_HORIZON, censoring_km=censoring_km)
+    base_brier = ipcw_brier_score(loo_base_preds, outcomes, horizon=SANDBOX_HORIZON, censoring_km=censoring_km)
+    brier_model = model_brier.brier
+    brier_base = base_brier.brier
     bss = 1.0 - (brier_model / brier_base) if brier_base > 0.0 else 0.0
 
     # 80% ARR fan coverage evaluated at landmark_month = 12.0 for surviving comps.
