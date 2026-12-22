@@ -15,7 +15,7 @@
     "format:check": "prettier --check src e2e",
     "export:static": "node test/run-export-static.mjs",
     "pretest": "npm run export:static",
-    "test": "node --experimental-strip-types --test test/scorer-parity.mjs",
+    "test": "node --experimental-strip-types --test test/scorer-parity.mjs test/byo-csv.mjs",
     "pretest:parity": "npm run export:static",
     "test:parity": "node --experimental-strip-types --test test/scorer-parity.mjs"
   },
