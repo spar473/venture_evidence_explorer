@@ -7705,6 +7705,37 @@
         "title": "SandboxBacktestMetrics",
         "type": "object"
       },
+      "SandboxCompSnapshot": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "number"
+          },
+          "snapshot": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Snapshot",
+            "type": "object"
+          }
+        },
+        "required": [
+          "month",
+          "snapshot"
+        ],
+        "title": "SandboxCompSnapshot",
+        "type": "object"
+      },
       "SandboxCompany": {
         "properties": {
           "as_of_quarter": {
@@ -8233,6 +8264,14 @@
             },
             "title": "Snapshot",
             "type": "object"
+          },
+          "snapshots": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SandboxCompSnapshot"
+            },
+            "title": "Snapshots",
+            "type": "array"
           },
           "summary": {
             "title": "Summary",

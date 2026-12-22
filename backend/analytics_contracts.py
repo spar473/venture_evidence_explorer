@@ -275,6 +275,11 @@ class SandboxArrFan(BaseModel):
     points: list[SandboxArrFanPoint]
 
 
+class SandboxCompSnapshot(BaseModel):
+    month: float
+    snapshot: dict[str, str | int | float]
+
+
 class SandboxHistoricalComp(BaseModel):
     company_id: str
     display_name: str
@@ -287,6 +292,7 @@ class SandboxHistoricalComp(BaseModel):
     event_month: float
     valuation_m: float
     snapshot: dict[str, str | int | float]
+    snapshots: list[SandboxCompSnapshot] = []
     trajectory: list[SandboxTrajectoryPoint]
 
 

@@ -659,6 +659,114 @@ def test_fund_sensitivity_uses_shared_engine_and_renormalises_exit_tree():
     assert breakout_row['low_tvpi'] == pytest.approx(low_bo['p50_tvpi'], abs=1e-12)
     assert breakout_row['high_tvpi'] == pytest.approx(high_bo['p50_tvpi'], abs=1e-12)
     assert breakout_row['low_tvpi'] == pytest.approx(1.4446, abs=1e-3)
-    assert breakout_row['high_tvpi'] == pytest.approx(1.6153, abs=1e-3)
+    assert breakout_row['high_tvpi'] == pytest.approx(1.6138, abs=1e-3)
     assert breakout_row['low_tvpi'] > 1.41
     assert breakout_row['high_tvpi'] < 1.65
+
+
+def test_no_comp_feature_dated_after_landmark_is_read():
+    from collections.abc import Mapping
+
+    class _PoisonSnapshot(Mapping):
+        def __init__(self, msg: str):
+            self._msg = msg
+
+        def __getitem__(self, key):
+            raise AssertionError(self._msg)
+
+        def __iter__(self):
+            raise AssertionError(self._msg)
+
+        def __len__(self):
+            raise AssertionError(self._msg)
+
+        def __contains__(self, key):
+            raise AssertionError(self._msg)
+
+    dataset = load_sandbox_dataset()
+    comps = dataset['historical_comps']
+    for comp in comps:
+        snaps = comp['snapshots']
+        months = [float(entry['month']) for entry in snaps]
+        assert months[0] == 0.0
+        assert months == sorted(months)
+        assert len(months) == len(set(months))
+        for m in months:
+            assert m == 0.0 or m < float(comp['event_month'])
+
+    kora = dataset['portfolio'][0]
+    subject_snap = kora['quarters'][-1]['snapshot']
+    subject_arr = float(kora['quarters'][-1]['arr_m'])
+
+    for landmark in (0.0, 12.0, 16.0, 18.0, 24.0):
+        baseline = forecast_sandbox_snapshot(
+            subject_snap,
+            comps,
+            kora['deal_terms'],
+            landmark_month=landmark,
+            subject_arr_m=subject_arr,
+            bootstrap_samples=0,
+        )
+        poisoned_comps = []
+        mutated_comps = []
+        for comp in comps:
+            poisoned_snaps = []
+            mutated_snaps = []
+            for entry in comp['snapshots']:
+                m = float(entry['month'])
+                if m > landmark + 1e-12:
+                    poisoned_snaps.append(
+                        {
+                            'month': m,
+                            'snapshot': _PoisonSnapshot(
+                                f'Read comp {comp["company_id"]} snapshot dated {m} after landmark {landmark}'
+                            ),
+                        }
+                    )
+                    mutated_snaps.append(
+                        {
+                            'month': m,
+                            'snapshot': {
+                                **entry['snapshot'],
+                                'burn_multiple': 99.0,
+                                'yoy_growth': -99.0,
+                                'ndr_pct': 1.0,
+                            },
+                        }
+                    )
+                else:
+                    poisoned_snaps.append(entry)
+                    mutated_snaps.append(entry)
+            poisoned_comps.append(
+                {**comp, 'snapshot': _PoisonSnapshot('Read fallback undated snapshot'), 'snapshots': poisoned_snaps}
+            )
+            mutated_comps.append({**comp, 'snapshots': mutated_snaps})
+
+        poisoned_fc = forecast_sandbox_snapshot(
+            subject_snap,
+            poisoned_comps,
+            kora['deal_terms'],
+            landmark_month=landmark,
+            subject_arr_m=subject_arr,
+            bootstrap_samples=0,
+        )
+        mutated_fc = forecast_sandbox_snapshot(
+            subject_snap,
+            mutated_comps,
+            kora['deal_terms'],
+            landmark_month=landmark,
+            subject_arr_m=subject_arr,
+            bootstrap_samples=0,
+        )
+        for state in ('outcome', 'closure', 'operating'):
+            assert poisoned_fc['state_estimates'][state] == pytest.approx(baseline['state_estimates'][state], abs=1e-12)
+            assert mutated_fc['state_estimates'][state] == pytest.approx(baseline['state_estimates'][state], abs=1e-12)
+        assert poisoned_fc['effective_sample_size'] == pytest.approx(baseline['effective_sample_size'], abs=1e-12)
+
+
+def test_sandbox_docs_document_landmarked_comp_snapshots():
+    from pathlib import Path
+
+    sandbox_doc = (Path(__file__).resolve().parents[1] / 'docs' / 'SANDBOX.md').read_text(encoding='utf-8')
+    assert 'Amended 22 Dec 2026' in sandbox_doc
+    assert 'month <= L' in sandbox_doc or 'month ≤ L' in sandbox_doc

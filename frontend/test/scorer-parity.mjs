@@ -17,7 +17,11 @@ function resolvePython() {
 }
 
 import { computeFundSensitivity } from "../src/analytics-views/fund-sensitivity.ts";
-import { normaliseSnapshot, scoreScenario, selectPrimaryRoles } from "../src/analytics-views/scorer.ts";
+import {
+  normaliseSnapshot,
+  scoreScenario,
+  selectPrimaryRoles,
+} from "../src/analytics-views/scorer.ts";
 import {
   B2_VERSION,
   FUND_MAX_PER_COMPANY_M,
@@ -74,7 +78,9 @@ for (const id of ["public_supie", "public_partly", "discovery_halter"]) {
 
 test("normaliseSnapshot drops unknown tokens, resolves aliases, and filters field bars", () => {
   const profile = JSON.parse(
-    readFileSync(new URL("../public/analytics-data/views/profile/public_supie.json", import.meta.url)),
+    readFileSync(
+      new URL("../public/analytics-data/views/profile/public_supie.json", import.meta.url),
+    ),
   );
   const cleaned = normaliseSnapshot(profile.scorer, {
     product_type: "software",
@@ -142,7 +148,9 @@ test("normaliseSnapshot drops unknown tokens, resolves aliases, and filters fiel
 
 test("selectPrimaryRoles breaks ties deterministically while roles preserves tie sets", () => {
   const profile = JSON.parse(
-    readFileSync(new URL("../public/analytics-data/views/profile/public_supie.json", import.meta.url)),
+    readFileSync(
+      new URL("../public/analytics-data/views/profile/public_supie.json", import.meta.url),
+    ),
   );
   const tiedValues = {
     product_type: "software",
@@ -172,7 +180,11 @@ test("selectPrimaryRoles breaks ties deterministically while roles preserves tie
     typical: ["peer_c_mid", "peer_d_mid"],
     floor: ["peer_e_lo", "peer_f_lo"],
   });
-  const primary = selectPrimaryRoles(scored.peers, tiedProfile.scorer, tiedProfile.recorded.thresholds);
+  const primary = selectPrimaryRoles(
+    scored.peers,
+    tiedProfile.scorer,
+    tiedProfile.recorded.thresholds,
+  );
   assert.deepEqual(primary, {
     ceiling: "peer_a_hi",
     typical: "peer_c_mid",
@@ -371,14 +383,8 @@ print(json.dumps({
       assert.deepEqual(tsFc.prior_only_states, pyFc.prior_only_states);
       assert.deepEqual(tsFc.reason_codes, pyFc.reason_codes);
       assert.equal(tsFc.extrapolation_warning.active, pyFc.extrapolation_warning.active);
-      assert.equal(
-        tsFc.effective_sample_size.toFixed(12),
-        pyFc.effective_sample_size.toFixed(12),
-      );
-      assert.equal(
-        tsFc.p_series_a_from_today.toFixed(12),
-        pyFc.p_series_a_from_today.toFixed(12),
-      );
+      assert.equal(tsFc.effective_sample_size.toFixed(12), pyFc.effective_sample_size.toFixed(12));
+      assert.equal(tsFc.p_series_a_from_today.toFixed(12), pyFc.p_series_a_from_today.toFixed(12));
       assert.equal(tsFc.conditional_moic_mean.toFixed(12), pyFc.conditional_moic_mean.toFixed(12));
       for (const k of ["p10", "p50", "p90", "mean", "expected_years_to_exit"]) {
         assert.equal(
@@ -593,7 +599,13 @@ print(json.dumps({
 `;
   const proc = spawnSync(
     pyExe,
-    ["-c", script, JSON.stringify(fullTree), JSON.stringify(partialTree), JSON.stringify(editedTerms)],
+    [
+      "-c",
+      script,
+      JSON.stringify(fullTree),
+      JSON.stringify(partialTree),
+      JSON.stringify(editedTerms),
+    ],
     { cwd: REPO_ROOT, encoding: "utf-8" },
   );
   assert.equal(proc.status, 0, proc.stderr);
@@ -706,5 +718,105 @@ test("out-of-sample optimizer evaluation and CVaR 10% match Python to 12 decimal
     for (const m of metrics) {
       assert.equal(tsOos[block][m].toFixed(12), pyOos[block][m].toFixed(12), `${block}.${m}`);
     }
+  }
+});
+
+test("no comp snapshot dated after landmark L is read and landmarked snapshots match Python to 12 decimals", () => {
+  const payload = JSON.parse(
+    readFileSync(new URL("../public/analytics-data/views/sandbox.json", import.meta.url), "utf-8"),
+  );
+  const kora = payload.portfolio[0];
+  const latest = kora.quarters[kora.quarters.length - 1];
+  const landmarks = [0, 12, 16, 18, 24];
+
+  for (const L of landmarks) {
+    const poisonedComps = payload.historical_comps.map((comp) => ({
+      ...comp,
+      snapshot: new Proxy(
+        {},
+        {
+          get() {
+            throw new Error(`Read fallback undated snapshot for ${comp.company_id}`);
+          },
+        },
+      ),
+      snapshots: comp.snapshots.map((entry) =>
+        entry.month > L + 1e-12
+          ? {
+              month: entry.month,
+              snapshot: new Proxy(
+                {},
+                {
+                  get() {
+                    throw new Error(
+                      `Read future snapshot month=${entry.month} > L=${L} for ${comp.company_id}`,
+                    );
+                  },
+                },
+              ),
+            }
+          : entry,
+      ),
+    }));
+    const tsFc = forecastSandboxSnapshot(latest.snapshot, poisonedComps, kora.deal_terms, {
+      landmarkMonth: L,
+      subjectArrM: latest.arr_m,
+      bootstrapSamples: 0,
+    });
+    assert.ok(Number.isFinite(tsFc.state_estimates.outcome));
+  }
+
+  const pyExe = resolvePython();
+  const script = `
+import json
+from backend.portfolio_sandbox import load_sandbox_dataset, forecast_sandbox_snapshot
+d = load_sandbox_dataset()
+kora = d["portfolio"][0]
+latest = kora["quarters"][-1]
+out = {}
+for L in (0, 12, 16, 18, 24):
+    fc = forecast_sandbox_snapshot(
+        latest["snapshot"], d["historical_comps"], kora["deal_terms"],
+        landmark_month=float(L), subject_arr_m=float(latest["arr_m"]), bootstrap_samples=0
+    )
+    out[str(L)] = {
+        "state_estimates": fc["state_estimates"],
+        "effective_sample_size": fc["effective_sample_size"],
+        "max_similarity": fc["max_similarity"],
+    }
+print(json.dumps(out))
+`;
+  const proc = spawnSync(pyExe, ["-c", script], { cwd: REPO_ROOT, encoding: "utf-8" });
+  assert.equal(proc.status, 0, proc.stderr);
+  const pyOut = JSON.parse(proc.stdout);
+  for (const L of landmarks) {
+    const tsFc = forecastSandboxSnapshot(
+      latest.snapshot,
+      payload.historical_comps,
+      kora.deal_terms,
+      {
+        landmarkMonth: L,
+        subjectArrM: latest.arr_m,
+        bootstrapSamples: 0,
+      },
+    );
+    const pyFc = pyOut[String(L)];
+    for (const state of ["outcome", "closure", "operating"]) {
+      assert.equal(
+        tsFc.state_estimates[state].toFixed(12),
+        pyFc.state_estimates[state].toFixed(12),
+        `L=${L} ${state}`,
+      );
+    }
+    assert.equal(
+      tsFc.effective_sample_size.toFixed(12),
+      pyFc.effective_sample_size.toFixed(12),
+      `L=${L} n_eff`,
+    );
+    assert.equal(
+      tsFc.max_similarity.toFixed(12),
+      pyFc.max_similarity.toFixed(12),
+      `L=${L} max_sim`,
+    );
   }
 });
