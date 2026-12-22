@@ -7,7 +7,13 @@ from pydantic import ValidationError
 
 from backend.analytics_contracts import ShowcaseSource
 from backend.main import create_app
-from backend.showcase import SHOWCASE_IDS, _format_source, showcase_payload, validate_https_url
+from backend.showcase import (
+    ICEHOUSE_LISTED_IDS,
+    SHOWCASE_IDS,
+    _format_source,
+    showcase_payload,
+    validate_https_url,
+)
 
 
 def test_showcase_set_is_settled_ten_with_proof_backed_events():
@@ -40,6 +46,13 @@ def test_showcase_set_is_settled_ten_with_proof_backed_events():
 def test_showcase_contains_no_verdicts_or_reserve_signals():
     raw = json.dumps(showcase_payload())
     assert not re.search(r'\b(FOLLOW-ON|WATCHLIST|HOLD)\b', raw)
+
+
+def test_icehouse_is_named_only_where_its_own_portfolio_lists_the_company():
+    companies = {c['company_id']: json.dumps(c) for c in showcase_payload()['companies']}
+    named = {company_id for company_id, raw in companies.items() if 'icehouse' in raw.lower()}
+    assert named <= ICEHOUSE_LISTED_IDS
+    assert 'public_supie' not in named
 
 
 def test_showcase_api_endpoint_serves_payload():
