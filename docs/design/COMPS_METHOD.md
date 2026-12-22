@@ -101,6 +101,7 @@ Dropping censored peers (still observed, or lost to follow-up) biases this estim
 - **Baselines:** the cohort base rate, and a logistic regression.
 - **Metrics:** Brier score, log loss, a reliability (calibration) curve, and interval coverage. Always report n and the number of events.
 - **Ship rule:** display only if the model beats the base rate on held-out Brier score and is calibrated. Otherwise keep showing comps and the gates.
+  - Amended 23 Dec 2026 (audit finding VEE-014): `backend/survival_eval.py` implements Graf et al. (1999) self-normalized **IPCW** Brier scoring (inverse probability of censoring weighting using Kaplan–Meier censoring survival `G_hat(t-)`, excluding subjects censored strictly before the horizon with weight `0`), a **leave-one-out** unweighted competing-risks CIF baseline (so no held-out company enters its own baseline), and a strict `entry_year < cutoff_year` **temporal holdout** evaluator gated behind `gate_ready=True` (decision D1). The gate has never passed and no real-company probability has been displayed, so no outcome data informed this change.
 
 ## 8. Entry cohorts
 
