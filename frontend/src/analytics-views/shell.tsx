@@ -430,6 +430,7 @@ export function AnalyticsViews() {
                     <FundRollupView
                       key={sandboxKey}
                       payload={effectiveSandboxPayload}
+                      showSignals={byoState === null}
                       onSelectCompany={(id) => {
                         set({ view: "sandbox", company: id });
                         window.scrollTo(0, 0);
@@ -439,6 +440,7 @@ export function AnalyticsViews() {
                     <ScoutingCardView
                       key={sandboxKey}
                       payload={effectiveSandboxPayload}
+                      showSignals={byoState === null}
                       initialCompanyId={params.get("company")}
                       onSelectCompany={(id) => set({ view: "sandbox", company: id }, true)}
                       onOpenRollup={() => {

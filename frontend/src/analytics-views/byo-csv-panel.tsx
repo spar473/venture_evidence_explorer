@@ -60,7 +60,7 @@ export function ByoCsvPanel({
           <p className="vee-byo-note">
             Runs 100% in your browser. Your CSV is parsed locally and never uploaded or stored.
             Companies are scored against the 32 simulated comps and assumed priors — not a
-            real-company forecast.
+            real-company forecast, and no reserve signal is shown for them.
           </p>
         </div>
         <button type="button" className="vee-byo-btn" onClick={onClose}>

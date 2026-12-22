@@ -21,7 +21,7 @@ Every number and chart in the app carries one of four badges. A screenshot of an
 | **SIMULATED** | Invented data. It says nothing about any real company. | Portfolio views and the charts on Method |
 | **YOUR DATA** | Supplied by you and processed only in your browser | Not built yet |
 
-For real companies the app shows sourced facts, dated timelines and cohort counts. It never shows a verdict or a forecast for a real company. The Portfolio views run the same method on invented companies so you can see how it would behave, and the figures they report are engine self-checks, not evidence that the method forecasts well. [How and why](docs/SANDBOX.md).
+For real companies the app shows sourced facts, dated timelines and cohort counts. It never shows a verdict or a forecast for a real company. If you import your own portfolio by CSV, those companies are scored only against invented peers, stay badged SIMULATED and get no reserve signal. The Portfolio views run the same method on invented companies so you can see how it would behave, and the figures they report are engine self-checks, not evidence that the method forecasts well. [How and why](docs/SANDBOX.md).
 
 <a id="3-minute-demo"></a>
 

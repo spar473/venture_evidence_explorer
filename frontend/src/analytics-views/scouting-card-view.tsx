@@ -163,10 +163,14 @@ function buildFindingHeadline(
   meanMoic: number,
   nextPostMoney: number,
   extrapActive: boolean,
+  showSignals: boolean,
 ): string {
   // Whole percentages match the figures shown elsewhere on the card (for example 47%).
   const odds = formatProbWhole(pSeriesA);
   const clo = formatProbWhole(pClosure);
+  if (!showSignals) {
+    return `Simulated: ~${odds} Series A odds over the next ${36 - company.current_month_on_clock}m, ~${clo} closure risk and ${meanMoic.toFixed(1)}x conditional MOIC at $${nextPostMoney}M post-money.`;
+  }
   if (signal === "FOLLOW-ON") {
     return `Follow-on candidate: ~${odds} Series A odds over the next ${36 - company.current_month_on_clock}m with ${meanMoic.toFixed(1)}x conditional MOIC.`;
   }
@@ -184,11 +188,14 @@ function buildFindingHeadline(
 
 export function ScoutingCardView({
   payload,
+  showSignals,
   initialCompanyId,
   onSelectCompany,
   onOpenRollup,
 }: {
   payload: PortfolioSandboxPayload;
+  /** False for imported companies, which may be real (docs/decisions.md, items 12 and 17). */
+  showSignals: boolean;
   initialCompanyId?: string | null;
   onSelectCompany?: (companyId: string) => void;
   onOpenRollup?: () => void;
@@ -515,7 +522,12 @@ export function ScoutingCardView({
     condMoic.mean,
     currentPostMoney,
     activeForecast.extrapolation_warning.active,
+    showSignals,
   );
+  // Threshold codes explain the signal, so they go with it. Thin-support codes always stay.
+  const visibleReasonCodes = showSignals
+    ? activeForecast.reason_codes
+    : activeForecast.reason_codes.filter((rc) => rc.category === "support");
 
   const loo = payload.backtest_metrics;
   const tiltLabel =
@@ -540,14 +552,18 @@ export function ScoutingCardView({
               className={`vee-sb-company-pill ${active ? "active" : ""}`}
               onClick={() => selectCompany(item.company_id)}
             >
-              <span
-                className={`vee-sb-signal-dot ${signalClass(fc.signal as ReserveSignal)}`}
-                aria-hidden="true"
-              />
+              {showSignals && (
+                <span
+                  className={`vee-sb-signal-dot ${signalClass(fc.signal as ReserveSignal)}`}
+                  aria-hidden="true"
+                />
+              )}
               <span className="vee-sb-pill-name">{item.display_name}</span>
-              <span className={`vee-sb-pill-tag ${signalClass(fc.signal as ReserveSignal)}`}>
-                {fc.signal}
-              </span>
+              {showSignals && (
+                <span className={`vee-sb-pill-tag ${signalClass(fc.signal as ReserveSignal)}`}>
+                  {fc.signal}
+                </span>
+              )}
             </button>
           );
         })}
@@ -588,14 +604,16 @@ export function ScoutingCardView({
           </div>
 
           <div
-            className={`vee-sb-decision-box ${signalClass(activeForecast.signal as ReserveSignal)}`}
+            className={`vee-sb-decision-box ${showSignals ? signalClass(activeForecast.signal as ReserveSignal) : ""}`}
           >
             <div className="vee-sb-decision-head">
-              <span
-                className={`vee-sb-signal-badge ${signalClass(activeForecast.signal as ReserveSignal)}`}
-              >
-                {activeForecast.signal}
-              </span>
+              {showSignals && (
+                <span
+                  className={`vee-sb-signal-badge ${signalClass(activeForecast.signal as ReserveSignal)}`}
+                >
+                  {activeForecast.signal}
+                </span>
+              )}
               <div className="vee-sb-moic-block">
                 <span className="vee-sb-moic-label">
                   Conditional Series A MOIC <TierBadge tier="simulated" compact />
@@ -603,18 +621,28 @@ export function ScoutingCardView({
                 <strong className="vee-sb-moic-value">{condMoic.mean.toFixed(2)}x</strong>
               </div>
             </div>
-            <p className="vee-sb-decision-rationale">{activeForecast.signal_rationale}</p>
-            <div className="vee-sb-reason-chips" aria-label="Decision reason codes">
-              {activeForecast.reason_codes.map((rc) => (
-                <span
-                  key={`${rc.code}-${rc.label}`}
-                  className={`vee-sb-reason-chip ${rc.polarity}`}
-                  title={rc.detail}
-                >
-                  <strong>{rc.code}</strong> {rc.label}
-                </span>
-              ))}
-            </div>
+            <p className="vee-sb-decision-rationale">
+              {showSignals
+                ? activeForecast.signal_rationale
+                : "No reserve signal is shown for imported companies. These figures come from invented peers and assumed inputs."}
+            </p>
+            {visibleReasonCodes.length > 0 && (
+              <div
+                className="vee-sb-reason-chips"
+                role="group"
+                aria-label={showSignals ? "Decision reason codes" : "Data support warnings"}
+              >
+                {visibleReasonCodes.map((rc) => (
+                  <span
+                    key={`${rc.code}-${rc.label}`}
+                    className={`vee-sb-reason-chip ${rc.polarity}`}
+                    title={rc.detail}
+                  >
+                    <strong>{rc.code}</strong> {rc.label}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="vee-sb-deal-meta">
               <span>Check: ${company.deal_terms.follow_on_check_m}M</span>
               <span>Next Post: ${currentPostMoney}M</span>
@@ -775,7 +803,8 @@ export function ScoutingCardView({
             </div>
             <p className="vee-sb-exit-tree-note">
               Browser-only edits from <code>sandbox_params.json</code> defaults. Probabilities
-              rebalance to 100% and recompute MOIC and the reserve signal live.
+              rebalance to 100% and recompute MOIC{showSignals ? " and the reserve signal" : ""}{" "}
+              live.
             </p>
             <div className="vee-sb-exit-tree-grid">
               {(
@@ -883,13 +912,19 @@ export function ScoutingCardView({
               </span>
             </div>
             <div className="vee-sb-exit-tree-status" role="status" aria-live="polite">
-              <span
-                className={`vee-sb-inline-signal ${signalClass(activeForecast.signal as ReserveSignal)}`}
-              >
-                {activeForecast.signal}
-              </span>
-              {signalFlipped && <span> (was {baselineForecast.signal})</span>}
-              <span> · {activeForecast.signal_rationale}</span>
+              {showSignals ? (
+                <>
+                  <span
+                    className={`vee-sb-inline-signal ${signalClass(activeForecast.signal as ReserveSignal)}`}
+                  >
+                    {activeForecast.signal}
+                  </span>
+                  {signalFlipped && <span> (was {baselineForecast.signal})</span>}
+                  <span> · {activeForecast.signal_rationale}</span>
+                </>
+              ) : (
+                <span>Conditional MOIC: {condMoic.mean.toFixed(2)}x</span>
+              )}
             </div>
           </div>
         </section>
@@ -1035,7 +1070,7 @@ export function ScoutingCardView({
                     {deltaMoic.toFixed(2)}x
                   </strong>
                 </span>
-                {signalFlipped && (
+                {showSignals && signalFlipped && (
                   <span className="vee-sb-flip-pill">
                     Signal flipped: {baselineForecast.signal} → {activeForecast.signal}
                   </span>
