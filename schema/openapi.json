@@ -8140,16 +8140,49 @@
             "title": "Cvar 10 Tvpi",
             "type": "number"
           },
+          "deployment_rule": {
+            "default": "deploy_at_a",
+            "enum": [
+              "deploy_at_a",
+              "bridge_at_landmark"
+            ],
+            "title": "Deployment Rule",
+            "type": "string"
+          },
+          "expected_dpi": {
+            "title": "Expected Dpi",
+            "type": "number"
+          },
+          "expected_irr": {
+            "title": "Expected Irr",
+            "type": "number"
+          },
           "expected_tvpi": {
             "title": "Expected Tvpi",
+            "type": "number"
+          },
+          "p10_irr": {
+            "title": "P10 Irr",
             "type": "number"
           },
           "p10_tvpi": {
             "title": "P10 Tvpi",
             "type": "number"
           },
+          "p50_dpi": {
+            "title": "P50 Dpi",
+            "type": "number"
+          },
+          "p50_irr": {
+            "title": "P50 Irr",
+            "type": "number"
+          },
           "p50_tvpi": {
             "title": "P50 Tvpi",
+            "type": "number"
+          },
+          "p90_irr": {
+            "title": "P90 Irr",
             "type": "number"
           },
           "p90_tvpi": {
@@ -8201,6 +8234,12 @@
           "p50_tvpi",
           "p90_tvpi",
           "cvar_10_tvpi",
+          "expected_irr",
+          "p10_irr",
+          "p50_irr",
+          "p90_irr",
+          "expected_dpi",
+          "p50_dpi",
           "prob_lt_1x",
           "prob_gte_3x",
           "bins"

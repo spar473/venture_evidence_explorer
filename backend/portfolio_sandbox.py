@@ -163,6 +163,53 @@ def normal_cdf(x: float) -> float:
     return 0.5 * (1.0 + sign * erf_approx)
 
 
+def student_t_cdf(x: float, df: int) -> float:
+    """Exact Student-t CDF for even positive integer degrees of freedom (A&S 26.7.3)."""
+    if df < 2 or df % 2 != 0:
+        raise ValueError(f'student_t_cdf requires an even integer df >= 2, got {df}')
+    m = df // 2
+    denom = x * x + df
+    ratio = df / denom
+    term = 1.0
+    series = 1.0
+    for k in range(1, m):
+        term *= ((2 * k - 1) / (2 * k)) * ratio
+        series += term
+    return 0.5 + (x / (2.0 * math.sqrt(denom))) * series
+
+
+def solve_irr(cashflows: Sequence[tuple[float, float]]) -> float:
+    """Solve annualized IRR via deterministic 60-step bisection on [-0.99, 5.0]."""
+    pos_sum = math.fsum(cf for _, cf in cashflows if cf > 0.0)
+    neg_sum = math.fsum(cf for _, cf in cashflows if cf < 0.0)
+    if neg_sum >= 0.0:
+        return 0.0
+    if pos_sum <= 0.0:
+        return -1.0
+
+    def npv(rate: float) -> float:
+        base = 1.0 + rate
+        return math.fsum(cf / (base**t) for t, cf in cashflows)
+
+    lo = -0.99
+    hi = 5.0
+    if npv(lo) <= 0.0:
+        return -1.0
+    if npv(hi) >= 0.0:
+        return hi
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if npv(mid) > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+DeploymentRule = Literal['deploy_at_a', 'bridge_at_landmark']
+DEFAULT_DEPLOYMENT_RULE: DeploymentRule = 'deploy_at_a'
+
+
 def sample_gamma(alpha: float, rng) -> float:
     """Marsaglia-Tsang (2000) Gamma(alpha, 1) draw using deterministic rng."""
     if alpha <= 0.0:
@@ -1308,13 +1355,28 @@ def _build_fund_trial_matrix(
     entries: Sequence[Mapping[str, Any]],
     trials: int,
     seed: int,
-    overrides: Mapping[str, float] | None = None,
-) -> tuple[list[list[float]], list[list[float]]]:
-    """Generate correlated Gaussian copula + right-truncated Pareto trial payoffs."""
+    overrides: Mapping[str, float | str] | None = None,
+    deployment_rule: DeploymentRule | None = None,
+) -> tuple[
+    list[list[float]],
+    list[list[float]],
+    list[list[float]],
+    list[list[float]],
+    list[list[float]],
+    list[list[bool]],
+    DeploymentRule,
+]:
+    """Generate correlated Gaussian/Student-t copula + right-truncated Pareto trial payoffs."""
     ov = overrides or {}
+    rule_raw = deployment_rule if deployment_rule is not None else ov.get('deployment_rule', DEFAULT_DEPLOYMENT_RULE)
+    rule: DeploymentRule = 'bridge_at_landmark' if rule_raw == 'bridge_at_landmark' else 'deploy_at_a'
     rho = float(ov['rho']) if ov.get('rho') is not None else float(_MC['macro_correlation_rho'])
     sqrt_rho = math.sqrt(rho)
     sqrt_one_minus_rho = math.sqrt(1.0 - rho)
+    t_df_raw = ov.get('t_copula_df')
+    t_df = int(t_df_raw) if t_df_raw is not None else None
+    if t_df is not None and (t_df < 2 or t_df % 2 != 0):
+        raise ValueError(f't_copula_df must be an even integer >= 2, got {t_df}')
     alpha = float(ov['alpha']) if ov.get('alpha') is not None else float(_MC['pareto_alpha'])
     exit_cap_val = float(ov['exit_cap_val_m']) if ov.get('exit_cap_val_m') is not None else float(_MC['exit_cap_val_m'])
     exit_cap_mult = (
@@ -1334,11 +1396,20 @@ def _build_fund_trial_matrix(
     floor_ratio = float(_ECON['breakout_floor_ratio_of_v_high'])
     modest_sd = float(_ECON['modest_exit_dispersion_log_sd'])
     modest_dil_factor = float(_ECON['modest_exit_dilution_factor'])
+    y_break = float(_ECON['expected_years_to_exit_breakout'])
+    y_modest = float(_ECON['expected_years_to_exit_modest'])
+    time_sd = 0.22
 
     rng = mulberry32(seed)
+    rng_time = mulberry32((seed ^ 0x51A7E3) & 0xFFFFFFFF)
+    rng_copula = mulberry32((seed ^ 0x7C09A1) & 0xFFFFFFFF)
     n_companies = len(entries)
     seed_payoffs: list[list[float]] = []
     follow_mults: list[list[float]] = []
+    call_fracs: list[list[float]] = []
+    call_times: list[list[float]] = []
+    exit_times: list[list[float]] = []
+    realized_flags: list[list[bool]] = []
 
     precomputed: list[dict[str, float]] = []
     for entry in entries:
@@ -1351,6 +1422,7 @@ def _build_fund_trial_matrix(
         v_mid = float(terms['v_mid_m'])
         v_max = max(1e-3, min(exit_cap_val, next_post * exit_cap_mult))
         v_min = min(max(next_post * 1.25, v_high * floor_ratio), v_max / 1.05)
+        landmark_yrs = float(entry['company'].get('current_month_on_clock', 0.0)) / 12.0
         states = entry['forecast']['state_estimates']
         precomputed.append(
             {
@@ -1361,6 +1433,7 @@ def _build_fund_trial_matrix(
                 'v_min': v_min,
                 'v_max': v_max,
                 'v_mid': v_mid,
+                'landmark_yrs': landmark_yrs,
                 'p_out': float(states['outcome']),
                 'p_op': float(states['operating']),
             }
@@ -1368,39 +1441,79 @@ def _build_fund_trial_matrix(
 
     for _ in range(trials):
         z_macro = sample_standard_normal(rng)
+        t_scale = math.sqrt((2.0 * sample_gamma(t_df / 2.0, rng_copula)) / t_df) if t_df is not None else 1.0
         row_seed: list[float] = [0.0] * n_companies
         row_follow: list[float] = [0.0] * n_companies
+        row_call_frac: list[float] = [0.0] * n_companies
+        row_call_time: list[float] = [0.0] * n_companies
+        row_exit_time: list[float] = [10.0] * n_companies
+        row_realized: list[bool] = [False] * n_companies
         for idx in range(n_companies):
             spec = precomputed[idx]
             eps = sample_standard_normal(rng)
             u_exit = rng()
             u_tail = rng()
             z_op = sample_standard_normal(rng)
+            z_time = sample_standard_normal(rng_time)
             latent = sqrt_rho * z_macro + sqrt_one_minus_rho * eps
-            u_corr = 1.0 - normal_cdf(latent)
+            u_corr = 1.0 - (student_t_cdf(latent / t_scale, t_df) if t_df is not None else normal_cdf(latent))
+            l_yrs = spec['landmark_yrs']
 
             if u_corr < spec['p_out']:
+                t_call = max(0.25, l_yrs) if rule == 'bridge_at_landmark' else max(0.5, l_yrs + 0.75)
+                row_call_frac[idx] = 1.0
+                row_call_time[idx] = t_call
                 if u_exit < q_break:
                     exit_val = sample_truncated_pareto(u_tail, alpha, spec['v_min'], spec['v_max'])
                     dil_eff = spec['d_post_a']
+                    raw_t = t_call + y_break * math.exp(time_sd * z_time - 0.5 * time_sd * time_sd)
+                    row_exit_time[idx] = min(12.0, max(t_call + 2.0, raw_t))
+                    row_realized[idx] = True
                 elif u_exit < q_break + q_modest:
                     exit_val = spec['v_mid'] * math.exp(modest_sd * z_op - 0.5 * modest_sd * modest_sd)
                     dil_eff = spec['d_post_a'] * modest_dil_factor
+                    raw_t = t_call + y_modest * math.exp(time_sd * z_time - 0.5 * time_sd * time_sd)
+                    row_exit_time[idx] = min(10.0, max(t_call + 1.5, raw_t))
+                    row_realized[idx] = True
                 else:
                     exit_val = 0.0
                     dil_eff = spec['d_post_a']
+                    row_exit_time[idx] = min(10.0, t_call + 2.0)
+                    row_realized[idx] = False
                 row_seed[idx] = spec['seed_own'] * (1.0 - d_seed_to_a) * (1.0 - dil_eff) * exit_val
                 row_follow[idx] = ((1.0 - dil_eff) * exit_val) / spec['next_post']
             elif u_corr < spec['p_out'] + spec['p_op']:
                 op_val = spec['entry_post'] * op_mult * math.exp(op_sd * z_op - 0.5 * op_sd * op_sd)
                 row_seed[idx] = spec['seed_own'] * (1.0 - d_seed_op) * op_val
-                row_follow[idx] = op_bridge_frac * (op_val / spec['entry_post']) + (1.0 - op_bridge_frac)
+                if rule == 'bridge_at_landmark':
+                    row_follow[idx] = op_val / spec['entry_post']
+                    row_call_frac[idx] = 1.0
+                    row_call_time[idx] = max(0.25, l_yrs)
+                else:
+                    row_follow[idx] = op_bridge_frac * (op_val / spec['entry_post']) + (1.0 - op_bridge_frac)
+                    row_call_frac[idx] = op_bridge_frac
+                    row_call_time[idx] = max(0.5, l_yrs + 0.5)
+                row_exit_time[idx] = 10.0
+                row_realized[idx] = False
             else:
                 row_seed[idx] = 0.0
-                row_follow[idx] = 1.0 - pre_clo_loss
+                if rule == 'bridge_at_landmark':
+                    row_follow[idx] = 0.0
+                    row_call_frac[idx] = 1.0
+                    row_call_time[idx] = max(0.25, l_yrs)
+                else:
+                    row_follow[idx] = 1.0 - pre_clo_loss
+                    row_call_frac[idx] = pre_clo_loss
+                    row_call_time[idx] = max(0.25, l_yrs + 0.25)
+                row_exit_time[idx] = min(10.0, row_call_time[idx] + 1.0)
+                row_realized[idx] = False
         seed_payoffs.append(row_seed)
         follow_mults.append(row_follow)
-    return seed_payoffs, follow_mults
+        call_fracs.append(row_call_frac)
+        call_times.append(row_call_time)
+        exit_times.append(row_exit_time)
+        realized_flags.append(row_realized)
+    return seed_payoffs, follow_mults, call_fracs, call_times, exit_times, realized_flags, rule
 
 
 def _evaluate_fund_matrix(
@@ -1413,9 +1526,15 @@ def _evaluate_fund_matrix(
     hurdle_tvpi: float,
     downside_tvpi: float,
     include_bins: bool,
+    call_fracs: Sequence[Sequence[float]] | None = None,
+    call_times: Sequence[Sequence[float]] | None = None,
+    exit_times: Sequence[Sequence[float]] | None = None,
+    realized_flags: Sequence[Sequence[bool]] | None = None,
+    deployment_rule: DeploymentRule = DEFAULT_DEPLOYMENT_RULE,
 ) -> dict[str, Any]:
     trials = len(seed_payoffs)
-    total_initial_m = math.fsum(float(entry['company']['deal_terms']['initial_check_m']) for entry in entries)
+    initial_checks = [float(entry['company']['deal_terms']['initial_check_m']) for entry in entries]
+    total_initial_m = math.fsum(initial_checks)
     total_allocated_m = 0.0
     normalized_alloc: list[float] = []
     for entry in entries:
@@ -1431,20 +1550,59 @@ def _evaluate_fund_matrix(
     bin_width = float(_MC['histogram_bin_width'])
     counts = [0] * bin_count
     tvpis: list[float] = []
+    dpis: list[float] = []
+    irrs: list[float] = []
     sum_tvpi = 0.0
+    sum_dpi = 0.0
+    sum_irr = 0.0
     hurdle_hits = 0
     downside_hits = 0
     n_companies = len(entries)
+    compute_cf = (
+        call_fracs is not None and call_times is not None and exit_times is not None and realized_flags is not None
+    )
 
     for t in range(trials):
         s_row = seed_payoffs[t]
         f_row = follow_mults[t]
         proceeds = unallocated_cash_m
+        realized_proceeds = 0.0
+        cfs: list[tuple[float, float]] = [(0.0, -total_initial_m)] if compute_cf else []
         for idx in range(n_companies):
-            proceeds += s_row[idx] + normalized_alloc[idx] * f_row[idx]
+            alloc = normalized_alloc[idx]
+            gross = s_row[idx] + alloc * f_row[idx]
+            proceeds += gross
+            if compute_cf:
+                assert call_fracs is not None
+                assert call_times is not None
+                assert exit_times is not None
+                assert realized_flags is not None
+                cf_frac = call_fracs[t][idx]
+                t_call = call_times[t][idx]
+                t_exit = exit_times[t][idx]
+                is_real = realized_flags[t][idx]
+                called_amt = alloc * cf_frac
+                if called_amt > 0.0:
+                    cfs.append((t_call, -called_amt))
+                if is_real:
+                    realized_proceeds += gross
+                    if gross > 0.0:
+                        cfs.append((t_exit, gross))
+                else:
+                    uncalled_refund = alloc * (1.0 - cf_frac)
+                    terminal_nav = max(0.0, gross - uncalled_refund)
+                    if terminal_nav > 0.0:
+                        cfs.append((t_exit, terminal_nav))
         tvpi = proceeds / total_committed_m
         tvpis.append(tvpi)
         sum_tvpi += tvpi
+        if compute_cf:
+            dpi = realized_proceeds / total_committed_m
+            irr = solve_irr(cfs)
+            dpis.append(dpi)
+            irrs.append(irr)
+            sum_dpi += dpi
+            sum_irr += irr
         if tvpi >= hurdle_tvpi:
             hurdle_hits += 1
         if tvpi < downside_tvpi:
@@ -1454,6 +1612,8 @@ def _evaluate_fund_matrix(
             counts[bin_idx] += 1
 
     tvpis.sort()
+    dpis.sort()
+    irrs.sort()
     tail_count = max(1, int(math.floor(0.10 * len(tvpis)))) if tvpis else 0
     cvar_10_tvpi = math.fsum(tvpis[:tail_count]) / tail_count if tail_count else 0.0
     bins = []
@@ -1468,6 +1628,7 @@ def _evaluate_fund_matrix(
 
     return {
         'trials': trials,
+        'deployment_rule': deployment_rule,
         'total_initial_m': total_initial_m,
         'reserve_pool_m': reserve_pool_m,
         'total_allocated_m': total_allocated_m,
@@ -1478,6 +1639,12 @@ def _evaluate_fund_matrix(
         'p50_tvpi': percentile(tvpis, 0.50) if tvpis else 0.0,
         'p90_tvpi': percentile(tvpis, 0.90) if tvpis else 0.0,
         'cvar_10_tvpi': cvar_10_tvpi,
+        'expected_irr': sum_irr / len(irrs) if irrs else 0.0,
+        'p10_irr': percentile(irrs, 0.10) if irrs else 0.0,
+        'p50_irr': percentile(irrs, 0.50) if irrs else 0.0,
+        'p90_irr': percentile(irrs, 0.90) if irrs else 0.0,
+        'expected_dpi': sum_dpi / len(dpis) if dpis else 0.0,
+        'p50_dpi': percentile(dpis, 0.50) if dpis else 0.0,
         'prob_lt_1x': downside_hits / trials if trials else 0.0,
         'prob_gte_3x': hurdle_hits / trials if trials else 0.0,
         'bins': bins,
@@ -1493,11 +1660,14 @@ def simulate_fund_tvpi(
     reserve_pool_m: float = FUND_RESERVE_POOL_M,
     hurdle_tvpi: float = FUND_HURDLE_TVPI,
     downside_tvpi: float = FUND_DOWNSIDE_TVPI,
-    overrides: Mapping[str, float] | None = None,
+    overrides: Mapping[str, float | str] | None = None,
+    deployment_rule: DeploymentRule | None = None,
     include_bins: bool = True,
 ) -> dict[str, Any]:
     """Run correlated right-truncated Pareto fund Monte Carlo simulation."""
-    seed_payoffs, follow_mults = _build_fund_trial_matrix(entries, trials, seed, overrides=overrides)
+    seed_payoffs, follow_mults, call_fracs, call_times, exit_times, realized_flags, rule = _build_fund_trial_matrix(
+        entries, trials, seed, overrides=overrides, deployment_rule=deployment_rule
+    )
     return _evaluate_fund_matrix(
         entries,
         allocations,
@@ -1507,6 +1677,11 @@ def simulate_fund_tvpi(
         hurdle_tvpi=hurdle_tvpi,
         downside_tvpi=downside_tvpi,
         include_bins=include_bins,
+        call_fracs=call_fracs,
+        call_times=call_times,
+        exit_times=exit_times,
+        realized_flags=realized_flags,
+        deployment_rule=rule,
     )
 
 
@@ -1547,6 +1722,15 @@ FUND_SENSITIVITY_SPECS: tuple[dict[str, Any], ...] = (
         'low': {'rho': 0.0},
         'high': {'rho': 0.5},
     },
+    {
+        'id': 'copula_df',
+        'label': 'Copula tail (Student-t ν)',
+        'low_label': 'ν = 4 (heavy tails)',
+        'high_label': 'ν = 12 (moderate)',
+        'base_label': 'Gaussian (ν = ∞)',
+        'low': {'t_copula_df': 4.0},
+        'high': {'t_copula_df': 12.0},
+    },
 )
 
 
@@ -1556,18 +1740,33 @@ def compute_fund_sensitivity(
     *,
     trials: int = min(800, FUND_MONTE_CARLO_TRIALS),
     seed: int = FUND_MONTE_CARLO_SEED,
+    deployment_rule: DeploymentRule = DEFAULT_DEPLOYMENT_RULE,
 ) -> list[dict[str, Any]]:
     """One-at-a-time sensitivity tornado calling the shared fund Monte Carlo engine."""
-    base = simulate_fund_tvpi(entries, allocations, trials=trials, seed=seed, include_bins=False)
+    base = simulate_fund_tvpi(
+        entries, allocations, trials=trials, seed=seed, deployment_rule=deployment_rule, include_bins=False
+    )
     base_tvpi = float(base['p50_tvpi'])
     base_downside = float(base['prob_lt_1x'])
     rows: list[dict[str, Any]] = []
     for spec in FUND_SENSITIVITY_SPECS:
         low_res = simulate_fund_tvpi(
-            entries, allocations, trials=trials, seed=seed, overrides=spec['low'], include_bins=False
+            entries,
+            allocations,
+            trials=trials,
+            seed=seed,
+            overrides=spec['low'],
+            deployment_rule=deployment_rule,
+            include_bins=False,
         )
         high_res = simulate_fund_tvpi(
-            entries, allocations, trials=trials, seed=seed, overrides=spec['high'], include_bins=False
+            entries,
+            allocations,
+            trials=trials,
+            seed=seed,
+            overrides=spec['high'],
+            deployment_rule=deployment_rule,
+            include_bins=False,
         )
         low_tvpi = float(low_res['p50_tvpi'])
         high_tvpi = float(high_res['p50_tvpi'])
@@ -1627,6 +1826,7 @@ def evaluate_optimizer_oos(
     reserve_pool_m: float = FUND_RESERVE_POOL_M,
     hurdle_tvpi: float = FUND_HURDLE_TVPI,
     downside_tvpi: float = FUND_DOWNSIDE_TVPI,
+    deployment_rule: DeploymentRule = DEFAULT_DEPLOYMENT_RULE,
 ) -> dict[str, Any]:
     """Evaluate allocations on fresh out-of-sample seeds paired with common random numbers."""
     seeds = (
@@ -1641,7 +1841,9 @@ def evaluate_optimizer_oos(
     }
     runs: dict[str, list[dict[str, float]]] = {name: [] for name in alloc_map}
     for seed in seeds:
-        seed_payoffs, follow_mults = _build_fund_trial_matrix(entries, trials, seed)
+        seed_payoffs, follow_mults, *_ = _build_fund_trial_matrix(
+            entries, trials, seed, deployment_rule=deployment_rule
+        )
         for name, alloc in alloc_map.items():
             sim = _evaluate_fund_matrix(
                 entries,
@@ -1652,6 +1854,7 @@ def evaluate_optimizer_oos(
                 hurdle_tvpi=hurdle_tvpi,
                 downside_tvpi=downside_tvpi,
                 include_bins=False,
+                deployment_rule=deployment_rule,
             )
             runs[name].append({metric: float(sim[metric]) for metric in _OOS_METRICS})
 
@@ -1717,12 +1920,13 @@ def optimize_reserves(
     hurdle_tvpi: float = FUND_HURDLE_TVPI,
     downside_tvpi: float = FUND_DOWNSIDE_TVPI,
     max_downside_prob_guardrail: float = float(_MC['max_downside_prob_guardrail']),
+    deployment_rule: DeploymentRule = DEFAULT_DEPLOYMENT_RULE,
 ) -> dict[str, float]:
     """Non-circular CRN optimizer maximizing P(TVPI >= 3.0x) subject to P(TVPI < 1.0x) guardrail."""
     allocations = {str(entry['company']['company_id']): 0.0 for entry in entries}
     if not entries or reserve_pool_m <= 0.0:
         return allocations
-    seed_payoffs, follow_mults = _build_fund_trial_matrix(entries, trials, seed)
+    seed_payoffs, follow_mults, *_ = _build_fund_trial_matrix(entries, trials, seed, deployment_rule=deployment_rule)
 
     def score_alloc(cand: Mapping[str, float]) -> tuple[int, float, float, float]:
         res = _evaluate_fund_matrix(
@@ -1734,6 +1938,7 @@ def optimize_reserves(
             hurdle_tvpi=hurdle_tvpi,
             downside_tvpi=downside_tvpi,
             include_bins=False,
+            deployment_rule=deployment_rule,
         )
         in_guardrail = 1 if res['prob_lt_1x'] <= max_downside_prob_guardrail + 1e-12 else 0
         return (in_guardrail, float(res['prob_gte_3x']), float(res['expected_tvpi']), -float(res['prob_lt_1x']))

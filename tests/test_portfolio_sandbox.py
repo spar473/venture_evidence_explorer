@@ -32,6 +32,8 @@ from backend.portfolio_sandbox import (
     sample_truncated_pareto,
     score_b2,
     simulate_fund_tvpi,
+    solve_irr,
+    student_t_cdf,
     weighted_cif_3state,
 )
 
@@ -496,7 +498,7 @@ def test_invariant_truncated_pareto_cap_across_all_2000_trials():
     exit_cap_mult = float(mc['exit_cap_multiple'])
     floor_ratio = float(PARAMS['follow_on_economics']['breakout_floor_ratio_of_v_high'])
 
-    seed_payoffs, follow_mults = _build_fund_trial_matrix(all_entries, int(mc['trials']), int(mc['seed']))
+    seed_payoffs, follow_mults, *_ = _build_fund_trial_matrix(all_entries, int(mc['trials']), int(mc['seed']))
     assert len(seed_payoffs) == 2000
     for idx, entry in enumerate(all_entries):
         terms = entry['company']['deal_terms']
@@ -642,7 +644,7 @@ def test_fund_sensitivity_uses_shared_engine_and_renormalises_exit_tree():
     alloc = payload['fund_benchmarks']['optimal_crn']['allocations']
 
     rows = compute_fund_sensitivity(entries, alloc)
-    assert [row['id'] for row in rows] == ['breakout', 'rho', 'alpha', 'cap']
+    assert {row['id'] for row in rows} == {'breakout', 'rho', 'alpha', 'cap', 'copula_df'}
 
     base = simulate_fund_tvpi(entries, alloc, trials=800, seed=2026, include_bins=False)
     for row in rows:
@@ -655,13 +657,84 @@ def test_fund_sensitivity_uses_shared_engine_and_renormalises_exit_tree():
     high_bo = simulate_fund_tvpi(
         entries, alloc, trials=800, seed=2026, overrides={'breakout_prob': 0.46}, include_bins=False
     )
-    breakout_row = rows[0]
+    breakout_row = next(row for row in rows if row['id'] == 'breakout')
     assert breakout_row['low_tvpi'] == pytest.approx(low_bo['p50_tvpi'], abs=1e-12)
     assert breakout_row['high_tvpi'] == pytest.approx(high_bo['p50_tvpi'], abs=1e-12)
     assert breakout_row['low_tvpi'] == pytest.approx(1.4446, abs=1e-3)
     assert breakout_row['high_tvpi'] == pytest.approx(1.6138, abs=1e-3)
     assert breakout_row['low_tvpi'] > 1.41
     assert breakout_row['high_tvpi'] < 1.65
+
+
+def test_student_t_cdf_matches_numerical_integration():
+    def simpson_t_cdf(x: float, df: int, steps: int = 2000) -> float:
+        if x == 0.0:
+            return 0.5
+        a, b = (0.0, x) if x > 0.0 else (x, 0.0)
+        h = (b - a) / steps
+        coeff = math.gamma((df + 1) / 2.0) / (math.sqrt(df * math.pi) * math.gamma(df / 2.0))
+
+        def pdf(u: float) -> float:
+            return coeff * (1.0 + (u * u) / df) ** (-(df + 1) / 2.0)
+
+        total = pdf(a) + pdf(b)
+        for i in range(1, steps):
+            total += (4.0 if i % 2 == 1 else 2.0) * pdf(a + i * h)
+        integral = total * h / 3.0
+        return 0.5 + integral if x > 0.0 else 0.5 - integral
+
+    for df in (2, 4, 12):
+        for x in (-3.0, -1.25, 0.0, 0.75, 2.5):
+            assert student_t_cdf(x, df) == pytest.approx(simpson_t_cdf(x, df), abs=1e-8)
+    with pytest.raises(ValueError, match='even integer'):
+        student_t_cdf(0.5, 3)
+
+
+def test_fund_mc_v3_bridge_loss_irr_dpi_and_t_copula():
+    payload = sandbox_payload()
+    entries = [{'company': c, 'forecast': payload['forecasts'][c['company_id']]} for c in payload['portfolio']]
+    alloc = payload['fund_benchmarks']['optimal_crn']['allocations']
+
+    sim_a = simulate_fund_tvpi(entries, alloc, deployment_rule='deploy_at_a')
+    sim_b = simulate_fund_tvpi(entries, alloc, deployment_rule='bridge_at_landmark')
+    assert sim_a['deployment_rule'] == 'deploy_at_a'
+    assert sim_b['deployment_rule'] == 'bridge_at_landmark'
+    assert sim_a['expected_dpi'] < sim_a['expected_tvpi']
+    assert sim_a['p10_irr'] <= sim_a['p50_irr'] <= sim_a['p90_irr']
+    # On closures bridge_at_landmark loses 100% of deployed reserves, severely worsening CVaR 10%
+    # even though operating_exit_multiple_on_entry=1.95 lifts surviving operating bridges.
+    assert sim_b['cvar_10_tvpi'] < sim_a['cvar_10_tvpi'] - 0.15
+
+    # 100%-closure single-company check: bridge_at_landmark loses 100% of deployed reserve.
+    dead_entry = [
+        {
+            'company': {
+                **payload['portfolio'][0],
+                'company_id': 'dead_co',
+                'deal_terms': {**payload['portfolio'][0]['deal_terms'], 'initial_check_m': 1.0},
+            },
+            'forecast': {
+                'state_estimates': {'outcome': 0.0, 'operating': 0.0, 'closure': 1.0},
+                'conditional_moic_mean': 0.0,
+                'signal': 'WATCHLIST',
+            },
+        }
+    ]
+    dead_a = simulate_fund_tvpi(
+        dead_entry, {'dead_co': 2.0}, trials=20, reserve_pool_m=2.0, deployment_rule='deploy_at_a'
+    )
+    dead_b = simulate_fund_tvpi(
+        dead_entry, {'dead_co': 2.0}, trials=20, reserve_pool_m=2.0, deployment_rule='bridge_at_landmark'
+    )
+    assert dead_a['expected_tvpi'] == pytest.approx((2.0 * 0.8) / 3.0, abs=1e-12)
+    assert dead_b['expected_tvpi'] == pytest.approx(0.0, abs=1e-12)
+    assert dead_b['expected_dpi'] == pytest.approx(0.0, abs=1e-12)
+    assert dead_b['p50_irr'] == pytest.approx(-1.0, abs=1e-12)
+
+    assert solve_irr([(0.0, -1.0), (1.0, 1.1)]) == pytest.approx(0.10, abs=1e-6)
+    sim_t4 = simulate_fund_tvpi(entries, alloc, trials=800, seed=2026, overrides={'t_copula_df': 4.0})
+    sim_g = simulate_fund_tvpi(entries, alloc, trials=800, seed=2026)
+    assert sim_t4['p50_tvpi'] != sim_g['p50_tvpi']
 
 
 def test_no_comp_feature_dated_after_landmark_is_read():

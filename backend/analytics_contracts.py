@@ -418,6 +418,7 @@ class SandboxTvpiBin(BaseModel):
 
 class SandboxFundSimulation(BaseModel):
     trials: int
+    deployment_rule: Literal['deploy_at_a', 'bridge_at_landmark'] = 'deploy_at_a'
     total_initial_m: float
     reserve_pool_m: float
     total_allocated_m: float
@@ -428,6 +429,12 @@ class SandboxFundSimulation(BaseModel):
     p50_tvpi: float
     p90_tvpi: float
     cvar_10_tvpi: float
+    expected_irr: float
+    p10_irr: float
+    p50_irr: float
+    p90_irr: float
+    expected_dpi: float
+    p50_dpi: float
     prob_lt_1x: float
     prob_gte_3x: float
     bins: list[SandboxTvpiBin]

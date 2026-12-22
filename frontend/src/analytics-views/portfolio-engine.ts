@@ -407,6 +407,54 @@ export function sampleStandardNormal(rng: () => number): number {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
+export function studentTCdf(x: number, df: number): number {
+  if (!Number.isInteger(df) || df < 2 || df % 2 !== 0) {
+    throw new Error(`studentTCdf requires an even integer df >= 2, got ${df}`);
+  }
+  const m = df / 2;
+  const denom = x * x + df;
+  const ratio = df / denom;
+  let term = 1;
+  let series = 1;
+  for (let k = 1; k < m; k += 1) {
+    term *= ((2 * k - 1) / (2 * k)) * ratio;
+    series += term;
+  }
+  return 0.5 + (x / (2 * Math.sqrt(denom))) * series;
+}
+
+export function solveIrr(cashflows: readonly (readonly [number, number])[]): number {
+  let posSum = 0;
+  let negSum = 0;
+  for (const [, cf] of cashflows) {
+    if (cf > 0) posSum += cf;
+    else if (cf < 0) negSum += cf;
+  }
+  if (negSum >= 0) return 0;
+  if (posSum <= 0) return -1;
+
+  const npv = (rate: number): number => {
+    const base = 1 + rate;
+    let total = 0;
+    for (const [t, cf] of cashflows) total += cf / base ** t;
+    return total;
+  };
+
+  let lo = -0.99;
+  let hi = 5.0;
+  if (npv(lo) <= 0) return -1;
+  if (npv(hi) >= 0) return hi;
+  for (let i = 0; i < 60; i += 1) {
+    const mid = 0.5 * (lo + hi);
+    if (npv(mid) > 0) lo = mid;
+    else hi = mid;
+  }
+  return 0.5 * (lo + hi);
+}
+
+export type DeploymentRule = "deploy_at_a" | "bridge_at_landmark";
+export const DEFAULT_DEPLOYMENT_RULE: DeploymentRule = "deploy_at_a";
+
 export function normalCdf(x: number): number {
   const sign = x < 0 ? -1 : 1;
   const z = Math.abs(x) / Math.sqrt(2);
@@ -1660,6 +1708,7 @@ export type TvpiBin = {
 
 export type FundSimulationResult = {
   trials: number;
+  deployment_rule: DeploymentRule;
   total_initial_m: number;
   reserve_pool_m: number;
   total_allocated_m: number;
@@ -1670,6 +1719,12 @@ export type FundSimulationResult = {
   p50_tvpi: number;
   p90_tvpi: number;
   cvar_10_tvpi: number;
+  expected_irr: number;
+  p10_irr: number;
+  p50_irr: number;
+  p90_irr: number;
+  expected_dpi: number;
+  p50_dpi: number;
   prob_lt_1x: number;
   prob_gte_3x: number;
   bins: TvpiBin[];
@@ -1711,6 +1766,18 @@ export type FundMcOverrides = {
   exit_cap_val_m?: number;
   exit_cap_multiple?: number;
   breakout_prob?: number;
+  t_copula_df?: number;
+  deployment_rule?: DeploymentRule;
+};
+
+type FundTrialMatrix = {
+  seedPayoffs: number[][];
+  followMults: number[][];
+  callFracs: number[][];
+  callTimes: number[][];
+  exitTimes: number[][];
+  realizedFlags: boolean[][];
+  rule: DeploymentRule;
 };
 
 function buildFundTrialMatrix(
@@ -1718,10 +1785,18 @@ function buildFundTrialMatrix(
   trials: number,
   seed: number,
   overrides?: FundMcOverrides,
-): { seedPayoffs: number[][]; followMults: number[][] } {
+  deploymentRule?: DeploymentRule,
+): FundTrialMatrix {
+  const ruleRaw = deploymentRule ?? overrides?.deployment_rule ?? DEFAULT_DEPLOYMENT_RULE;
+  const rule: DeploymentRule =
+    ruleRaw === "bridge_at_landmark" ? "bridge_at_landmark" : "deploy_at_a";
   const rho = overrides?.rho ?? _MC.macro_correlation_rho;
   const sqrtRho = Math.sqrt(rho);
   const sqrtOneMinusRho = Math.sqrt(1 - rho);
+  const tDf = overrides?.t_copula_df !== undefined ? Math.trunc(overrides.t_copula_df) : null;
+  if (tDf !== null && (tDf < 2 || tDf % 2 !== 0)) {
+    throw new Error(`t_copula_df must be an even integer >= 2, got ${tDf}`);
+  }
   const alpha = overrides?.alpha ?? _MC.pareto_alpha;
   const exitCapVal = overrides?.exit_cap_val_m ?? _MC.exit_cap_val_m;
   const exitCapMult = overrides?.exit_cap_multiple ?? _MC.exit_cap_multiple;
@@ -1740,11 +1815,20 @@ function buildFundTrialMatrix(
   const floorRatio = _ECON.breakout_floor_ratio_of_v_high;
   const modestSd = _ECON.modest_exit_dispersion_log_sd;
   const modestDilFactor = _ECON.modest_exit_dilution_factor;
+  const yBreak = _ECON.expected_years_to_exit_breakout;
+  const yModest = _ECON.expected_years_to_exit_modest;
+  const timeSd = 0.22;
 
   const rng = mulberry32(seed);
+  const rngTime = mulberry32((seed ^ 0x51a7e3) >>> 0);
+  const rngCopula = mulberry32((seed ^ 0x7c09a1) >>> 0);
   const nCompanies = entries.length;
   const seedPayoffs: number[][] = [];
   const followMults: number[][] = [];
+  const callFracs: number[][] = [];
+  const callTimes: number[][] = [];
+  const exitTimes: number[][] = [];
+  const realizedFlags: boolean[][] = [];
 
   const precomputed = entries.map((entry) => {
     const terms = entry.company.deal_terms;
@@ -1756,6 +1840,7 @@ function buildFundTrialMatrix(
     const vMid = Number(terms.v_mid_m);
     const vMax = Math.max(1e-3, Math.min(exitCapVal, nextPost * exitCapMult));
     const vMin = Math.min(Math.max(nextPost * 1.25, vHigh * floorRatio), vMax / 1.05);
+    const landmarkYrs = Number(entry.company.current_month_on_clock ?? 0) / 12;
     const states = entry.forecast.state_estimates;
     return {
       entryPost,
@@ -1765,6 +1850,7 @@ function buildFundTrialMatrix(
       vMin,
       vMax,
       vMid,
+      landmarkYrs,
       pOut: Number(states.outcome),
       pOp: Number(states.operating),
     };
@@ -1772,45 +1858,88 @@ function buildFundTrialMatrix(
 
   for (let t = 0; t < trials; t += 1) {
     const zMacro = sampleStandardNormal(rng);
+    const tScale = tDf !== null ? Math.sqrt((2 * sampleGamma(tDf / 2, rngCopula)) / tDf) : 1;
     const rowSeed = new Array<number>(nCompanies).fill(0);
     const rowFollow = new Array<number>(nCompanies).fill(0);
+    const rowCallFrac = new Array<number>(nCompanies).fill(0);
+    const rowCallTime = new Array<number>(nCompanies).fill(0);
+    const rowExitTime = new Array<number>(nCompanies).fill(10);
+    const rowRealized = new Array<boolean>(nCompanies).fill(false);
     for (let idx = 0; idx < nCompanies; idx += 1) {
       const spec = precomputed[idx];
       const eps = sampleStandardNormal(rng);
       const uExit = rng();
       const uTail = rng();
       const zOp = sampleStandardNormal(rng);
+      const zTime = sampleStandardNormal(rngTime);
       const latent = sqrtRho * zMacro + sqrtOneMinusRho * eps;
-      const uCorr = 1 - normalCdf(latent);
+      const uCorr = 1 - (tDf !== null ? studentTCdf(latent / tScale, tDf) : normalCdf(latent));
+      const lYrs = spec.landmarkYrs;
 
       if (uCorr < spec.pOut) {
+        const tCall =
+          rule === "bridge_at_landmark" ? Math.max(0.25, lYrs) : Math.max(0.5, lYrs + 0.75);
+        rowCallFrac[idx] = 1;
+        rowCallTime[idx] = tCall;
         let exitVal: number;
         let dilEff: number;
         if (uExit < qBreak) {
           exitVal = sampleTruncatedPareto(uTail, alpha, spec.vMin, spec.vMax);
           dilEff = spec.dPostA;
+          const rawT = tCall + yBreak * Math.exp(timeSd * zTime - 0.5 * timeSd * timeSd);
+          rowExitTime[idx] = Math.min(12, Math.max(tCall + 2, rawT));
+          rowRealized[idx] = true;
         } else if (uExit < qBreak + qModest) {
           exitVal = spec.vMid * Math.exp(modestSd * zOp - 0.5 * modestSd * modestSd);
           dilEff = spec.dPostA * modestDilFactor;
+          const rawT = tCall + yModest * Math.exp(timeSd * zTime - 0.5 * timeSd * timeSd);
+          rowExitTime[idx] = Math.min(10, Math.max(tCall + 1.5, rawT));
+          rowRealized[idx] = true;
         } else {
           exitVal = 0;
           dilEff = spec.dPostA;
+          rowExitTime[idx] = Math.min(10, tCall + 2);
+          rowRealized[idx] = false;
         }
         rowSeed[idx] = spec.seedOwn * (1 - dSeedToA) * (1 - dilEff) * exitVal;
         rowFollow[idx] = ((1 - dilEff) * exitVal) / spec.nextPost;
       } else if (uCorr < spec.pOut + spec.pOp) {
         const opVal = spec.entryPost * opMult * Math.exp(opSd * zOp - 0.5 * opSd * opSd);
         rowSeed[idx] = spec.seedOwn * (1 - dSeedOp) * opVal;
-        rowFollow[idx] = opBridgeFrac * (opVal / spec.entryPost) + (1 - opBridgeFrac);
+        if (rule === "bridge_at_landmark") {
+          rowFollow[idx] = opVal / spec.entryPost;
+          rowCallFrac[idx] = 1;
+          rowCallTime[idx] = Math.max(0.25, lYrs);
+        } else {
+          rowFollow[idx] = opBridgeFrac * (opVal / spec.entryPost) + (1 - opBridgeFrac);
+          rowCallFrac[idx] = opBridgeFrac;
+          rowCallTime[idx] = Math.max(0.5, lYrs + 0.5);
+        }
+        rowExitTime[idx] = 10;
+        rowRealized[idx] = false;
       } else {
         rowSeed[idx] = 0;
-        rowFollow[idx] = 1 - preCloLoss;
+        if (rule === "bridge_at_landmark") {
+          rowFollow[idx] = 0;
+          rowCallFrac[idx] = 1;
+          rowCallTime[idx] = Math.max(0.25, lYrs);
+        } else {
+          rowFollow[idx] = 1 - preCloLoss;
+          rowCallFrac[idx] = preCloLoss;
+          rowCallTime[idx] = Math.max(0.25, lYrs + 0.25);
+        }
+        rowExitTime[idx] = Math.min(10, rowCallTime[idx] + 1);
+        rowRealized[idx] = false;
       }
     }
     seedPayoffs.push(rowSeed);
     followMults.push(rowFollow);
+    callFracs.push(rowCallFrac);
+    callTimes.push(rowCallTime);
+    exitTimes.push(rowExitTime);
+    realizedFlags.push(rowRealized);
   }
-  return { seedPayoffs, followMults };
+  return { seedPayoffs, followMults, callFracs, callTimes, exitTimes, realizedFlags, rule };
 }
 
 function evaluateFundMatrix(
@@ -1822,6 +1951,13 @@ function evaluateFundMatrix(
   hurdleTvpi: number,
   downsideTvpi: number,
   includeBins: boolean,
+  cf?: {
+    callFracs: readonly (readonly number[])[];
+    callTimes: readonly (readonly number[])[];
+    exitTimes: readonly (readonly number[])[];
+    realizedFlags: readonly (readonly boolean[])[];
+    rule: DeploymentRule;
+  },
 ): FundSimulationResult {
   const trials = seedPayoffs.length;
   const totalInitialM = entries.reduce(
@@ -1842,7 +1978,11 @@ function evaluateFundMatrix(
   const binWidth = _MC.histogram_bin_width;
   const counts = new Array<number>(binCount).fill(0);
   const tvpis: number[] = [];
+  const dpis: number[] = [];
+  const irrs: number[] = [];
   let sumTvpi = 0;
+  let sumDpi = 0;
+  let sumIrr = 0;
   let hurdleHits = 0;
   let downsideHits = 0;
   const nCompanies = entries.length;
@@ -1851,12 +1991,40 @@ function evaluateFundMatrix(
     const sRow = seedPayoffs[t];
     const fRow = followMults[t];
     let proceeds = unallocatedCashM;
+    let realizedProceeds = 0;
+    const cfs: [number, number][] = cf ? [[0, -totalInitialM]] : [];
     for (let idx = 0; idx < nCompanies; idx += 1) {
-      proceeds += sRow[idx] + normalizedAlloc[idx] * fRow[idx];
+      const alloc = normalizedAlloc[idx];
+      const gross = sRow[idx] + alloc * fRow[idx];
+      proceeds += gross;
+      if (cf) {
+        const cfFrac = cf.callFracs[t][idx];
+        const tCall = cf.callTimes[t][idx];
+        const tExit = cf.exitTimes[t][idx];
+        const isReal = cf.realizedFlags[t][idx];
+        const calledAmt = alloc * cfFrac;
+        if (calledAmt > 0) cfs.push([tCall, -calledAmt]);
+        if (isReal) {
+          realizedProceeds += gross;
+          if (gross > 0) cfs.push([tExit, gross]);
+        } else {
+          const uncalledRefund = alloc * (1 - cfFrac);
+          const terminalNav = Math.max(0, gross - uncalledRefund);
+          if (terminalNav > 0) cfs.push([tExit, terminalNav]);
+        }
+      }
     }
     const tvpi = proceeds / totalCommittedM;
     tvpis.push(tvpi);
     sumTvpi += tvpi;
+    if (cf) {
+      const dpi = realizedProceeds / totalCommittedM;
+      const irr = solveIrr(cfs);
+      dpis.push(dpi);
+      irrs.push(irr);
+      sumDpi += dpi;
+      sumIrr += irr;
+    }
     if (tvpi >= hurdleTvpi) hurdleHits += 1;
     if (tvpi < downsideTvpi) downsideHits += 1;
     if (includeBins) {
@@ -1866,6 +2034,8 @@ function evaluateFundMatrix(
   }
 
   tvpis.sort((a, b) => a - b);
+  dpis.sort((a, b) => a - b);
+  irrs.sort((a, b) => a - b);
   const tailCount = tvpis.length ? Math.max(1, Math.floor(0.1 * tvpis.length)) : 0;
   let tailSum = 0;
   for (let i = 0; i < tailCount; i += 1) tailSum += tvpis[i];
@@ -1889,6 +2059,7 @@ function evaluateFundMatrix(
 
   return {
     trials,
+    deployment_rule: cf?.rule ?? DEFAULT_DEPLOYMENT_RULE,
     total_initial_m: totalInitialM,
     reserve_pool_m: reservePoolM,
     total_allocated_m: totalAllocatedM,
@@ -1899,6 +2070,12 @@ function evaluateFundMatrix(
     p50_tvpi: tvpis.length ? percentile(tvpis, 0.5) : 0,
     p90_tvpi: tvpis.length ? percentile(tvpis, 0.9) : 0,
     cvar_10_tvpi: cvar10Tvpi,
+    expected_irr: irrs.length ? sumIrr / irrs.length : 0,
+    p10_irr: irrs.length ? percentile(irrs, 0.1) : 0,
+    p50_irr: irrs.length ? percentile(irrs, 0.5) : 0,
+    p90_irr: irrs.length ? percentile(irrs, 0.9) : 0,
+    expected_dpi: dpis.length ? sumDpi / dpis.length : 0,
+    p50_dpi: dpis.length ? percentile(dpis, 0.5) : 0,
     prob_lt_1x: trials ? downsideHits / trials : 0,
     prob_gte_3x: trials ? hurdleHits / trials : 0,
     bins,
@@ -1941,6 +2118,7 @@ export function evaluateOptimizerOos(
     reservePoolM?: number;
     hurdleTvpi?: number;
     downsideTvpi?: number;
+    deploymentRule?: DeploymentRule;
   } = {},
 ): OosEvaluation {
   const trainSeed = options.trainSeed ?? FUND_MONTE_CARLO_SEED;
@@ -1951,6 +2129,7 @@ export function evaluateOptimizerOos(
   const reservePoolM = options.reservePoolM ?? FUND_RESERVE_POOL_M;
   const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
   const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
+  const deploymentRule = options.deploymentRule ?? DEFAULT_DEPLOYMENT_RULE;
   const allocMap: Record<string, Readonly<Record<string, number>>> = {
     optimal_crn: optimalAlloc,
     equal_pro_rata: proRataAlloc,
@@ -1962,7 +2141,13 @@ export function evaluateOptimizerOos(
     naive_top_odds: [],
   };
   for (const seed of evalSeeds) {
-    const { seedPayoffs, followMults } = buildFundTrialMatrix(entries, trials, seed);
+    const { seedPayoffs, followMults } = buildFundTrialMatrix(
+      entries,
+      trials,
+      seed,
+      undefined,
+      deploymentRule,
+    );
     for (const [name, alloc] of Object.entries(allocMap)) {
       const sim = evaluateFundMatrix(
         entries,
@@ -2013,6 +2198,7 @@ export function simulateFundTvpi(
     hurdleTvpi?: number;
     downsideTvpi?: number;
     overrides?: FundMcOverrides;
+    deploymentRule?: DeploymentRule;
     includeBins?: boolean;
   } = {},
 ): FundSimulationResult {
@@ -2022,21 +2208,29 @@ export function simulateFundTvpi(
   const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
   const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
   const includeBins = options.includeBins ?? true;
-  const { seedPayoffs, followMults } = buildFundTrialMatrix(
+  const matrix = buildFundTrialMatrix(
     entries,
     trials,
     seed,
     options.overrides,
+    options.deploymentRule,
   );
   return evaluateFundMatrix(
     entries,
     allocations,
-    seedPayoffs,
-    followMults,
+    matrix.seedPayoffs,
+    matrix.followMults,
     reservePoolM,
     hurdleTvpi,
     downsideTvpi,
     includeBins,
+    {
+      callFracs: matrix.callFracs,
+      callTimes: matrix.callTimes,
+      exitTimes: matrix.exitTimes,
+      realizedFlags: matrix.realizedFlags,
+      rule: matrix.rule,
+    },
   );
 }
 
@@ -2100,6 +2294,7 @@ export function optimizeReserves(
     hurdleTvpi?: number;
     downsideTvpi?: number;
     maxDownsideProbGuardrail?: number;
+    deploymentRule?: DeploymentRule;
   } = {},
 ): Record<string, number> {
   const allocations: Record<string, number> = Object.fromEntries(
@@ -2112,7 +2307,14 @@ export function optimizeReserves(
   const hurdleTvpi = options.hurdleTvpi ?? FUND_HURDLE_TVPI;
   const downsideTvpi = options.downsideTvpi ?? FUND_DOWNSIDE_TVPI;
   const guardrail = options.maxDownsideProbGuardrail ?? _MC.max_downside_prob_guardrail;
-  const { seedPayoffs, followMults } = buildFundTrialMatrix(entries, trials, seed);
+  const deploymentRule = options.deploymentRule ?? DEFAULT_DEPLOYMENT_RULE;
+  const { seedPayoffs, followMults } = buildFundTrialMatrix(
+    entries,
+    trials,
+    seed,
+    undefined,
+    deploymentRule,
+  );
 
   const scoreAlloc = (cand: Readonly<Record<string, number>>): ScoreTuple => {
     const res = evaluateFundMatrix(
