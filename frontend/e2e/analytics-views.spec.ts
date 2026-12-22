@@ -821,6 +821,9 @@ test("bring-your-own portfolio CSV runs entirely client-side with zero network c
   );
   await expect(page.getByRole("tab")).toHaveCount(3);
   await page.getByRole("tab", { name: /Kauri Cloud/ }).click();
+  // The URL reaches the host on reload, so it must not carry an imported name.
+  expect(page.url()).toContain("company=byo-2");
+  expect(page.url().toLowerCase()).not.toContain("kauri");
   await expect(page.getByRole("heading", { name: "Kauri Cloud" })).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 
@@ -832,6 +835,30 @@ test("bring-your-own portfolio CSV runs entirely client-side with zero network c
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(3);
   expect(await seriousViolations(page)).toEqual([]);
+
+  // A second import with the same filename and row count must replace the first one fully,
+  // and unrecognised categories must be reported.
+  await page.getByRole("button", { name: "Upload portfolio CSV" }).click();
+  await page.getByLabel("Choose portfolio CSV file").setInputFiles({
+    name: "my-seed-book.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      validCsv
+        .replace("Aroha Bio,healthtech,16,0.95", "Rata Labs,space_magic,16,0.05")
+        .replace("140%,116%", "5%,60%"),
+      "utf-8",
+    ),
+  });
+  await expect(page.getByRole("status").filter({ hasText: "Imported with notes" })).toContainText(
+    'unrecognised sector "space_magic"',
+  );
+  await expect(scatter.locator('circle[role="button"]')).toHaveCount(3);
+  await expect(page.locator(".vee-sandbox-surface")).toContainText("Rata Labs");
+  await expect(page.locator(".vee-sb-bench-card").nth(1)).toContainText("($1.7M each)");
+  const headline = page.locator(".vee-sb-fund-kpis");
+  const beforeOptimise = await headline.innerText();
+  await page.getByRole("button", { name: /Auto-optimise/ }).click();
+  expect(await headline.innerText()).toBe(beforeOptimise);
 
   await page.getByRole("button", { name: "Reset to demo portfolio" }).click();
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);

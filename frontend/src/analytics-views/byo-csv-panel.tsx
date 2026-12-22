@@ -19,18 +19,15 @@ export function ByoCsvPanel({
 }) {
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
-  const [warnings, setWarnings] = useState<string[]>([]);
 
   const applyCsv = (filename: string, rawCsv: string) => {
     const parsed = parseByoPortfolioCsv(rawCsv);
     if (parsed.errors.length > 0) {
       setErrors(parsed.errors);
-      setWarnings(parsed.warnings);
       return;
     }
     const nextPayload = buildByoSandboxPayload(basePayload, parsed.companies);
     setErrors([]);
-    setWarnings(parsed.warnings);
     onLoadPortfolio(filename, nextPayload, parsed.warnings);
   };
 
@@ -116,17 +113,6 @@ export function ByoCsvPanel({
           <ul>
             {errors.map((err) => (
               <li key={err}>{err}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {warnings.length > 0 && errors.length === 0 && (
-        <div className="vee-byo-alert vee-byo-alert-warn" role="status">
-          <strong>Imported with notes:</strong>
-          <ul>
-            {warnings.map((warn) => (
-              <li key={warn}>{warn}</li>
             ))}
           </ul>
         </div>

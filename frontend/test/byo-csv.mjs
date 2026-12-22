@@ -37,14 +37,14 @@ test("parseByoPortfolioCsv parses the built-in template with percentage shorthan
   assert.equal(res.companies[2].tagline, "Orchard telemetry, sensors and SaaS");
 });
 
-test("parseByoPortfolioCsv deduplicates identical company names deterministically", () => {
+test("parseByoPortfolioCsv gives each row an opaque id that never contains the company name", () => {
   const header = BYO_CSV_REQUIRED_HEADERS.join(",");
   const row = "Acme Co,healthtech,12,0.5,4.0,16.0,0.75,1.5,1.6,1.2,110";
   const res = parseByoPortfolioCsv(`${header}\n${row}\n${row}`);
   assert.deepEqual(res.errors, []);
   assert.deepEqual(
     res.companies.map((c) => c.company_id),
-    ["byo_acme_co", "byo_acme_co-2"],
+    ["byo-1", "byo-2"],
   );
 });
 
@@ -67,6 +67,16 @@ test("parseByoPortfolioCsv rejects missing headers, invalid numbers, and oversiz
     (_, i) => `Co ${i},healthtech,12,0.5,4,16,0.75,1.5,1.6,1.2,110`,
   ).join("\n");
   assert.match(parseByoPortfolioCsv(`${header}\n${manyRows}`).errors[0], /Too many companies/);
+});
+
+test("parseByoPortfolioCsv rejects growth and NDR typed in the wrong unit", () => {
+  const header = BYO_CSV_REQUIRED_HEADERS.join(",");
+  const { companies, errors } = parseByoPortfolioCsv(
+    `${header}\nUnit Co,healthtech,12,0.5,4,16,0.75,1.5,1.6,140,1.16`,
+  );
+  assert.equal(companies.length, 0);
+  assert.ok(errors.some((e) => e.includes('"yoy_growth"') && e.includes("140%")));
+  assert.ok(errors.some((e) => e.includes('"ndr_pct"') && e.includes("116%")));
 });
 
 test("parseByoPortfolioCsv warns without blocking on unrecognised categorical tokens", () => {
