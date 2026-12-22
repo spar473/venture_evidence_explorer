@@ -1,10 +1,13 @@
 import json
 import re
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
+from backend.analytics_contracts import ShowcaseSource
 from backend.main import create_app
-from backend.showcase import SHOWCASE_IDS, showcase_payload
+from backend.showcase import SHOWCASE_IDS, _format_source, showcase_payload, validate_https_url
 
 
 def test_showcase_set_is_settled_ten_with_proof_backed_events():
@@ -25,7 +28,7 @@ def test_showcase_set_is_settled_ten_with_proof_backed_events():
             key = (event['date_value'], event['source']['url'])
             assert key not in seen_keys, f'Duplicate event {key} in {company["company_id"]}'
             seen_keys.add(key)
-            assert event['source']['url'].startswith(('http://', 'https://'))
+            assert event['source']['url'].startswith('https://')
         dated_proof = {e['date_value'] for e in events if e['date_value'] and e['source']['has_proof']}
         if company['closure_case']:
             assert company['company_id'] == 'public_supie'
@@ -46,3 +49,28 @@ def test_showcase_api_endpoint_serves_payload():
     body = response.json()
     assert body['tier'] == 'ai_checked'
     assert len(body['companies']) == 10
+
+
+@pytest.mark.parametrize(
+    'bad_url',
+    [
+        'javascript:alert(1)',
+        'data:text/html,<script>alert(1)</script>',
+        'http://example.com/article',
+        '',
+    ],
+)
+def test_showcase_rejects_non_https_source_urls(bad_url: str) -> None:
+    with pytest.raises((ValueError, ValidationError)):
+        validate_https_url(bad_url)
+    with pytest.raises((ValueError, ValidationError)):
+        _format_source('s1', {'s1': {'title': 'Bad', 'url': bad_url}}, {})
+    with pytest.raises(ValidationError):
+        ShowcaseSource(
+            source_id='s1',
+            title='Bad',
+            publisher='Test',
+            url=bad_url,  # type: ignore[arg-type]
+            kind='source',
+            has_proof=False,
+        )

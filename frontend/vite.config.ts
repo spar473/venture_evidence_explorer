@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { defineConfig } from "vite";
 
 // Begin the active view data downloads alongside the production bundle on Pages.
@@ -24,6 +25,19 @@ const preloadProfile = `
   }
 `;
 
+const preloadHash = createHash("sha256").update(preloadProfile).digest("base64");
+const staticCsp = [
+  "default-src 'self'",
+  `script-src 'self' 'sha256-${preloadHash}'`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join("; ");
+
 export default defineConfig(({ mode }) => ({
   base: mode === "static" ? "./" : "/",
   build: { outDir: mode === "static" ? "dist-static" : "dist" },
@@ -33,7 +47,14 @@ export default defineConfig(({ mode }) => ({
           {
             name: "preload-static-profile",
             transformIndexHtml() {
-              return [{ tag: "script", children: preloadProfile, injectTo: "head-prepend" }];
+              return [
+                {
+                  tag: "meta",
+                  attrs: { "http-equiv": "Content-Security-Policy", content: staticCsp },
+                  injectTo: "head-prepend",
+                },
+                { tag: "script", children: preloadProfile, injectTo: "head-prepend" },
+              ];
             },
           },
         ]

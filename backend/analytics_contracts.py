@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl, field_validator
 
 from .backtest_contracts import BacktestEvent, BacktestField, BacktestReviewMetadata, BacktestSource, BacktestThresholds
 from .precedent_contracts import DimensionScore
@@ -471,7 +471,7 @@ class ShowcaseSource(BaseModel):
     source_id: str
     title: str
     publisher: str
-    url: str
+    url: HttpUrl
     kind: str
     published_on: str | None = None
     retrieved_on: str | None = None
@@ -480,6 +480,13 @@ class ShowcaseSource(BaseModel):
     proof_locator: str | None = None
     has_proof: bool
     passage: str | None = None
+
+    @field_validator('url')
+    @classmethod
+    def require_https_url(cls, value: HttpUrl) -> HttpUrl:
+        if value.scheme != 'https':
+            raise ValueError('Source URL must use https')
+        return value
 
 
 class ShowcaseEvent(BaseModel):
