@@ -15,11 +15,16 @@ import {
   naiveTopOddsAllocations,
   optimizeReserves,
   simulateFundTvpi,
+  type DeploymentRule,
   type FundPortfolioEntry,
   type MacroRegime,
   type ReserveSignal,
 } from "./portfolio-engine";
 import { computeFundSensitivity } from "./fund-sensitivity";
+
+function formatPct1(rate: number): string {
+  return `${(rate * 100).toFixed(1)}%`;
+}
 
 function signalClass(signal: ReserveSignal): string {
   if (signal === "FOLLOW-ON") return "follow-on";
@@ -51,6 +56,7 @@ export function FundRollupView({
   onSelectCompany: (companyId: string) => void;
 }) {
   const [macroRegime, setMacroRegime] = useState<MacroRegime>("normal");
+  const [deploymentRule, setDeploymentRule] = useState<DeploymentRule>("deploy_at_a");
 
   const entries: (FundPortfolioEntry & { reasonCodes: SandboxReasonCode[] })[] = useMemo(() => {
     return payload.portfolio.map((company) => {
@@ -86,10 +92,16 @@ export function FundRollupView({
 
   const optimalAllocations = useMemo(
     () =>
-      macroRegime === "normal"
+      macroRegime === "normal" && deploymentRule === "deploy_at_a"
         ? payload.fund_benchmarks.optimal_crn.allocations
-        : optimizeReserves(entries, FUND_RESERVE_POOL_M, FUND_MAX_PER_COMPANY_M, FUND_ALLOC_STEP_M),
-    [entries, macroRegime, payload],
+        : optimizeReserves(
+            entries,
+            FUND_RESERVE_POOL_M,
+            FUND_MAX_PER_COMPANY_M,
+            FUND_ALLOC_STEP_M,
+            { deploymentRule },
+          ),
+    [deploymentRule, entries, macroRegime, payload],
   );
 
   const proRataAllocations = useMemo(
@@ -110,25 +122,38 @@ export function FundRollupView({
 
   const [allocations, setAllocations] = useState<Record<string, number>>(() => optimalAllocations);
 
-  const sim = useMemo(() => simulateFundTvpi(entries, allocations), [entries, allocations]);
+  const sim = useMemo(
+    () => simulateFundTvpi(entries, allocations, { deploymentRule }),
+    [allocations, deploymentRule, entries],
+  );
   const proRataSim = useMemo(
-    () => simulateFundTvpi(entries, proRataAllocations),
-    [entries, proRataAllocations],
+    () => simulateFundTvpi(entries, proRataAllocations, { deploymentRule }),
+    [deploymentRule, entries, proRataAllocations],
   );
   const naiveSim = useMemo(
-    () => simulateFundTvpi(entries, naiveAllocations),
-    [entries, naiveAllocations],
+    () => simulateFundTvpi(entries, naiveAllocations, { deploymentRule }),
+    [deploymentRule, entries, naiveAllocations],
   );
   const optimalSim = useMemo(
-    () => simulateFundTvpi(entries, optimalAllocations),
-    [entries, optimalAllocations],
+    () => simulateFundTvpi(entries, optimalAllocations, { deploymentRule }),
+    [deploymentRule, entries, optimalAllocations],
   );
   const oos = useMemo(
     () =>
-      macroRegime === "normal"
+      macroRegime === "normal" && deploymentRule === "deploy_at_a"
         ? payload.optimizer_oos
-        : evaluateOptimizerOos(entries, optimalAllocations, proRataAllocations, naiveAllocations),
-    [entries, macroRegime, naiveAllocations, optimalAllocations, payload, proRataAllocations],
+        : evaluateOptimizerOos(entries, optimalAllocations, proRataAllocations, naiveAllocations, {
+            deploymentRule,
+          }),
+    [
+      deploymentRule,
+      entries,
+      macroRegime,
+      naiveAllocations,
+      optimalAllocations,
+      payload,
+      proRataAllocations,
+    ],
   );
 
   const totalAllocated = useMemo(
@@ -208,8 +233,8 @@ export function FundRollupView({
     sMargin.top + sPlotH - (Math.max(0, Math.min(maxOutcome, out)) / maxOutcome) * sPlotH;
 
   const sensitivityRows = useMemo(
-    () => computeFundSensitivity(entries, allocations),
-    [allocations, entries],
+    () => computeFundSensitivity(entries, allocations, undefined, undefined, deploymentRule),
+    [allocations, deploymentRule, entries],
   );
   const tornadoBounds = useMemo(() => {
     const vals = sensitivityRows.flatMap((r) => [r.lowTvpi, r.highTvpi, r.baseTvpi]);
@@ -351,6 +376,41 @@ export function FundRollupView({
                 </button>
               ))}
             </div>
+            <div
+              className="vee-sb-regime-buttons"
+              role="group"
+              aria-label="Reserve deployment rule"
+            >
+              {(
+                [
+                  ["deploy_at_a", "Deploy at Series A"],
+                  ["bridge_at_landmark", "Bridge at landmark L (100% loss on closure)"],
+                ] as const
+              ).map(([rule, label]) => (
+                <button
+                  key={rule}
+                  type="button"
+                  aria-pressed={deploymentRule === rule}
+                  className={deploymentRule === rule ? "active" : undefined}
+                  onClick={() => {
+                    setDeploymentRule(rule);
+                    setAllocations(
+                      rule === "deploy_at_a" && macroRegime === "normal"
+                        ? payload.fund_benchmarks.optimal_crn.allocations
+                        : optimizeReserves(
+                            entries,
+                            FUND_RESERVE_POOL_M,
+                            FUND_MAX_PER_COMPANY_M,
+                            FUND_ALLOC_STEP_M,
+                            { deploymentRule: rule },
+                          ),
+                    );
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -410,7 +470,8 @@ export function FundRollupView({
             <span>
               P(&ge;3x): {formatProbWhole(optimalSim.prob_gte_3x)} · P(&lt;1x):{" "}
               {formatProbWhole(optimalSim.prob_lt_1x)} · P50: {optimalSim.p50_tvpi.toFixed(2)}x ·
-              CVaR 10%: {optimalSim.cvar_10_tvpi.toFixed(2)}x
+              CVaR 10%: {optimalSim.cvar_10_tvpi.toFixed(2)}x · Median IRR:{" "}
+              {formatPct1(optimalSim.p50_irr)} · E[DPI]: {optimalSim.expected_dpi.toFixed(2)}x
             </span>
           </div>
           <div className="vee-sb-bench-card">
@@ -418,7 +479,8 @@ export function FundRollupView({
             <span>
               P(&ge;3x): {formatProbWhole(proRataSim.prob_gte_3x)} · P(&lt;1x):{" "}
               {formatProbWhole(proRataSim.prob_lt_1x)} · P50: {proRataSim.p50_tvpi.toFixed(2)}x ·
-              CVaR 10%: {proRataSim.cvar_10_tvpi.toFixed(2)}x
+              CVaR 10%: {proRataSim.cvar_10_tvpi.toFixed(2)}x · Median IRR:{" "}
+              {formatPct1(proRataSim.p50_irr)} · E[DPI]: {proRataSim.expected_dpi.toFixed(2)}x
             </span>
           </div>
           <div className="vee-sb-bench-card">
@@ -426,10 +488,30 @@ export function FundRollupView({
             <span>
               P(&ge;3x): {formatProbWhole(naiveSim.prob_gte_3x)} · P(&lt;1x):{" "}
               {formatProbWhole(naiveSim.prob_lt_1x)} · P50: {naiveSim.p50_tvpi.toFixed(2)}x · CVaR
-              10%: {naiveSim.cvar_10_tvpi.toFixed(2)}x
+              10%: {naiveSim.cvar_10_tvpi.toFixed(2)}x · Median IRR: {formatPct1(naiveSim.p50_irr)}{" "}
+              · E[DPI]: {naiveSim.expected_dpi.toFixed(2)}x
             </span>
           </div>
         </div>
+
+        <section
+          className="vee-sb-oos-strip vee-sb-time-strip"
+          aria-label="Time-adjusted return metrics"
+        >
+          <strong>
+            Time &amp; realization (
+            {deploymentRule === "bridge_at_landmark"
+              ? "Bridge at landmark L · 100% loss on closure"
+              : "Deploy at Series A · uncalled reserve returned"}
+            )
+          </strong>
+          <span>
+            Median IRR (higher is better): <strong>{formatPct1(sim.p50_irr)}</strong> (P10{" "}
+            {formatPct1(sim.p10_irr)} – P90 {formatPct1(sim.p90_irr)}) · Expected DPI (realized
+            exits only, higher is better): <strong>{sim.expected_dpi.toFixed(2)}x</strong> (excludes
+            illiquid still-operating companies).
+          </span>
+        </section>
 
         <div className="vee-sb-oos-strip" aria-label="Fresh-draw optimiser check">
           <strong>
@@ -930,8 +1012,9 @@ export function FundRollupView({
               Assumption sensitivity (median TVPI) <TierBadge tier="simulated" compact />
             </h2>
             <p className="vee-sb-subtext">
-              One-at-a-time shifts on the current reserve split (800 matched draws). All figures are
-              simulated under assumed parameters, not a forecast.
+              One-at-a-time shifts on the current reserve split (800 matched draws), including
+              heavy-tailed Student-t copula (ν = 4, 12 vs. Gaussian). All figures are simulated
+              under assumed parameters, not a forecast.
             </p>
           </div>
         </div>
