@@ -755,3 +755,71 @@ test("scouting card exit tree assumption edits recompute MOIC and reserve signal
   expect(await seriousViolations(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("bring-your-own portfolio CSV runs entirely client-side with zero network calls and WCAG 2.2 AA", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 960 });
+
+  // Preload both lazy Portfolio chunks and sandbox.json before cutting the network.
+  await page.goto("/?view=rollup");
+  await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
+  await page.getByRole("link", { name: "Scouting card" }).click();
+  await expect(page.getByRole("heading", { name: "Kora Clinical" })).toBeVisible();
+  await page.getByRole("button", { name: "Upload portfolio CSV" }).click();
+  await expect(page.getByRole("region", { name: "Bring your own portfolio CSV" })).toBeVisible();
+
+  const blocked: string[] = [];
+  await page.route("**/*", (route) => {
+    blocked.push(route.request().url());
+    return route.abort("blockedbyclient");
+  });
+
+  // Malformed CSV shows a plain-English validation alert with zero network calls.
+  await page.getByLabel("Choose portfolio CSV file").setInputFiles({
+    name: "bad.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("company_name,sector\nBroken Co,healthtech\n", "utf-8"),
+  });
+  await expect(page.getByRole("alert")).toContainText("Missing required CSV column");
+  expect(blocked).toEqual([]);
+
+  // Valid 3-company CSV updates Scouting Card and Reserve Rollup entirely in memory.
+  const validCsv = [
+    "company_name,sector,months_since_seed,arr_m,entry_post_money_m,next_post_money_m,initial_check_m,follow_on_check_m,burn_multiple,yoy_growth,ndr_pct",
+    "Aroha Bio,healthtech,16,0.95,4.8,18,0.75,1.5,1.55,140%,116%",
+    "Kauri Cloud,enterprise_software,18,1.15,5.5,24,0.8,1.5,1.95,110%,109%",
+    "Tui Robotics,agritech,14,0.42,4.2,14,0.6,1.2,2.8,65%,96%",
+  ].join("\n");
+  await page.getByLabel("Choose portfolio CSV file").setInputFiles({
+    name: "my-seed-book.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(validCsv, "utf-8"),
+  });
+
+  await expect(page.locator('.vee-sandbox-banner [data-tier="simulated"]')).toContainText(
+    "SIMULATED",
+  );
+  await expect(page.locator(".vee-sandbox-banner")).toContainText(
+    "my-seed-book.csv (3 companies · browser-only",
+  );
+  await expect(page.getByRole("tab")).toHaveCount(3);
+  await page.getByRole("tab", { name: /Kauri Cloud/ }).click();
+  await expect(page.getByRole("heading", { name: "Kauri Cloud" })).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await page.getByRole("link", { name: "Fund reserve rollup" }).click();
+  await expect(page.getByRole("heading", { name: "Fund Reserve Rollup" })).toBeVisible();
+  await expect(page.locator(".vee-sb-oos-strip")).toContainText("Fresh-draw check");
+  const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
+  await expect(scatter.locator('circle[role="button"]')).toHaveCount(3);
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Reset to demo portfolio" }).click();
+  await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
+
+  expect(blocked).toEqual([]);
+  expect(errors).toEqual([]);
+});
