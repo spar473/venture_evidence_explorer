@@ -1,0 +1,55 @@
+name: Release tag (guarded)
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Full 40-character commit SHA to tag (must have a green checks.yml run)'
+        required: true
+        type: string
+      version:
+        description: 'Version tag (e.g. v0.9.4 or v1.0.0-rc1) with a dated CHANGELOG.md heading'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Verify green checks.yml run and dated CHANGELOG entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ inputs.sha }}
+          TARGET_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          git cat-file -e "${TARGET_SHA}^{commit}"
+          gh api "repos/${{ github.repository }}/actions/workflows/checks.yml/runs?head_sha=${TARGET_SHA}&per_page=50" > /tmp/checks-runs.json
+          git tag --list > /tmp/existing-tags.txt
+          python scripts/check_release_ready.py \
+            --sha "${TARGET_SHA}" \
+            --version "${TARGET_VERSION}" \
+            --changelog docs/CHANGELOG.md \
+            --runs-json /tmp/checks-runs.json \
+            --existing-tags /tmp/existing-tags.txt
+      - name: Create and push annotated release tag
+        env:
+          TARGET_SHA: ${{ inputs.sha }}
+          TARGET_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TARGET_VERSION}" "${TARGET_SHA}" -m "Release ${TARGET_VERSION}"
+          git push origin "refs/tags/${TARGET_VERSION}"
