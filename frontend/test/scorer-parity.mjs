@@ -47,6 +47,8 @@ import {
   sampleTruncatedPareto,
   scoreB2,
   simulateFundTvpi,
+  solveIrr,
+  studentTCdf,
 } from "../src/analytics-views/portfolio-engine.ts";
 
 for (const id of ["public_supie", "public_partly", "discovery_halter"]) {
@@ -880,5 +882,76 @@ print(json.dumps(out))
         `${scheme}.${state}.hi`,
       );
     }
+  }
+});
+
+test("Fund MC v3 studentTCdf, solveIrr, bridge_at_landmark, IRR/DPI, and t-copula match Python to 12 decimals", () => {
+  const payload = JSON.parse(
+    readFileSync(new URL("../public/analytics-data/views/sandbox.json", import.meta.url), "utf-8"),
+  );
+  const entries = payload.portfolio.map((company) => ({
+    company,
+    forecast: payload.forecasts[company.company_id],
+  }));
+  const alloc = payload.fund_benchmarks.optimal_crn.allocations;
+
+  const tsT = [studentTCdf(-2.5, 4), studentTCdf(0.75, 4), studentTCdf(2.1, 12)];
+  const tsIrr = solveIrr([
+    [0, -1],
+    [1, 0.2],
+    [5, 2.2],
+  ]);
+  const tsDeploy = simulateFundTvpi(entries, alloc, {
+    trials: 600,
+    seed: 2026,
+    deploymentRule: "deploy_at_a",
+    includeBins: false,
+  });
+  const tsBridge = simulateFundTvpi(entries, alloc, {
+    trials: 600,
+    seed: 2026,
+    deploymentRule: "bridge_at_landmark",
+    overrides: { t_copula_df: 4 },
+    includeBins: false,
+  });
+
+  const pyExe = resolvePython();
+  const script = `
+import json
+from backend.portfolio_sandbox import sandbox_payload, simulate_fund_tvpi, solve_irr, student_t_cdf
+p = sandbox_payload()
+entries = [{"company": c, "forecast": p["forecasts"][c["company_id"]]} for c in p["portfolio"]]
+alloc = p["fund_benchmarks"]["optimal_crn"]["allocations"]
+print(json.dumps({
+    "t": [student_t_cdf(-2.5, 4), student_t_cdf(0.75, 4), student_t_cdf(2.1, 12)],
+    "irr": solve_irr([(0.0, -1.0), (1.0, 0.2), (5.0, 2.2)]),
+    "deploy": simulate_fund_tvpi(entries, alloc, trials=600, seed=2026, deployment_rule="deploy_at_a", include_bins=False),
+    "bridge": simulate_fund_tvpi(entries, alloc, trials=600, seed=2026, deployment_rule="bridge_at_landmark", overrides={"t_copula_df": 4.0}, include_bins=False),
+}))
+`;
+  const proc = spawnSync(pyExe, ["-c", script], { cwd: REPO_ROOT, encoding: "utf-8" });
+  assert.equal(proc.status, 0, proc.stderr);
+  const py = JSON.parse(proc.stdout);
+
+  for (let i = 0; i < tsT.length; i += 1) {
+    assert.equal(tsT[i].toFixed(12), py.t[i].toFixed(12));
+  }
+  assert.equal(tsIrr.toFixed(12), py.irr.toFixed(12));
+  const fields = [
+    "expected_tvpi",
+    "p50_tvpi",
+    "cvar_10_tvpi",
+    "expected_irr",
+    "p10_irr",
+    "p50_irr",
+    "p90_irr",
+    "expected_dpi",
+    "p50_dpi",
+    "prob_lt_1x",
+    "prob_gte_3x",
+  ];
+  for (const field of fields) {
+    assert.equal(tsDeploy[field].toFixed(12), py.deploy[field].toFixed(12), `deploy.${field}`);
+    assert.equal(tsBridge[field].toFixed(12), py.bridge[field].toFixed(12), `bridge.${field}`);
   }
 });

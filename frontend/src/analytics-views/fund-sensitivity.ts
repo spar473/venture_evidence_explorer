@@ -1,7 +1,9 @@
 import {
+  DEFAULT_DEPLOYMENT_RULE,
   FUND_MONTE_CARLO_SEED,
   FUND_MONTE_CARLO_TRIALS,
   simulateFundTvpi,
+  type DeploymentRule,
   type FundMcOverrides,
   type FundPortfolioEntry,
 } from "./portfolio-engine.ts";
@@ -66,6 +68,15 @@ const SENSITIVITY_SPECS: ReadonlyArray<{
     low: { rho: 0.0 },
     high: { rho: 0.5 },
   },
+  {
+    id: "copula_df",
+    label: "Copula tail (Student-t ν)",
+    lowLabel: "ν = 4 (heavy tails)",
+    highLabel: "ν = 12 (moderate)",
+    baseLabel: "Gaussian (ν = ∞)",
+    low: { t_copula_df: 4 },
+    high: { t_copula_df: 12 },
+  },
 ];
 
 export function computeFundSensitivity(
@@ -73,19 +84,27 @@ export function computeFundSensitivity(
   allocations: Readonly<Record<string, number>>,
   trials = Math.min(800, FUND_MONTE_CARLO_TRIALS),
   seed = FUND_MONTE_CARLO_SEED,
+  deploymentRule: DeploymentRule = DEFAULT_DEPLOYMENT_RULE,
 ): SensitivityRow[] {
-  const base = simulateFundTvpi(entries, allocations, { trials, seed, includeBins: false });
+  const base = simulateFundTvpi(entries, allocations, {
+    trials,
+    seed,
+    deploymentRule,
+    includeBins: false,
+  });
   return SENSITIVITY_SPECS.map((spec) => {
     const lowRes = simulateFundTvpi(entries, allocations, {
       trials,
       seed,
       overrides: spec.low,
+      deploymentRule,
       includeBins: false,
     });
     const highRes = simulateFundTvpi(entries, allocations, {
       trials,
       seed,
       overrides: spec.high,
+      deploymentRule,
       includeBins: false,
     });
     const spread = Math.max(

@@ -457,7 +457,7 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   await expect(oosStrip).toContainText("vs. Equal Pro-Rata");
   await expect(oosStrip).toContainText("vs. Naive Top-Odds");
   await expect(page.getByRole("group", { name: /Fund TVPI distribution histogram/ })).toBeVisible();
-  await expect(page.locator(".vee-tornado-row")).toHaveCount(4);
+  await expect(page.locator(".vee-tornado-row")).toHaveCount(5);
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
   await expect(scatter).toContainText("priced out at $29.5M post");
