@@ -124,14 +124,6 @@ function parseNumeric(raw: string, percentMode: "ratio" | "percent" | "none"): n
   return num;
 }
 
-function slugify(name: string): string {
-  const base = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return base || "company";
-}
-
 function requireNumber(
   value: string | undefined,
   opts: {
@@ -141,10 +133,12 @@ function requireNumber(
     min?: number;
     minExclusive?: boolean;
     max?: number;
+    hint?: string;
     errors: string[];
   },
 ): number | null {
   const raw = (value ?? "").trim();
+  const hint = opts.hint ? ` — ${opts.hint}` : "";
   if (!raw) {
     opts.errors.push(`Row ${opts.rowNum}: "${opts.column}" is required.`);
     return null;
@@ -158,14 +152,14 @@ function requireNumber(
     if (opts.minExclusive ? parsed <= opts.min : parsed < opts.min) {
       const op = opts.minExclusive ? ">" : ">=";
       opts.errors.push(
-        `Row ${opts.rowNum}: "${opts.column}" must be ${op} ${opts.min} (got ${parsed}).`,
+        `Row ${opts.rowNum}: "${opts.column}" must be ${op} ${opts.min} (got ${parsed})${hint}.`,
       );
       return null;
     }
   }
   if (opts.max !== undefined && parsed > opts.max) {
     opts.errors.push(
-      `Row ${opts.rowNum}: "${opts.column}" must be <= ${opts.max} (got ${parsed}).`,
+      `Row ${opts.rowNum}: "${opts.column}" must be <= ${opts.max} (got ${parsed})${hint}.`,
     );
     return null;
   }
@@ -272,7 +266,6 @@ export function parseByoPortfolioCsv(csvText: string): {
     return idx === undefined ? undefined : cells[idx];
   };
 
-  const usedIds = new Map<string, number>();
   const companies: PortfolioCompany[] = [];
 
   dataRows.forEach((cells, offset) => {
@@ -343,13 +336,16 @@ export function parseByoPortfolioCsv(csvText: string): {
       column: "yoy_growth",
       percentMode: "ratio",
       min: 0,
+      max: 20,
+      hint: "use 140% or 1.4 for 140% growth",
       errors,
     });
     const ndrPct = requireNumber(get(cells, "ndr_pct"), {
       rowNum,
       column: "ndr_pct",
       percentMode: "percent",
-      min: 0,
+      min: 10,
+      hint: "use 116% or 116, not 1.16",
       max: 300,
       errors,
     });
@@ -463,10 +459,9 @@ export function parseByoPortfolioCsv(csvText: string): {
       }
     }
 
-    const baseSlug = `byo_${slugify(name)}`;
-    const seen = (usedIds.get(baseSlug) ?? 0) + 1;
-    usedIds.set(baseSlug, seen);
-    const companyId = seen === 1 ? baseSlug : `${baseSlug}-${seen}`;
+    // The id goes into the page URL, and a reload sends the URL to the host.
+    // Keep it opaque so an imported company name never leaves the browser.
+    const companyId = `byo-${offset + 1}`;
 
     companies.push({
       company_id: companyId,

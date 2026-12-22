@@ -43,6 +43,12 @@ function formatSignedPp1(delta: number): string {
   return `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp`;
 }
 
+// A gap that rounds to 0.00x is a tie, not a win.
+function compareCvar(lift: number): string {
+  if (Math.abs(lift) < 0.005) return "about the same";
+  return lift > 0 ? "a better" : "a worse";
+}
+
 function formatSignedDelta(value: number, suffix: string, digits = 2): string {
   const sign = value >= 0 ? "+" : "";
   return `${sign}${value.toFixed(digits)}${suffix}`;
@@ -475,7 +481,10 @@ export function FundRollupView({
             </span>
           </div>
           <div className="vee-sb-bench-card">
-            <strong>Equal Pro-Rata ($1.0M each)</strong>
+            <strong>
+              Equal Pro-Rata ($
+              {(proRataAllocations[payload.portfolio[0]?.company_id ?? ""] ?? 0).toFixed(1)}M each)
+            </strong>
             <span>
               P(&ge;3x): {formatProbWhole(proRataSim.prob_gte_3x)} · P(&lt;1x):{" "}
               {formatProbWhole(proRataSim.prob_lt_1x)} · P50: {proRataSim.p50_tvpi.toFixed(2)}x ·
@@ -509,7 +518,8 @@ export function FundRollupView({
             Median IRR (higher is better): <strong>{formatPct1(sim.p50_irr)}</strong> (P10{" "}
             {formatPct1(sim.p10_irr)} – P90 {formatPct1(sim.p90_irr)}) · Expected DPI (realized
             exits only, higher is better): <strong>{sim.expected_dpi.toFixed(2)}x</strong> (excludes
-            illiquid still-operating companies).
+            illiquid still-operating companies). IRR counts still-operating companies at their
+            assumed value in year 10; exit timing is an unsourced assumption.
           </span>
         </section>
 
@@ -546,13 +556,13 @@ export function FundRollupView({
             const optCvar = oos.strategies.optimal_crn.cvar_10_tvpi;
             const proCvar = oos.strategies.equal_pro_rata.cvar_10_tvpi;
             const naiveCvar = oos.strategies.naive_top_odds.cvar_10_tvpi;
-            const cvarDirPro = oos.lift_vs_pro_rata.cvar_10_tvpi >= 0 ? "better" : "worse";
-            const cvarDirNaive = oos.lift_vs_naive.cvar_10_tvpi >= 0 ? "better" : "worse";
+            const cvarDirPro = compareCvar(oos.lift_vs_pro_rata.cvar_10_tvpi);
+            const cvarDirNaive = compareCvar(oos.lift_vs_naive.cvar_10_tvpi);
             const naiveNote =
               Math.abs(oos.lift_vs_naive.prob_gte_3x) < 0.01
                 ? " — practically no better than backing the highest-odds companies."
                 : ".";
-            return `On ${oos.eval_seeds.length} fresh simulation seeds, the optimised split beats Equal Pro-Rata by ${formatSignedPp1(oos.lift_vs_pro_rata.prob_gte_3x)} ± ${(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp on P(≥3x) and ${formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} E[TVPI], with a ${cvarDirPro} worst-10% average (CVaR 10% ${optCvar.toFixed(2)}x vs ${proCvar.toFixed(2)}x), and sits ${formatSignedPp1(oos.lift_vs_naive.prob_gte_3x)} ± ${(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp vs. Naive Top-Odds with a ${cvarDirNaive} worst-10% average (${optCvar.toFixed(2)}x vs ${naiveCvar.toFixed(2)}x)${naiveNote}`;
+            return `On ${oos.eval_seeds.length} fresh simulation seeds, the optimised split scores ${formatSignedPp1(oos.lift_vs_pro_rata.prob_gte_3x)} ± ${(oos.lift_vs_pro_rata.prob_gte_3x_se * 100).toFixed(1)} pp vs. Equal Pro-Rata on P(≥3x) and ${formatSignedDelta(oos.lift_vs_pro_rata.expected_tvpi, "x")} E[TVPI], with ${cvarDirPro} worst-10% average (CVaR 10% ${optCvar.toFixed(2)}x vs ${proCvar.toFixed(2)}x), and sits ${formatSignedPp1(oos.lift_vs_naive.prob_gte_3x)} ± ${(oos.lift_vs_naive.prob_gte_3x_se * 100).toFixed(1)} pp vs. Naive Top-Odds with ${cvarDirNaive} worst-10% average (${optCvar.toFixed(2)}x vs ${naiveCvar.toFixed(2)}x)${naiveNote}`;
           })()}
         </p>
       </section>

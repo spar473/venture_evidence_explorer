@@ -175,12 +175,12 @@ export function AnalyticsViews() {
     filename: string;
     payload: PortfolioSandboxPayload;
     warnings: string[];
+    importId: number;
   } | null>(null);
   const [byoOpen, setByoOpen] = useState(false);
   const effectiveSandboxPayload = byoState?.payload ?? sandboxResource?.data;
-  const sandboxKey = byoState
-    ? `byo:${byoState.filename}:${byoState.payload.portfolio.length}`
-    : "demo";
+  // Remount the views on every import so no allocation or what-if state carries over.
+  const sandboxKey = byoState ? `byo:${byoState.importId}` : "demo";
   const cohortResource = useAnalytics<Cohort>(inSandboxMode ? null : "/views/cohort");
   const cohort = cohortResource?.data;
   const showcaseResource = useAnalytics<ShowcasePayload>(
@@ -387,12 +387,27 @@ export function AnalyticsViews() {
               <LoadingState label="Loading the simulated portfolio…" />
             ) : (
               <>
+                {byoState && byoState.warnings.length > 0 && (
+                  <div className="vee-byo-alert vee-byo-alert-warn" role="status">
+                    <strong>Imported with notes:</strong>
+                    <ul>
+                      {byoState.warnings.map((warning) => (
+                        <li key={warning}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {byoOpen && (
                   <Suspense fallback={<LoadingState label="Loading CSV importer…" />}>
                     <ByoCsvPanel
                       basePayload={sandboxResource.data}
                       onLoadPortfolio={(filename, nextPayload, warnings) => {
-                        setByoState({ filename, payload: nextPayload, warnings });
+                        setByoState((prev) => ({
+                          filename,
+                          payload: nextPayload,
+                          warnings,
+                          importId: (prev?.importId ?? 0) + 1,
+                        }));
                         setByoOpen(false);
                         set({ view, company: nextPayload.portfolio[0]?.company_id ?? "" }, true);
                       }}

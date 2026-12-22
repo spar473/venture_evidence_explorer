@@ -35,12 +35,14 @@ jobs:
         run: |
           set -euo pipefail
           git cat-file -e "${TARGET_SHA}^{commit}"
+          git merge-base --is-ancestor "${TARGET_SHA}" origin/main || { echo "REFUSE: ${TARGET_SHA} is not on main"; exit 1; }
+          git show "${TARGET_SHA}:docs/CHANGELOG.md" > /tmp/target-changelog.md
           gh api "repos/${{ github.repository }}/actions/workflows/checks.yml/runs?head_sha=${TARGET_SHA}&per_page=50" > /tmp/checks-runs.json
           git tag --list > /tmp/existing-tags.txt
           python scripts/check_release_ready.py \
             --sha "${TARGET_SHA}" \
             --version "${TARGET_VERSION}" \
-            --changelog docs/CHANGELOG.md \
+            --changelog /tmp/target-changelog.md \
             --runs-json /tmp/checks-runs.json \
             --existing-tags /tmp/existing-tags.txt
       - name: Create and push annotated release tag
