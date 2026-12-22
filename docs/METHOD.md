@@ -23,6 +23,8 @@ Both `backend/precedent_outlook.py` (`estimate_outlook`, `prior_strength = 4`) a
 
 Sum-of-weights shrinkage (`Σw_i`) depends on weight scaling and overstates precision when weights are uneven; Kish `n_eff` is scale-invariant and discounts concentrated weights. `prior_strength` remains a fixed design choice until empirical-Bayes or hierarchical shrinkage (roadmap 4.3) can be learned once the real cohort passes its gate.
 
+Amended 22 Dec 2026 (`VEE-007`, `VEE-013`): the Portfolio Sandbox's default bootstrap scheme remains `resample_topk_dirichlet` (resample risk set → top-K → Dirichlet prior draw). In a 400-replicate covariate-linked parameter-recovery study across `n ∈ {32, 55, 150}` and `L ∈ {0, 12, 24}` ([`SANDBOX_PARAMETER_RECOVERY.md`](SANDBOX_PARAMETER_RECOVERY.md)), it averaged `83.8%` coverage on nominal 90% intervals (`6.2 pp` below nominal), closer than `fixed_topk_bayesian_dirichlet` (`71.9%`) and `fixed_topk_bayesian` (`66.1%`). It mixes sampling variability, top-K selection, and prior spread, and under-covers at `n = 32` (`85.5% / 78.5% / 74.5%`) partly because fixed-prior shrinkage creates negative bias when the subject is above the cohort prior.
+
 ## What is real, simulated, assumed and tested
 
 One page for the flagship demo. The same summary appears at the top of the app's Method view.

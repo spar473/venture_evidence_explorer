@@ -820,3 +820,65 @@ print(json.dumps(out))
     );
   }
 });
+
+test("all bootstrap schemes match Python to 12 decimals", () => {
+  const payload = JSON.parse(
+    readFileSync(new URL("../public/analytics-data/views/sandbox.json", import.meta.url), "utf-8"),
+  );
+  const kora = payload.portfolio[0];
+  const latest = kora.quarters[kora.quarters.length - 1];
+  const schemes = [
+    "resample_topk_dirichlet",
+    "fixed_topk_bayesian",
+    "fixed_topk_bayesian_dirichlet",
+  ];
+  const pyExe = resolvePython();
+  const script = `
+import json
+from backend.portfolio_sandbox import load_sandbox_dataset, forecast_sandbox_snapshot
+d = load_sandbox_dataset()
+kora = d["portfolio"][0]
+latest = kora["quarters"][-1]
+out = {}
+for scheme in ("resample_topk_dirichlet", "fixed_topk_bayesian", "fixed_topk_bayesian_dirichlet"):
+    fc = forecast_sandbox_snapshot(
+        latest["snapshot"], d["historical_comps"], kora["deal_terms"],
+        landmark_month=float(kora["current_month_on_clock"]),
+        subject_arr_m=float(latest["arr_m"]),
+        bootstrap_samples=80,
+        bootstrap_scheme=scheme,
+        seed=12345,
+    )
+    out[scheme] = fc["state_intervals_90"]
+print(json.dumps(out))
+`;
+  const proc = spawnSync(pyExe, ["-c", script], { cwd: REPO_ROOT, encoding: "utf-8" });
+  assert.equal(proc.status, 0, proc.stderr);
+  const pyOut = JSON.parse(proc.stdout);
+  for (const scheme of schemes) {
+    const tsFc = forecastSandboxSnapshot(
+      latest.snapshot,
+      payload.historical_comps,
+      kora.deal_terms,
+      {
+        landmarkMonth: kora.current_month_on_clock,
+        subjectArrM: latest.arr_m,
+        bootstrapSamples: 80,
+        bootstrapScheme: scheme,
+        seed: 12345,
+      },
+    );
+    for (const state of ["outcome", "closure", "operating"]) {
+      assert.equal(
+        tsFc.state_intervals_90[state][0].toFixed(12),
+        pyOut[scheme][state][0].toFixed(12),
+        `${scheme}.${state}.lo`,
+      );
+      assert.equal(
+        tsFc.state_intervals_90[state][1].toFixed(12),
+        pyOut[scheme][state][1].toFixed(12),
+        `${scheme}.${state}.hi`,
+      );
+    }
+  }
+});

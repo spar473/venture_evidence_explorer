@@ -1,0 +1,394 @@
+{
+  "study": "sandbox_engine_parameter_recovery",
+  "synthetic_only": true,
+  "seed": 20261222,
+  "replicates": 400,
+  "bootstrap_samples": 200,
+  "horizon_months": 36,
+  "subject_z": 0.5,
+  "dgp": {
+    "h_out_base": 0.014,
+    "h_clo_base": 0.015,
+    "h_out_beta": 0.65,
+    "h_clo_beta": -0.55,
+    "h_censor": 0.009
+  },
+  "truths_by_landmark": {
+    "0": 0.4217,
+    "12": 0.3288,
+    "24": 0.1944
+  },
+  "chosen_bootstrap_scheme": "resample_topk_dirichlet",
+  "bootstrap_comparison": {
+    "resample_topk_dirichlet": {
+      "mean_coverage_90": 0.8375,
+      "mean_abs_error_from_90": 0.0625,
+      "min_coverage_90": 0.745,
+      "max_coverage_90": 0.88,
+      "mean_width_90": 0.3039
+    },
+    "fixed_topk_bayesian": {
+      "mean_coverage_90": 0.6611,
+      "mean_abs_error_from_90": 0.2389,
+      "min_coverage_90": 0.61,
+      "max_coverage_90": 0.7125,
+      "mean_width_90": 0.1965
+    },
+    "fixed_topk_bayesian_dirichlet": {
+      "mean_coverage_90": 0.7189,
+      "mean_abs_error_from_90": 0.1811,
+      "min_coverage_90": 0.6775,
+      "max_coverage_90": 0.7575,
+      "mean_width_90": 0.2318
+    }
+  },
+  "results": [
+    {
+      "n": 32,
+      "landmark_month": 0,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.4217,
+      "mean_estimate": 0.3514,
+      "bias": -0.0704,
+      "bias_mcse": 0.0048,
+      "rmse_estimator": 0.1196,
+      "rmse_estimator_mcse": 0.004,
+      "rmse_unweighted_cif": 0.1206,
+      "beats_unweighted_cif": true,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.855,
+          "coverage_90_mcse": 0.0176,
+          "mean_width_90": 0.3486,
+          "abs_error_from_nominal": 0.045
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.6375,
+          "coverage_90_mcse": 0.024,
+          "mean_width_90": 0.227,
+          "abs_error_from_nominal": 0.2625
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.7075,
+          "coverage_90_mcse": 0.0227,
+          "mean_width_90": 0.2641,
+          "abs_error_from_nominal": 0.1925
+        }
+      }
+    },
+    {
+      "n": 32,
+      "landmark_month": 12,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.3288,
+      "mean_estimate": 0.2579,
+      "bias": -0.0709,
+      "bias_mcse": 0.0047,
+      "rmse_estimator": 0.1178,
+      "rmse_estimator_mcse": 0.0035,
+      "rmse_unweighted_cif": 0.124,
+      "beats_unweighted_cif": true,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.785,
+          "coverage_90_mcse": 0.0205,
+          "mean_width_90": 0.3062,
+          "abs_error_from_nominal": 0.115
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.6325,
+          "coverage_90_mcse": 0.0241,
+          "mean_width_90": 0.2016,
+          "abs_error_from_nominal": 0.2675
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.6875,
+          "coverage_90_mcse": 0.0232,
+          "mean_width_90": 0.2381,
+          "abs_error_from_nominal": 0.2125
+        }
+      }
+    },
+    {
+      "n": 32,
+      "landmark_month": 24,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.1944,
+      "mean_estimate": 0.1376,
+      "bias": -0.0568,
+      "bias_mcse": 0.0036,
+      "rmse_estimator": 0.0913,
+      "rmse_estimator_mcse": 0.0024,
+      "rmse_unweighted_cif": 0.1176,
+      "beats_unweighted_cif": true,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.745,
+          "coverage_90_mcse": 0.0218,
+          "mean_width_90": 0.2202,
+          "abs_error_from_nominal": 0.155
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.61,
+          "coverage_90_mcse": 0.0244,
+          "mean_width_90": 0.1393,
+          "abs_error_from_nominal": 0.29
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.6775,
+          "coverage_90_mcse": 0.0234,
+          "mean_width_90": 0.1811,
+          "abs_error_from_nominal": 0.2225
+        }
+      }
+    },
+    {
+      "n": 55,
+      "landmark_month": 0,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.4217,
+      "mean_estimate": 0.3628,
+      "bias": -0.0589,
+      "bias_mcse": 0.0052,
+      "rmse_estimator": 0.1186,
+      "rmse_estimator_mcse": 0.0036,
+      "rmse_unweighted_cif": 0.1024,
+      "beats_unweighted_cif": false,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.88,
+          "coverage_90_mcse": 0.0162,
+          "mean_width_90": 0.3551,
+          "abs_error_from_nominal": 0.02
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.64,
+          "coverage_90_mcse": 0.024,
+          "mean_width_90": 0.229,
+          "abs_error_from_nominal": 0.26
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.7125,
+          "coverage_90_mcse": 0.0226,
+          "mean_width_90": 0.2665,
+          "abs_error_from_nominal": 0.1875
+        }
+      }
+    },
+    {
+      "n": 55,
+      "landmark_month": 12,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.3288,
+      "mean_estimate": 0.2752,
+      "bias": -0.0537,
+      "bias_mcse": 0.0048,
+      "rmse_estimator": 0.1099,
+      "rmse_estimator_mcse": 0.0035,
+      "rmse_unweighted_cif": 0.1024,
+      "beats_unweighted_cif": false,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.84,
+          "coverage_90_mcse": 0.0183,
+          "mean_width_90": 0.3203,
+          "abs_error_from_nominal": 0.06
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.705,
+          "coverage_90_mcse": 0.0228,
+          "mean_width_90": 0.2085,
+          "abs_error_from_nominal": 0.195
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.7425,
+          "coverage_90_mcse": 0.0219,
+          "mean_width_90": 0.2422,
+          "abs_error_from_nominal": 0.1575
+        }
+      }
+    },
+    {
+      "n": 55,
+      "landmark_month": 24,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.1944,
+      "mean_estimate": 0.1595,
+      "bias": -0.0349,
+      "bias_mcse": 0.0041,
+      "rmse_estimator": 0.0886,
+      "rmse_estimator_mcse": 0.0026,
+      "rmse_unweighted_cif": 0.0968,
+      "beats_unweighted_cif": true,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.8325,
+          "coverage_90_mcse": 0.0187,
+          "mean_width_90": 0.2444,
+          "abs_error_from_nominal": 0.0675
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.6575,
+          "coverage_90_mcse": 0.0237,
+          "mean_width_90": 0.1592,
+          "abs_error_from_nominal": 0.2425
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.72,
+          "coverage_90_mcse": 0.0224,
+          "mean_width_90": 0.1902,
+          "abs_error_from_nominal": 0.18
+        }
+      }
+    },
+    {
+      "n": 150,
+      "landmark_month": 0,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.4217,
+      "mean_estimate": 0.3564,
+      "bias": -0.0653,
+      "bias_mcse": 0.0052,
+      "rmse_estimator": 0.1224,
+      "rmse_estimator_mcse": 0.0041,
+      "rmse_unweighted_cif": 0.0847,
+      "beats_unweighted_cif": false,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.855,
+          "coverage_90_mcse": 0.0176,
+          "mean_width_90": 0.3546,
+          "abs_error_from_nominal": 0.045
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.6575,
+          "coverage_90_mcse": 0.0237,
+          "mean_width_90": 0.2267,
+          "abs_error_from_nominal": 0.2425
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.715,
+          "coverage_90_mcse": 0.0226,
+          "mean_width_90": 0.2642,
+          "abs_error_from_nominal": 0.185
+        }
+      }
+    },
+    {
+      "n": 150,
+      "landmark_month": 12,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.3288,
+      "mean_estimate": 0.2815,
+      "bias": -0.0473,
+      "bias_mcse": 0.0049,
+      "rmse_estimator": 0.1096,
+      "rmse_estimator_mcse": 0.0034,
+      "rmse_unweighted_cif": 0.0771,
+      "beats_unweighted_cif": false,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.8675,
+          "coverage_90_mcse": 0.017,
+          "mean_width_90": 0.3261,
+          "abs_error_from_nominal": 0.0325
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.7125,
+          "coverage_90_mcse": 0.0226,
+          "mean_width_90": 0.2109,
+          "abs_error_from_nominal": 0.1875
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.7575,
+          "coverage_90_mcse": 0.0214,
+          "mean_width_90": 0.2449,
+          "abs_error_from_nominal": 0.1425
+        }
+      }
+    },
+    {
+      "n": 150,
+      "landmark_month": 24,
+      "replicates_attempted": 400,
+      "replicates_fitted": 400,
+      "skipped": 0,
+      "true_conditional_cif": 0.1944,
+      "mean_estimate": 0.1681,
+      "bias": -0.0263,
+      "bias_mcse": 0.0041,
+      "rmse_estimator": 0.0866,
+      "rmse_estimator_mcse": 0.0027,
+      "rmse_unweighted_cif": 0.0636,
+      "beats_unweighted_cif": false,
+      "schemes": {
+        "resample_topk_dirichlet": {
+          "coverage_90": 0.8775,
+          "coverage_90_mcse": 0.0164,
+          "mean_width_90": 0.2593,
+          "abs_error_from_nominal": 0.0225
+        },
+        "fixed_topk_bayesian": {
+          "coverage_90": 0.6975,
+          "coverage_90_mcse": 0.023,
+          "mean_width_90": 0.1661,
+          "abs_error_from_nominal": 0.2025
+        },
+        "fixed_topk_bayesian_dirichlet": {
+          "coverage_90": 0.75,
+          "coverage_90_mcse": 0.0217,
+          "mean_width_90": 0.1947,
+          "abs_error_from_nominal": 0.15
+        }
+      }
+    }
+  ],
+  "n32_highlights": {
+    "0": {
+      "true_conditional_cif": 0.4217,
+      "mean_estimate": 0.3514,
+      "bias": -0.0704,
+      "rmse_estimator": 0.1196,
+      "rmse_unweighted_cif": 0.1206,
+      "coverage_90": 0.855,
+      "coverage_90_mcse": 0.0176,
+      "mean_width_90": 0.3486
+    },
+    "12": {
+      "true_conditional_cif": 0.3288,
+      "mean_estimate": 0.2579,
+      "bias": -0.0709,
+      "rmse_estimator": 0.1178,
+      "rmse_unweighted_cif": 0.124,
+      "coverage_90": 0.785,
+      "coverage_90_mcse": 0.0205,
+      "mean_width_90": 0.3062
+    },
+    "24": {
+      "true_conditional_cif": 0.1944,
+      "mean_estimate": 0.1376,
+      "bias": -0.0568,
+      "rmse_estimator": 0.0913,
+      "rmse_unweighted_cif": 0.1176,
+      "coverage_90": 0.745,
+      "coverage_90_mcse": 0.0218,
+      "mean_width_90": 0.2202
+    }
+  }
+}

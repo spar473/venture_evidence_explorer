@@ -993,6 +993,10 @@ def comp_snapshot_at_landmark(comp: Mapping[str, Any], landmark_month: float) ->
     return comp['snapshot']
 
 
+BootstrapScheme = Literal['resample_topk_dirichlet', 'fixed_topk_bayesian', 'fixed_topk_bayesian_dirichlet']
+DEFAULT_BOOTSTRAP_SCHEME: BootstrapScheme = 'resample_topk_dirichlet'
+
+
 def forecast_sandbox_snapshot(
     subject_snapshot: B2Snapshot,
     comps: Sequence[Mapping[str, Any]],
@@ -1006,6 +1010,7 @@ def forecast_sandbox_snapshot(
     prior_strength: float = SANDBOX_PRIOR_STRENGTH,
     dirichlet_concentration: float = SANDBOX_DIRICHLET_CONC,
     bootstrap_samples: int = SANDBOX_BOOTSTRAP_SAMPLES,
+    bootstrap_scheme: BootstrapScheme = DEFAULT_BOOTSTRAP_SCHEME,
     seed: int = SANDBOX_SEED,
     exit_tree: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
@@ -1071,13 +1076,24 @@ def forecast_sandbox_snapshot(
             dirichlet_concentration * prior_clo,
         ]
         for _ in range(bootstrap_samples):
-            drawn_ids = sorted(int(rng() * n_risk) for _ in range(n_risk))
-            draw_top = [scored[idx] for idx in drawn_ids[:SANDBOX_TOP_K]]
-            pi_b = sample_dirichlet(alphas, rng)
-            draw_comps = [item['comp'] for item in draw_top if item['adjusted_similarity'] > 0.0]
-            draw_weights = [
-                item['adjusted_similarity'] ** gamma for item in draw_top if item['adjusted_similarity'] > 0.0
-            ]
+            if bootstrap_scheme == 'resample_topk_dirichlet':
+                drawn_ids = sorted(int(rng() * n_risk) for _ in range(n_risk))
+                draw_top = [scored[idx] for idx in drawn_ids[:SANDBOX_TOP_K]]
+                pi_b = sample_dirichlet(alphas, rng)
+                draw_comps = [item['comp'] for item in draw_top if item['adjusted_similarity'] > 0.0]
+                draw_weights = [
+                    item['adjusted_similarity'] ** gamma for item in draw_top if item['adjusted_similarity'] > 0.0
+                ]
+            elif bootstrap_scheme in ('fixed_topk_bayesian', 'fixed_topk_bayesian_dirichlet'):
+                draw_comps = active_comps
+                draw_weights = [w * (-math.log(max(1e-12, 1.0 - rng()))) for w in weights]
+                pi_b = (
+                    sample_dirichlet(alphas, rng)
+                    if bootstrap_scheme == 'fixed_topk_bayesian_dirichlet'
+                    else [prior_out, prior_op, prior_clo]
+                )
+            else:
+                raise ValueError(f'Unknown bootstrap_scheme: {bootstrap_scheme}')
             if draw_comps:
                 draw_cif = weighted_cif_3state(draw_comps, draw_weights, horizon=horizon, landmark_month=landmark_month)
                 rep = shrink_with_prior(
