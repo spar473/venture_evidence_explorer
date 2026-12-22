@@ -1013,25 +1013,35 @@ export function FundRollupView({
         </div>
       </section>
 
-      <section className="vee-sb-card vee-sb-trust-card" aria-label="Engine self-check">
+      <section className="vee-sb-card vee-sb-trust-card" aria-label="Parameter recovery check">
         <div className="vee-sb-card-head">
           <div>
-            <h2>Engine self-check (synthetic data)</h2>
+            <h2>Parameter recovery (synthetic engine check)</h2>
             <p className="vee-sb-subtext">
-              The invented comps were tuned to land near these scores, so they confirm the code is
-              self-consistent. They are not evidence of predictive skill on real companies (
+              {payload.recovery_summary.replicates} simulated replicates at n=32 with
+              covariate-linked hazards at landmarks L=0, 12 and 24 months (
+              <code>{payload.recovery_summary.chosen_bootstrap_scheme}</code>). This tests recovery
+              of a known simulated truth; it is not evidence of predictive skill on real companies (
               {payload.params_version}).
             </p>
           </div>
         </div>
         <div className="vee-sb-diag-grid">
           <div>
-            <span>Self-check ROC-AUC ({loo.evaluated_n} comps)</span>
-            <strong>{loo.loo_roc_auc.toFixed(2)}</strong>
+            <span>Recovery RMSE at n=32 (lower is better · L=0/12/24)</span>
+            <strong>
+              {["0", "12", "24"]
+                .map((l) => payload.recovery_summary.n32_highlights[l].rmse_estimator.toFixed(2))
+                .join(" / ")}
+            </strong>
           </div>
           <div>
-            <span>Self-check Brier skill</span>
-            <strong>{formatSignedPp(loo.loo_brier_skill)}</strong>
+            <span>90% interval coverage (90% target · L=0/12/24)</span>
+            <strong>
+              {["0", "12", "24"]
+                .map((l) => formatProbWhole(payload.recovery_summary.n32_highlights[l].coverage_90))
+                .join(" / ")}
+            </strong>
           </div>
           <div>
             <span>80% ARR Fan Coverage</span>

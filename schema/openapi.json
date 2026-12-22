@@ -5166,6 +5166,9 @@
             "title": "Portfolio",
             "type": "array"
           },
+          "recovery_summary": {
+            "$ref": "#/components/schemas/SandboxRecoverySummary"
+          },
           "sandbox": {
             "const": true,
             "title": "Sandbox",
@@ -5187,6 +5190,7 @@
           "historical_comps",
           "forecasts",
           "backtest_metrics",
+          "recovery_summary",
           "fund_benchmarks",
           "optimizer_oos"
         ],
@@ -8524,6 +8528,95 @@
           "detail"
         ],
         "title": "SandboxReasonCode",
+        "type": "object"
+      },
+      "SandboxRecoveryLandmarkHighlight": {
+        "properties": {
+          "bias": {
+            "title": "Bias",
+            "type": "number"
+          },
+          "coverage_90": {
+            "title": "Coverage 90",
+            "type": "number"
+          },
+          "coverage_90_mcse": {
+            "title": "Coverage 90 Mcse",
+            "type": "number"
+          },
+          "mean_estimate": {
+            "title": "Mean Estimate",
+            "type": "number"
+          },
+          "mean_width_90": {
+            "title": "Mean Width 90",
+            "type": "number"
+          },
+          "rmse_estimator": {
+            "title": "Rmse Estimator",
+            "type": "number"
+          },
+          "rmse_unweighted_cif": {
+            "title": "Rmse Unweighted Cif",
+            "type": "number"
+          },
+          "true_conditional_cif": {
+            "title": "True Conditional Cif",
+            "type": "number"
+          }
+        },
+        "required": [
+          "true_conditional_cif",
+          "mean_estimate",
+          "bias",
+          "rmse_estimator",
+          "rmse_unweighted_cif",
+          "coverage_90",
+          "coverage_90_mcse",
+          "mean_width_90"
+        ],
+        "title": "SandboxRecoveryLandmarkHighlight",
+        "type": "object"
+      },
+      "SandboxRecoverySummary": {
+        "properties": {
+          "bootstrap_samples": {
+            "title": "Bootstrap Samples",
+            "type": "integer"
+          },
+          "chosen_bootstrap_scheme": {
+            "title": "Chosen Bootstrap Scheme",
+            "type": "string"
+          },
+          "horizon_months": {
+            "title": "Horizon Months",
+            "type": "integer"
+          },
+          "n32_highlights": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SandboxRecoveryLandmarkHighlight"
+            },
+            "title": "N32 Highlights",
+            "type": "object"
+          },
+          "replicates": {
+            "title": "Replicates",
+            "type": "integer"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "replicates",
+          "bootstrap_samples",
+          "horizon_months",
+          "chosen_bootstrap_scheme",
+          "n32_highlights"
+        ],
+        "title": "SandboxRecoverySummary",
         "type": "object"
       },
       "SandboxSelectedComp": {

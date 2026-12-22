@@ -458,6 +458,26 @@ class SandboxOosEvaluation(BaseModel):
     lift_vs_naive: SandboxOosMetrics
 
 
+class SandboxRecoveryLandmarkHighlight(BaseModel):
+    true_conditional_cif: float
+    mean_estimate: float
+    bias: float
+    rmse_estimator: float
+    rmse_unweighted_cif: float
+    coverage_90: float
+    coverage_90_mcse: float
+    mean_width_90: float
+
+
+class SandboxRecoverySummary(BaseModel):
+    seed: int
+    replicates: int
+    bootstrap_samples: int
+    horizon_months: int
+    chosen_bootstrap_scheme: str
+    n32_highlights: dict[str, SandboxRecoveryLandmarkHighlight]
+
+
 class PortfolioSandboxPayload(BaseModel):
     sandbox: Literal[True]
     label: str
@@ -469,6 +489,7 @@ class PortfolioSandboxPayload(BaseModel):
     historical_comps: list[SandboxHistoricalComp]
     forecasts: dict[str, SandboxCompanyForecast]
     backtest_metrics: SandboxBacktestMetrics
+    recovery_summary: SandboxRecoverySummary
     fund_benchmarks: dict[str, SandboxFundBenchmark]
     optimizer_oos: SandboxOosEvaluation
 

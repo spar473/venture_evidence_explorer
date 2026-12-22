@@ -348,7 +348,11 @@ test("portfolio sandbox scouting card is interactive, accessible, and responsive
   await expect(page.locator(".vee-sb-comp-card")).toHaveCount(3);
   await expect(page.locator(".vee-sb-chip-row").first()).not.toContainText(/full-time|prototype/i);
   await expect(page.locator(".vee-sb-cond-card")).toContainText("Conditional Series A MOIC");
-  await expect(page.locator(".vee-sb-trust-card")).toContainText("Engine self-check");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("Parameter recovery");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("Recovery RMSE at n=32");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("90% interval coverage");
+  await expect(page.locator(".vee-sb-trust-card")).not.toContainText("Self-check ROC-AUC");
+  await expect(page.locator(".vee-sb-trust-card")).not.toContainText("Self-check Brier skill");
   await expect(page.locator(".vee-sb-trust-card")).toContainText(
     "not evidence of predictive skill",
   );
@@ -457,7 +461,11 @@ test("fund reserve rollup Monte Carlo, optimizer, sticky stress test, and bubble
   const scatter = page.getByRole("group", { name: "Portfolio risk versus return scatter plot" });
   await expect(scatter.locator('circle[role="button"]')).toHaveCount(5);
   await expect(scatter).toContainText("priced out at $29.5M post");
-  await expect(page.locator(".vee-sb-trust-card")).toContainText("Engine self-check");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("Parameter recovery");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("Recovery RMSE at n=32");
+  await expect(page.locator(".vee-sb-trust-card")).toContainText("90% interval coverage");
+  await expect(page.locator(".vee-sb-trust-card")).not.toContainText("Self-check ROC-AUC");
+  await expect(page.locator(".vee-sb-trust-card")).not.toContainText("Self-check Brier skill");
   if (process.env.VEE_SCREENSHOTS) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: resolve(process.env.VEE_SCREENSHOTS, "rollup-1440.png") });
