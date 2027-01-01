@@ -210,8 +210,8 @@
       "display_name": "Supie",
       "sector": "Online grocery",
       "origin_source_id": "supie_seed",
-      "origin_passage": "Opening and Icehouse investment paragraph",
-      "entry_basis": "The public seed report names Icehouse. The liquidators identify a separate dated closure event.",
+      "origin_passage": "Opening and investment paragraph",
+      "entry_basis": "A trade report describes the seed round. The liquidators identify a separate dated closure event.",
       "entry_event_id": "supie_entry"
     },
     {
@@ -1646,7 +1646,7 @@
       "date_basis": "completed_at_announcement",
       "source_id": "supie_seed",
       "passage": "Dateline and opening paragraphs",
-      "claim": "Trade reporting described Icehouse leading the $2.5m seed financing.",
+      "claim": "Trade reporting described a $2.5m seed financing.",
       "round_label": "seed funding",
       "institutional_investor": "Icehouse Ventures"
     },
